@@ -2,18 +2,13 @@ import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
 import { CATEGORIES } from '../data/mockData';
-import type { Coupon, Region, SortKey } from '../data/types';
+import type { Coupon, SortKey } from '../data/types';
+import { useAppStore } from '../hooks/useAppStore';
+import { couponActions, filterActions, searchActions } from '../services/actions';
 
 interface Props {
-  region: Region;
-  coupons: Coupon[];
-  likedIds: Set<string>;
-  ownedIds: Set<string>;
-  searchKeyword: string;
-  onToggleLike: (id: string) => void;
   onOpenCoupon: (coupon: Coupon) => void;
-  onClaimCoupon: (coupon: Coupon) => void;
-  onClearSearch: () => void;
+  onToast: (message: string) => void;
 }
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
@@ -24,20 +19,9 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: 'jobs', label: '알바 모집' },
 ];
 
-export default function HomeScreen({
-  region,
-  coupons,
-  likedIds,
-  ownedIds,
-  searchKeyword,
-  onToggleLike,
-  onOpenCoupon,
-  onClaimCoupon,
-  onClearSearch,
-}: Props) {
-  const [categoryId, setCategoryId] = useState('all');
-  const [subCategory, setSubCategory] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortKey>('distance');
+export default function HomeScreen({ onOpenCoupon, onToast }: Props) {
+  const state = useAppStore();
+  const { region, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
@@ -72,6 +56,11 @@ export default function HomeScreen({
     return list;
   }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword]);
 
+  const handleClaim = (coupon: Coupon) => {
+    couponActions.claim(coupon);
+    onToast(`${coupon.storeName} 쿠폰을 받았어요. 쿠폰함에서 확인하세요.`);
+  };
+
   return (
     <div className="relative pb-28">
       <div className="border-b border-line bg-white px-4 py-3">
@@ -80,10 +69,7 @@ export default function HomeScreen({
             <button
               key={cat.id}
               type="button"
-              onClick={() => {
-                setCategoryId(cat.id);
-                setSubCategory(null);
-              }}
+              onClick={() => filterActions.setCategory(cat.id)}
               aria-pressed={categoryId === cat.id}
               className={`relative flex h-11 shrink-0 items-center px-2.5 text-[17px] leading-none ${
                 categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
@@ -101,7 +87,7 @@ export default function HomeScreen({
               <button
                 key={sub}
                 type="button"
-                onClick={() => setSubCategory((prev) => (prev === sub ? null : sub))}
+                onClick={() => filterActions.setSubCategory(subCategory === sub ? null : sub)}
                 aria-pressed={subCategory === sub}
                 className={`relative flex h-11 shrink-0 items-center px-2.5 text-[16px] leading-none ${
                   subCategory === sub ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
@@ -123,7 +109,7 @@ export default function HomeScreen({
               type="button"
               role="tab"
               aria-selected={sort === item.id}
-              onClick={() => setSort(item.id)}
+              onClick={() => filterActions.setSort(item.id)}
               className={`relative flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap px-0.5 text-[14px] leading-none ${
                 sort === item.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
               }`}
@@ -142,7 +128,7 @@ export default function HomeScreen({
               <p className="text-[16px] text-gray-700">
                 ‘<b>{searchKeyword}</b>’ 검색 결과
               </p>
-              <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[15px] font-extrabold text-ink">
+              <button type="button" onClick={searchActions.clear} className="flex h-10 items-center gap-1 text-[15px] font-extrabold text-ink">
                 <X size={16} /> 지우기
               </button>
             </div>
@@ -160,11 +146,16 @@ export default function HomeScreen({
               <li key={coupon.id}>
                 <CouponCard
                   coupon={coupon}
-                  liked={likedIds.has(coupon.id)}
-                  owned={ownedIds.has(coupon.id)}
-                  onToggleLike={onToggleLike}
+                  liked={likedIds.includes(coupon.id)}
+                  owned={wallet.some((c) => c.id === coupon.id)}
+                  jobApplied={jobAppliedIds.includes(coupon.id)}
+                  onToggleLike={couponActions.toggleLike}
                   onOpen={onOpenCoupon}
-                  onClaim={onClaimCoupon}
+                  onClaim={handleClaim}
+                  onApplyJob={(c) => {
+                    couponActions.applyJob(c.id);
+                    onToast('알바 지원이 접수됐어요.');
+                  }}
                 />
               </li>
             ))}
@@ -177,7 +168,7 @@ export default function HomeScreen({
           <button
             type="button"
             onClick={() => {
-              setSort('deadline');
+              filterActions.setSort('deadline');
               onOpenCoupon(coupons.find((c) => c.dday === 0) ?? coupons[0]);
             }}
             className="flex h-[48px] items-center gap-1.5 rounded-xl bg-ink px-4 text-[15px] font-extrabold text-white shadow-sheet"

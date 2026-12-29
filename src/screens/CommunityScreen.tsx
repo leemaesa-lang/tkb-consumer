@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Armchair, Bike, BookOpen, Camera, Check, MessageCircle, Plug, Plus, Send, Users, Baby } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
-import { CHATS, MARKET_CATEGORIES, MARKET_ITEMS, MEETINGS, MEETING_TOPICS } from '../data/mockData';
-import type { MarketItem } from '../data/types';
+import { MARKET_CATEGORIES, MEETING_TOPICS } from '../data/mockData';
+import { useAppStore } from '../hooks/useAppStore';
+import { communityActions } from '../services/actions';
+import type { MarketItem, Meeting } from '../data/types';
 import { formatWon } from '../utils/format';
 
 
@@ -37,10 +39,11 @@ type MeetingSort = '최신순' | '거리순' | '인기순';
 type ChatTab = '모임' | '중고거래' | '완료';
 
 export default function CommunityScreen({ onToast }: Props) {
+  const state = useAppStore();
+  const { meetings: MEETINGS, marketItems: MARKET_ITEMS, chats: CHATS, joinedMeetingIds: joinedIds, chatMessages } = state;
   const [topTab, setTopTab] = useState<TopTab>('모임');
   const [meetingTab, setMeetingTab] = useState<MeetingTab>('홈');
   const [topic, setTopic] = useState('전체');
-  const [joinedIds, setJoinedIds] = useState<Set<string>>(() => new Set(MEETINGS.filter((m) => m.joined).map((m) => m.id)));
   const [meetingSort, setMeetingSort] = useState<MeetingSort>('최신순');
   const [marketCategory, setMarketCategory] = useState('전체');
   const [selectedItem, setSelectedItem] = useState<MarketItem | null>(null);
@@ -49,15 +52,12 @@ export default function CommunityScreen({ onToast }: Props) {
   const [chatTab, setChatTab] = useState<ChatTab>('모임');
   const [chatInput, setChatInput] = useState('');
   const [activeChatTitle, setActiveChatTitle] = useState<string | null>(null);
-  const [chatMessages, setChatMessages] = useState<Array<{ from: 'me' | 'other'; text: string }>>([
-    { from: 'other', text: '안녕하세요! 이번 모임 일정 확인했어요.' },
-  ]);
 
   const meetings = useMemo(() => {
     let list = MEETINGS.filter((m) => m.regionLabel.includes('산본'));
     if (topic !== '전체') list = list.filter((m) => m.topic === topic);
-    if (meetingTab === '참여') list = list.filter((m) => !joinedIds.has(m.id));
-    if (meetingTab === '내 모임') list = list.filter((m) => joinedIds.has(m.id));
+    if (meetingTab === '참여') list = list.filter((m) => !joinedIds.includes(m.id));
+    if (meetingTab === '내 모임') list = list.filter((m) => joinedIds.includes(m.id));
     if (meetingSort === '최신순') list = [...list].sort((a, b) => b.createdOrder - a.createdOrder);
     if (meetingSort === '거리순') list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
     if (meetingSort === '인기순') list = [...list].sort((a, b) => b.memberCount - a.memberCount);
@@ -75,26 +75,18 @@ export default function CommunityScreen({ onToast }: Props) {
   const chats = useMemo(() => CHATS.filter((c) => c.type === chatTab), [chatTab]);
 
   const toggleJoin = (id: string, title: string) => {
-    setJoinedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        onToast(`${title}에서 나갔어요.`);
-      } else {
-        next.add(id);
-        onToast(`${title}에 참여했어요.`);
-      }
-      return next;
-    });
+    const joined = joinedIds.includes(id);
+    communityActions.toggleJoin(id);
+    onToast(joined ? `${title}에서 나갔어요.` : `${title}에 참여했어요.`);
   };
 
   const sendChat = () => {
     const text = chatInput.trim();
     if (!text) return;
-    setChatMessages((prev) => [...prev, { from: 'me', text }]);
+    communityActions.sendChat(text);
     setChatInput('');
     window.setTimeout(() => {
-      setChatMessages((prev) => [...prev, { from: 'other', text: '네, 확인했습니다! 감사합니다.' }]);
+      communityActions.receiveChat('네, 확인했습니다! 감사합니다.');
     }, 500);
   };
 
@@ -257,7 +249,7 @@ export default function CommunityScreen({ onToast }: Props) {
             <section className="bg-white">
               <ul className="bg-white">
                 {meetings.map((meeting) => {
-                  const joined = joinedIds.has(meeting.id);
+                  const joined = joinedIds.includes(meeting.id);
                   return (
                     <li key={meeting.id} className="border-b border-line bg-white px-4 py-3">
                       <div className="flex gap-3">
@@ -397,13 +389,24 @@ export default function CommunityScreen({ onToast }: Props) {
       </BottomSheet>
 
       <BottomSheet open={sellOpen} onClose={() => setSellOpen(false)} title="판매하기">
-        <SellForm onDone={() => { setSellOpen(false); onToast('판매 글이 등록됐어요. (목업)'); }} onToast={onToast} />
+        <SellForm
+          onDone={(item) => {
+            communityActions.createMarketItem(item);
+            setSellOpen(false);
+            setMarketCategory('전체');
+            onToast('판매 글이 등록됐어요. (목업)');
+          }}
+          onToast={onToast}
+        />
       </BottomSheet>
 
       <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="모임 만들기">
         <CreateMeetingForm
-          onDone={() => {
+          onDone={(meeting) => {
+            communityActions.createMeeting(meeting);
             setCreateOpen(false);
+            setMeetingTab('내 모임');
+            setTopic('전체');
             onToast('모임이 만들어졌어요. (목업)');
           }}
         />
@@ -443,7 +446,7 @@ export default function CommunityScreen({ onToast }: Props) {
   );
 }
 
-function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: string) => void }) {
+function SellForm({ onDone, onToast }: { onDone: (item: MarketItem) => void; onToast: (msg: string) => void }) {
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('기타');
@@ -453,7 +456,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
 
   return (
     <div className="px-5 pb-6">
-      <p className="text-[15px] font-semibold text-sub">사진은 최대 6장까지 등록할 수 있습니다. (목업에서는 이모지로 표시)</p>
+      <p className="text-[15px] font-semibold text-sub">사진은 최대 6장까지 등록할 수 있습니다.</p>
       <div className="mt-3 flex gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
           <button
@@ -503,7 +506,20 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
       <button
         type="button"
         disabled={!valid}
-        onClick={onDone}
+        onClick={() =>
+          onDone({
+            id: `mk-new-${Date.now()}`,
+            title: title.trim(),
+            category,
+            price: Number(price) || 0,
+            regionLabel: '산본동',
+            timeAgo: '방금 전',
+            bg: '#FFF1E8',
+            status: '판매중',
+            description: '산본동 직거래 상품입니다.',
+            seller: '산본주민',
+          })
+        }
         className={`mt-5 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
       >
         등록하기
@@ -512,7 +528,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
   );
 }
 
-function CreateMeetingForm({ onDone }: { onDone: () => void }) {
+function CreateMeetingForm({ onDone }: { onDone: (meeting: Meeting) => void }) {
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('취미');
   const valid = Boolean(title.trim());
@@ -543,7 +559,21 @@ function CreateMeetingForm({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         disabled={!valid}
-        onClick={onDone}
+        onClick={() =>
+          onDone({
+            id: `m-new-${Date.now()}`,
+            title: title.trim(),
+            topic,
+            regionLabel: '산본동',
+            memberCount: 1,
+            maxMembers: 20,
+            nextDate: '일정 협의 중',
+            place: '산본동',
+            distanceKm: 0.5,
+            createdOrder: 999,
+            joined: true,
+          })
+        }
         className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
       >
         만들기

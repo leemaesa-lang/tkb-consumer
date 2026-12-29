@@ -2,14 +2,13 @@ import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, Users } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import { CategoryLineIcon, ThumbImage } from '../components/CategoryIcon';
-import { CATEGORIES, EXPERIENCES } from '../data/mockData';
-import type { Experience, Region } from '../data/types';
+import { CATEGORIES } from '../data/mockData';
+import type { Experience } from '../data/types';
+import { useAppStore } from '../hooks/useAppStore';
+import { experienceActions } from '../services/actions';
 import { ddayLabel } from '../utils/format';
 
 interface Props {
-  region: Region;
-  appliedIds: Set<string>;
-  onApply: (id: string) => void;
   onToast: (message: string) => void;
 }
 
@@ -38,7 +37,9 @@ function timeSlots(): string[] {
   return slots;
 }
 
-export default function ExperienceScreen({ region, appliedIds, onApply, onToast }: Props) {
+export default function ExperienceScreen({ onToast }: Props) {
+  const state = useAppStore();
+  const { region, appliedIds, experiences: EXPERIENCES } = state;
   const [categoryId, setCategoryId] = useState('all');
   const [sub, setSub] = useState<string | null>(null);
   const [selected, setSelected] = useState<Experience | null>(null);
@@ -85,7 +86,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
 
   const submit = () => {
     if (!selected) return;
-    onApply(selected.id);
+    experienceActions.apply(selected.id);
     setDone(true);
   };
 
@@ -142,7 +143,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
         ) : (
           <ul className="bg-white">
             {filtered.map((exp) => {
-              const applied = appliedIds.has(exp.id);
+              const applied = appliedIds.includes(exp.id);
               return (
                 <li key={exp.id}>
                   <button

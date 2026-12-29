@@ -7,12 +7,14 @@ interface Props {
   coupon: Coupon;
   liked: boolean;
   owned: boolean;
+  jobApplied?: boolean;
   onToggleLike: (id: string) => void;
   onOpen: (coupon: Coupon) => void;
   onClaim: (coupon: Coupon) => void;
+  onApplyJob?: (coupon: Coupon) => void;
 }
 
-export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen, onClaim }: Props) {
+export default function CouponCard({ coupon, liked, owned, jobApplied = false, onToggleLike, onOpen, onClaim, onApplyJob }: Props) {
   const ended = coupon.status === 'ended';
 
   return (
@@ -73,6 +75,20 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
             <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
               마감
             </span>
+          ) : coupon.isJob ? (
+            jobApplied ? (
+              <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
+                지원완료
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onApplyJob?.(coupon)}
+                className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
+              >
+                지원하기
+              </button>
+            )
           ) : owned ? (
             <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
               보유중

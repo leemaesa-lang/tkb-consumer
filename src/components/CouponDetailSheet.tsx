@@ -1,4 +1,4 @@
-import { CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp } from 'lucide-react';
+import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
 import BottomSheet from './BottomSheet';
@@ -8,6 +8,7 @@ interface Props {
   coupon: Coupon | null;
   liked: boolean;
   owned: boolean;
+  jobApplied?: boolean;
   onClose: () => void;
   onToggleLike: (id: string) => void;
   onClaim: (coupon: Coupon) => void;
@@ -20,7 +21,7 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, liked, owned, onClose, onToggleLike, onClaim, onReserve, onToast }: Props) {
+export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onReserve, onToast }: Props) {
   if (!coupon) return null;
 
   const copyAddress = async () => {
@@ -152,6 +153,18 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
           ) : null}
           {coupon.status === 'ended' ? (
             <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 text-[17px] font-extrabold text-sub">마감</span>
+          ) : coupon.isJob ? (
+            jobApplied ? (
+              <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub">지원완료</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onToast('지원하기를 누르면 알바 지원이 접수됩니다. 목록에서 바로 신청할 수 있어요.')}
+                className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
+              >
+                <Briefcase size={18} /> 지원하기
+              </button>
+            )
           ) : owned ? (
             <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-emerald-50 text-[17px] font-extrabold text-emerald-700">보유중</span>
           ) : (

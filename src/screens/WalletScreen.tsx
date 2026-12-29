@@ -2,13 +2,11 @@ import { useMemo, useState } from 'react';
 import { CalendarCheck, MessageCircle, ShieldCheck, Star, Ticket, Trash2 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import { ThumbImage } from '../components/CategoryIcon';
-import type { Coupon, WalletCoupon } from '../data/types';
+import type { Coupon, Experience, WalletCoupon } from '../data/types';
+import { useAppStore } from '../hooks/useAppStore';
+import { couponActions } from '../services/actions';
 
 interface Props {
-  wallet: WalletCoupon[];
-  likedIds: Set<string>;
-  onVerifyPin: (id: string) => void;
-  onCancel: (id: string) => void;
   onReserve: (coupon: Coupon) => void;
   onChat: (coupon: Coupon) => void;
   onToast: (message: string) => void;
@@ -17,16 +15,22 @@ interface Props {
 const TABS = ['사용가능', '찜', '지원알바', '체험단', '완료'] as const;
 type Tab = (typeof TABS)[number];
 
-export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, onReserve, onChat, onToast }: Props) {
+export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
+  const state = useAppStore();
+  const { wallet, likedIds, experiences, appliedIds } = state;
   const [tab, setTab] = useState<Tab>('사용가능');
   const [pinTarget, setPinTarget] = useState<WalletCoupon | null>(null);
   const [pin, setPin] = useState('');
 
+  const appliedExperiences = useMemo(
+    () => experiences.filter((exp) => appliedIds.includes(exp.id)),
+    [experiences, appliedIds],
+  );
+
   const filtered = useMemo(() => {
     if (tab === '사용가능') return wallet.filter((c) => !c.isJob);
-    if (tab === '찜') return wallet.filter((c) => likedIds.has(c.id));
+    if (tab === '찜') return wallet.filter((c) => likedIds.includes(c.id));
     if (tab === '지원알바') return wallet.filter((c) => c.isJob);
-    if (tab === '체험단') return [];
     return [];
   }, [tab, wallet, likedIds]);
 
@@ -36,11 +40,33 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
       onToast('4자리 비밀번호를 입력해 주세요.');
       return;
     }
-    onVerifyPin(pinTarget.id);
+    couponActions.verifyPin(pinTarget.id);
     onToast(`${pinTarget.storeName} 매장 확인이 완료됐어요.`);
     setPin('');
     setPinTarget(null);
   };
+
+  const renderExperienceRow = (exp: Experience) => (
+    <li key={exp.id} className="border-b border-line bg-white px-4 py-3">
+      <div className="flex gap-3">
+        <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+          <ThumbImage categoryId={exp.categoryId} subCategory={exp.subCategory} bg={exp.thumbBg} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[17px] font-extrabold text-ink">{exp.storeName}</h3>
+          <p className="truncate text-[15px] font-semibold text-sub">{exp.title}</p>
+          <p className="mt-0.5 text-[14px] font-semibold text-sub">
+            {exp.regionLabel} · {exp.benefit}
+          </p>
+          <p className="mt-1">
+            <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-brand">
+              <ShieldCheck size={14} /> 지원 완료
+            </span>
+          </p>
+        </div>
+      </div>
+    </li>
+  );
 
   return (
     <div className="pb-8">
@@ -64,11 +90,20 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
       </div>
 
       <section className="bg-white">
-        {filtered.length === 0 ? (
+        {tab === '체험단' ? (
+          appliedExperiences.length === 0 ? (
+            <div className="flex flex-col items-center px-4 py-16 text-center">
+              <Ticket size={44} className="text-sub" />
+              <p className="mt-3 text-[17px] font-extrabold text-gray-700">지원한 체험단이 아직 없어요.</p>
+            </div>
+          ) : (
+            <ul className="bg-white">{appliedExperiences.map(renderExperienceRow)}</ul>
+          )
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-16 text-center">
             <Ticket size={44} className="text-sub" />
             <p className="mt-3 text-[17px] font-extrabold text-gray-700">
-              {tab === '체험단' ? '지원한 체험단이 아직 없어요.' : tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
+              {tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
             </p>
           </div>
         ) : (
@@ -82,7 +117,7 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <h3 className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</h3>
-                      {likedIds.has(coupon.id) ? <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" /> : null}
+                      {likedIds.includes(coupon.id) ? <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" /> : null}
                     </div>
                     <p className="truncate text-[15px] font-semibold text-sub">{coupon.benefit}</p>
                     <p className="mt-0.5 text-[14px] font-semibold text-sub">
@@ -130,7 +165,10 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                   </button>
                   <button
                     type="button"
-                    onClick={() => onCancel(coupon.id)}
+                    onClick={() => {
+                      couponActions.cancelOwned(coupon.id);
+                      onToast('쿠폰 보유가 취소됐어요.');
+                    }}
                     className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
                     <Trash2 size={16} /> 취소

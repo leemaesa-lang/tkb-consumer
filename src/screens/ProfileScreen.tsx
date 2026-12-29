@@ -4,16 +4,16 @@ import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
 import { REGIONS } from '../data/mockData';
 import type { Region } from '../data/types';
+import { useAppStore } from '../hooks/useAppStore';
+import { profileActions } from '../services/actions';
 
 interface Props {
-  nickname: string;
-  favoriteRegions: string[];
-  onNicknameChange: (value: string) => void;
-  onToggleFavoriteRegion: (label: string) => void;
   onToast: (message: string) => void;
 }
 
-export default function ProfileScreen({ nickname, favoriteRegions, onNicknameChange, onToggleFavoriteRegion, onToast }: Props) {
+export default function ProfileScreen({ onToast }: Props) {
+  const state = useAppStore();
+  const { nickname, favoriteRegions, alarmSettings } = state;
   const [editOpen, setEditOpen] = useState(false);
   const [draftNickname, setDraftNickname] = useState(nickname);
   const [membershipOpen, setMembershipOpen] = useState(false);
@@ -21,7 +21,6 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
   const [termsOpen, setTermsOpen] = useState(false);
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [inquiry, setInquiry] = useState('');
-  const [alarmSettings, setAlarmSettings] = useState({ coupon: true, experience: true, community: false, marketing: false });
   const [avatarInitial, setAvatarInitial] = useState('산');
 
   const openEdit = () => {
@@ -30,7 +29,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
   };
 
   const saveProfile = () => {
-    onNicknameChange(draftNickname.trim() || nickname);
+    profileActions.setNickname(draftNickname.trim() || nickname);
     setEditOpen(false);
     onToast('프로필이 수정됐어요.');
   };
@@ -128,7 +127,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
                 <button
                   key={region.id}
                   type="button"
-                  onClick={() => onToggleFavoriteRegion(region.label)}
+                  onClick={() => { if (!profileActions.toggleFavoriteRegion(region.label)) onToast('관심 지역은 최대 10곳까지 선택할 수 있어요.'); }}
                   aria-pressed={active}
                   className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[16px] leading-none ${
                     active ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
@@ -238,25 +237,25 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
             label="쿠폰 알림"
             desc="산본동 신규 쿠폰과 마감 특가"
             checked={alarmSettings.coupon}
-            onChange={(v) => setAlarmSettings((s) => ({ ...s, coupon: v }))}
+            onChange={(v) => profileActions.setAlarmSettings({ coupon: v })}
           />
           <AlarmRow
             label="체험단 알림"
             desc="모집 시작과 마감 임박 안내"
             checked={alarmSettings.experience}
-            onChange={(v) => setAlarmSettings((s) => ({ ...s, experience: v }))}
+            onChange={(v) => profileActions.setAlarmSettings({ experience: v })}
           />
           <AlarmRow
             label="커뮤니티 알림"
             desc="모임 공지와 채팅 메시지"
             checked={alarmSettings.community}
-            onChange={(v) => setAlarmSettings((s) => ({ ...s, community: v }))}
+            onChange={(v) => profileActions.setAlarmSettings({ community: v })}
           />
           <AlarmRow
             label="마케팅 알림"
             desc="멤버십과 이벤트 안내"
             checked={alarmSettings.marketing}
-            onChange={(v) => setAlarmSettings((s) => ({ ...s, marketing: v }))}
+            onChange={(v) => profileActions.setAlarmSettings({ marketing: v })}
           />
           <button
             type="button"
