@@ -64,6 +64,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
     marketItems: MARKET_ITEMS,
     chats: CHATS,
     joinedMeetingIds: joinedIds,
+    likedMeetingIds: likedMeetingIds,
     chatMessages,
     activeChatId,
     chatReturn,
@@ -367,46 +368,50 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             <p className="bg-white px-4 py-16 text-center text-[16px] font-extrabold text-sub">해당 모임이 없어요.</p>
           ) : (
             <section className="bg-white">
-              {meetingTab === '참여' && participationEvents.length > 0 ? (
+              {meetingTab === '참여' ? (
                 <div className="border-b border-line bg-white px-4 py-3">
                   <h3 className="text-[17px] font-extrabold text-ink">모임 일정</h3>
-                  <ul className="mt-2 space-y-2">
-                    {participationEvents.map(({ event, meeting }) => {
-                      const joined = joinedIds.includes(meeting!.id);
-                      return (
-                        <li key={event.id} className="rounded-2xl bg-soft px-4 py-3">
-                          <button type="button" onClick={() => setSelectedMeetingId(meeting!.id)} className="flex w-full items-center gap-3 text-left">
-                            <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-white"><MeetingIcon topic={meeting!.topic} /></span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[16px] font-extrabold text-ink">{meeting!.title}</span>
-                              <span className="block truncate text-[15px] font-extrabold text-gray-800">{event.title}</span>
-                              <span className="block truncate text-[14px] font-semibold text-sub">{event.date} {event.time} · {event.place} · {event.attendeeCount}/{event.capacity}명</span>
-                              {meeting!.partnerPlace ? (
-                                <span className="block truncate text-[14px] font-extrabold text-brand">제휴 장소 · {meeting!.partnerStore ?? meeting!.place}</span>
-                              ) : null}
-                            </span>
-                          </button>
-                          {joined ? (
-                            <button
-                              type="button"
-                              onClick={() => communityActions.toggleEventAttending(event.id)}
-                              className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[15px] font-extrabold ${event.attending ? 'bg-white text-sub' : 'bg-brand text-white'}`}
-                            >
-                              {event.attending ? '참석 취소' : '참석하기'}
+                  {participationEvents.length === 0 ? (
+                    <p className="mt-2 text-[15px] font-extrabold text-sub">예정 일정이 없어요.</p>
+                  ) : (
+                    <ul className="mt-2 space-y-2">
+                      {participationEvents.map(({ event, meeting }) => {
+                        const joined = joinedIds.includes(meeting!.id);
+                        return (
+                          <li key={event.id} className="rounded-2xl bg-soft px-4 py-3">
+                            <button type="button" onClick={() => setSelectedMeetingId(meeting!.id)} className="flex w-full items-center gap-3 text-left">
+                              <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-white"><MeetingIcon topic={meeting!.topic} /></span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[16px] font-extrabold text-ink">{meeting!.title}</span>
+                                <span className="block truncate text-[15px] font-extrabold text-gray-800">{event.title}</span>
+                                <span className="block truncate text-[14px] font-semibold text-sub">{event.date} {event.time} · {event.place} · {event.attendeeCount}/{event.capacity}명</span>
+                                {meeting!.partnerPlace ? (
+                                  <span className="block truncate text-[14px] font-extrabold text-brand">제휴 장소 · {meeting!.partnerStore ?? meeting!.place}</span>
+                                ) : null}
+                              </span>
                             </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => toggleJoin(meeting!)}
-                              className="mt-2 flex h-10 w-full items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
-                            >
-                              가입 및 참석하기
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                            {joined ? (
+                              <button
+                                type="button"
+                                onClick={() => communityActions.toggleEventAttending(event.id)}
+                                className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[15px] font-extrabold ${event.attending ? 'bg-white text-sub' : 'bg-brand text-white'}`}
+                              >
+                                {event.attending ? '참석 취소' : '참석하기'}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => communityActions.joinAndAttendMeetingEvent(meeting!.id, event.id)}
+                                className="mt-2 flex h-10 w-full items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
+                              >
+                                가입 및 참석하기
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
               ) : null}
               <ul className="bg-white">
@@ -436,36 +441,32 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           </span>
                         </span>
                       </button>
-                      <div className="mt-2 flex gap-2">
-                        {meetingTab === '참여' ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleJoin(meeting)}
-                            aria-pressed={joined}
-                            className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
-                              joined ? 'bg-soft text-sub' : 'bg-brand text-white'
-                            }`}
-                          >
-                            {joined ? '참여 취소' : '참여하기'}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => toggleJoin(meeting)}
-                            aria-pressed={joined}
-                            className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
-                              joined ? 'bg-soft text-sub' : 'bg-brand text-white'
-                            }`}
-                          >
-                            {joined ? '참여 중 · 탈퇴하기' : '참여하기'}
-                          </button>
-                        )}
+                      <div className="mt-2 flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => communityActions.toggleLikeMeeting(meeting.id)}
+                          aria-pressed={likedMeetingIds.includes(meeting.id)}
+                          aria-label={likedMeetingIds.includes(meeting.id) ? '찜 해제' : '찜하기'}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-sub"
+                        >
+                          <Star size={18} className={likedMeetingIds.includes(meeting.id) ? 'fill-amber-400 text-amber-400' : ''} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => setSelectedMeetingId(meeting.id)}
-                          className="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-soft px-3 text-[14px] font-extrabold text-sub"
+                          className="inline-flex h-9 items-center justify-center rounded-lg bg-soft px-3 text-[14px] font-extrabold text-sub"
                         >
                           모임 보기
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleJoin(meeting)}
+                          aria-pressed={joined}
+                          className={`inline-flex h-9 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
+                            joined ? 'bg-soft text-sub' : 'bg-brand text-white'
+                          }`}
+                        >
+                          {meetingTab === '참여' ? (joined ? '참여 취소' : '참여하기') : (joined ? '참여 중 · 탈퇴하기' : '참여하기')}
                         </button>
                       </div>
                     </li>

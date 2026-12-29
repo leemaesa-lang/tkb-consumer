@@ -69,6 +69,7 @@ export interface AppState {
   experiences: Experience[];
   meetings: Meeting[];
   joinedMeetingIds: string[];
+  likedMeetingIds: string[];
   marketItems: MarketItem[];
   chats: ChatRoom[];
   chatMessages: ChatMessage[];
@@ -106,6 +107,7 @@ export function createInitialState(): AppState {
     experiences: EXPERIENCES,
     meetings: MEETINGS,
     joinedMeetingIds: MEETINGS.filter((m) => m.joined).map((m) => m.id),
+    likedMeetingIds: [],
     marketItems: MARKET_ITEMS,
     chats: CHATS,
     chatMessages: [
@@ -383,6 +385,34 @@ export class MockStore {
         : [...this.state.joinedMeetingIds, id],
       meetings: this.state.meetings.map((m) =>
         m.id === id ? { ...m, memberCount: Math.max(0, m.memberCount + (joined ? -1 : 1)) } : m,
+      ),
+    });
+  }
+
+  /** 모임 찜은 상세 진입과 분리된 별도 상태다. */
+  toggleLikeMeeting(id: string) {
+    const liked = this.state.likedMeetingIds.includes(id);
+    this.setState({
+      likedMeetingIds: liked
+        ? this.state.likedMeetingIds.filter((v) => v !== id)
+        : [...this.state.likedMeetingIds, id],
+    });
+  }
+
+  /** 미가입 모임의 일정 카드에서 가입과 일정 참석을 함께 처리한다. */
+  joinAndAttendMeetingEvent(meetingId: string, eventId: string) {
+    const joined = this.state.joinedMeetingIds.includes(meetingId);
+    const meeting = this.state.meetings.find((m) => m.id === meetingId);
+    if (!joined && meeting && meeting.memberCount >= meeting.maxMembers) return;
+    this.setState({
+      joinedMeetingIds: joined ? this.state.joinedMeetingIds : [...this.state.joinedMeetingIds, meetingId],
+      meetings: this.state.meetings.map((m) =>
+        m.id === meetingId && !joined ? { ...m, memberCount: m.memberCount + 1 } : m,
+      ),
+      meetingEvents: this.state.meetingEvents.map((e) =>
+        e.id === eventId && !e.attending
+          ? { ...e, attending: true, attendeeCount: e.attendeeCount + 1 }
+          : e,
       ),
     });
   }

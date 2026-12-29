@@ -109,6 +109,12 @@ export const communityActions = {
   toggleJoin(id: string) {
     appStore.toggleJoinMeeting(id);
   },
+  toggleLikeMeeting(id: string) {
+    appStore.toggleLikeMeeting(id);
+  },
+  joinAndAttendMeetingEvent(meetingId: string, eventId: string) {
+    appStore.joinAndAttendMeetingEvent(meetingId, eventId);
+  },
   createMeeting(meeting: Meeting) {
     appStore.addMeeting(meeting);
   },
