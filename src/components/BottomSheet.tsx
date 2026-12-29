@@ -14,12 +14,13 @@ export default function BottomSheet({ open, onClose, title, children, maxHeight 
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 상세·시트가 열리면 이전 스크롤 위치를 이어받지 않고 무조건 최상단에서 시작한다.
+  // children은 입력할 때마다 바뀌므로 초기화 기준에서 빼고, 열릴 때만 한 번 초기화한다.
   useEffect(() => {
     if (!open) return;
     const el = scrollRef.current;
     if (el) el.scrollTop = 0;
     window.scrollTo(0, 0);
-  }, [open, children]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

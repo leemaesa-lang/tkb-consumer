@@ -11,11 +11,12 @@ interface Props {
 export default function Modal({ open, onClose, title, children }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
+  // children은 입력할 때마다 바뀌므로 초기화 기준에서 빼고, 열릴 때만 한 번 초기화한다.
   useEffect(() => {
     if (!open) return;
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     window.scrollTo(0, 0);
-  }, [open, children]);
+  }, [open]);
 
   if (!open) return null;
 
