@@ -1,10 +1,25 @@
-import { Briefcase, CakeSlice, Coffee, Scissors, ShoppingBasket, UtensilsCrossed, LayoutGrid } from 'lucide-react';
+import {
+  Briefcase,
+  CakeSlice,
+  Coffee,
+  Dumbbell,
+  Flag,
+  HeartPulse,
+  LayoutGrid,
+  Scissors,
+  ShoppingBasket,
+  UtensilsCrossed,
+} from 'lucide-react';
 
 const ICONS: Record<string, typeof UtensilsCrossed> = {
   all: LayoutGrid,
   food: UtensilsCrossed,
   cafe: Coffee,
+  golf: Flag,
+  exercise: Dumbbell,
   beauty: Scissors,
+  life: ShoppingBasket,
+  hospital: HeartPulse,
   mart: ShoppingBasket,
   etc: Briefcase,
 };
@@ -22,11 +37,17 @@ export function ThumbImage({ categoryId, subCategory, bg }: { categoryId: string
         : Coffee
       : categoryId === 'beauty'
         ? Scissors
-        : categoryId === 'mart'
+        : categoryId === 'life' || categoryId === 'mart'
           ? ShoppingBasket
-          : categoryId === 'etc'
-            ? Briefcase
-            : UtensilsCrossed;
+          : categoryId === 'golf'
+            ? Flag
+            : categoryId === 'exercise'
+              ? Dumbbell
+              : categoryId === 'hospital'
+                ? HeartPulse
+                : categoryId === 'etc'
+                  ? Briefcase
+                  : UtensilsCrossed;
   return (
     <span className="flex h-full w-full items-center justify-center" style={{ backgroundColor: bg }} aria-hidden="true">
       <Icon size={36} strokeWidth={1.5} className="text-ink/45" />

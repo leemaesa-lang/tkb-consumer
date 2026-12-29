@@ -40,9 +40,9 @@ export default function TopBar({
             <button
               type="button"
               onClick={onLocationClick}
-              className="flex h-11 shrink-0 items-center gap-1 rounded-full px-2 text-[14px] font-semibold text-gray-600 active:bg-gray-100"
+              className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-canvas px-3 text-[13px] font-semibold text-sub ring-1 ring-line active:bg-gray-100"
             >
-              <Crosshair size={19} className="text-brand" />
+              <Crosshair size={16} className="text-brand" />
               현 위치
             </button>
           </>
@@ -50,7 +50,7 @@ export default function TopBar({
           <span className="px-2 text-[17px] font-extrabold text-ink">내 정보</span>
         )}
 
-        <div className="ml-auto flex items-center">
+        <div className="ml-auto flex shrink-0 items-center">
           <button
             type="button"
             onClick={onSearchClick}
@@ -67,7 +67,7 @@ export default function TopBar({
           >
             <Bell size={21} />
             {unreadCount > 0 ? (
-              <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white">
+              <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             ) : null}

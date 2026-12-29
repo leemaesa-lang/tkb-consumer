@@ -19,12 +19,14 @@ export const REGIONS: Region[] = [
 export const DEFAULT_REGION: Region = REGIONS[0];
 
 export const CATEGORIES: Category[] = [
-  { id: 'all', label: '전체', subs: ['전체', '신규 매장', '마감 특가', '인기 매장'] },
-  { id: 'food', label: '음식점', subs: ['전체', '한식', '중식', '양식', '분식', '치킨', '피자'] },
-  { id: 'cafe', label: '카페·디저트', subs: ['전체', '커피', '디저트', '베이커리'] },
-  { id: 'beauty', label: '뷰티·미용', subs: ['전체', '헤어', '네일', '피부관리'] },
-  { id: 'mart', label: '마트·생활', subs: ['전체', '마트', '생활용품', '꽃집'] },
-  { id: 'etc', label: '기타 서비스', subs: ['전체', '세탁', '수리', '운동'] },
+  { id: 'all', label: '전체', subs: ['전체'] },
+  { id: 'food', label: '음식', subs: ['전체', '한식', '중식', '양식', '분식', '치킨', '피자'] },
+  { id: 'cafe', label: '카페', subs: ['전체', '커피', '디저트', '베이커리'] },
+  { id: 'golf', label: '골프', subs: ['전체'] },
+  { id: 'exercise', label: '운동', subs: ['전체', '헬스', '요가', '필라테스'] },
+  { id: 'beauty', label: '뷰티', subs: ['전체', '헤어', '네일', '피부관리'] },
+  { id: 'life', label: '생활', subs: ['전체', '마트', '생활용품', '꽃집', '세탁', '수리'] },
+  { id: 'hospital', label: '병원', subs: ['전체'] },
 ];
 
 export const SUB_CHIPS_BY_CATEGORY: Record<string, string[]> = Object.fromEntries(
@@ -74,7 +76,7 @@ export const COUPONS: Coupon[] = [
   },
   {
     id: 'c6', storeName: '산본 주말 알바 모집', regionId: 'sanbon', regionLabel: '산본동',
-    categoryId: 'etc', subCategory: '운동', benefit: '주말 카페 보조 알바 지원',
+    categoryId: 'exercise', subCategory: '헬스', benefit: '주말 카페 보조 알바 지원',
     originalPrice: 10000, salePrice: 10000, discountRate: 0, distanceKm: 0.5,
     rating: 4.5, reviewCount: 32, dday: 4, popularity: 76, status: 'available', thumbBg: '#E6F7EE', phone: '031-123-4506',
     address: '경기 군포시 산본로 340, 산본동', description: '산본동 카페 주말 보조 알바를 모집합니다. 토·일 10:00–15:00, 시급 12,000원 협의.',
