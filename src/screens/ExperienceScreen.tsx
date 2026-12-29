@@ -97,7 +97,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
   return (
     <div className="pb-8">
       <section className="bg-white px-4 pb-3 pt-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -106,26 +106,30 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                 setCategoryId(cat.id);
                 setSub(null);
               }}
-              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold ${
-                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-sub ring-1 ring-line'
+              aria-pressed={categoryId === cat.id}
+              className={`relative flex h-11 shrink-0 items-center gap-1.5 px-2.5 text-[15px] leading-none ${
+                categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
               }`}
             >
               <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
+              {categoryId === cat.id ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
         {categoryId !== 'all' ? (
-        <div className="no-scrollbar mt-2 flex h-11 gap-2 overflow-x-auto">
+        <div className="no-scrollbar mt-1 flex gap-1 overflow-x-auto">
           {activeCategory.subs.map((chip) => (
             <button
               key={chip}
               type="button"
               onClick={() => setSub((prev) => (prev === chip ? null : chip))}
-              className={`flex h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold ${
-                sub === chip ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'
+              aria-pressed={sub === chip}
+              className={`relative flex h-10 shrink-0 items-center px-2.5 text-[14px] leading-none ${
+                sub === chip ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
               }`}
             >
               {chip}
+              {sub === chip ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>

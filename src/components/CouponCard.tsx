@@ -49,7 +49,7 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
         <button type="button" onClick={() => onOpen(coupon)} className="min-w-0 text-left">
           <span className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-[15px] font-bold leading-[20px] text-ink">{coupon.storeName}</span>
-            <span className="shrink-0 rounded-md bg-canvas px-1.5 py-1 text-[10px] font-bold leading-none text-sub ring-1 ring-line">
+            <span className="shrink-0 rounded-md bg-canvas px-1.5 py-1 text-[10px] font-bold leading-none text-sub">
               {ddayLabel(coupon.dday)}
             </span>
           </span>
@@ -70,11 +70,11 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
           )}
 
           {ended ? (
-            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[14px] font-bold text-faint ring-1 ring-line">
+            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[14px] font-bold text-faint">
               마감
             </span>
           ) : owned ? (
-            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[14px] font-bold text-emerald-600 ring-1 ring-emerald-100">
+            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[14px] font-bold text-sub">
               보유중
             </span>
           ) : (

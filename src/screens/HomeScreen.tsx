@@ -75,7 +75,7 @@ export default function HomeScreen({
   return (
     <div className="relative pb-28">
       <div className="border-b border-line bg-white px-4 py-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="대분류">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto" aria-label="대분류">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -85,36 +85,38 @@ export default function HomeScreen({
                 setSubCategory(null);
               }}
               aria-pressed={categoryId === cat.id}
-              className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-bold ${
-                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-sub ring-1 ring-line'
+              className={`relative flex h-10 shrink-0 items-center px-2.5 text-[15px] leading-none ${
+                categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
               }`}
             >
               {cat.label}
+              {categoryId === cat.id ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
 
         {categoryId !== 'all' && activeCategory.subs.length > 0 ? (
-          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" aria-label="소분류">
+          <div className="no-scrollbar mt-1 flex gap-1 overflow-x-auto" aria-label="소분류">
             {activeCategory.subs.map((sub) => (
               <button
                 key={sub}
                 type="button"
                 onClick={() => setSubCategory((prev) => (prev === sub ? null : sub))}
                 aria-pressed={subCategory === sub}
-                className={`flex h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-bold ${
-                  subCategory === sub ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'
+                className={`relative flex h-9 shrink-0 items-center px-2.5 text-[14px] leading-none ${
+                  subCategory === sub ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
                 }`}
               >
                 {sub}
+                {subCategory === sub ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
               </button>
             ))}
           </div>
         ) : null}
       </div>
 
-      <div className="border-b border-line bg-white px-4 py-2.5">
-        <div className="flex gap-2" role="tablist" aria-label="정렬">
+      <div className="border-b border-line bg-white px-4">
+        <div className="flex" role="tablist" aria-label="정렬">
           {SORTS.map((item) => (
             <button
               key={item.id}
@@ -122,11 +124,12 @@ export default function HomeScreen({
               role="tab"
               aria-selected={sort === item.id}
               onClick={() => setSort(item.id)}
-              className={`flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[13px] font-bold leading-none ${
-                sort === item.id ? 'bg-ink text-white' : 'bg-canvas text-sub ring-1 ring-line'
+              className={`relative flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap px-1 text-[13px] leading-none ${
+                sort === item.id ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
               }`}
             >
               {item.label}
+              {sort === item.id ? <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
