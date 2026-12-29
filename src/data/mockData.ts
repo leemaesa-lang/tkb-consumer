@@ -20,13 +20,13 @@ export const DEFAULT_REGION: Region = REGIONS[0];
 
 export const CATEGORIES: Category[] = [
   { id: 'all', label: '전체', subs: [] },
-  { id: 'food', label: '음식', subs: ['한식', '고기', '주점', '치킨', '분식', '반찬'] },
-  { id: 'cafe', label: '카페', subs: ['커피', '디저트', '베이커리', '음료'] },
-  { id: 'golf', label: '골프', subs: ['연습장', '스크린', '레슨', '용품'] },
-  { id: 'exercise', label: '운동', subs: ['헬스', '필라테스', '요가', '수영'] },
-  { id: 'beauty', label: '뷰티', subs: ['헤어', '네일', '피부관리', '메이크업'] },
-  { id: 'life', label: '생활', subs: ['세탁', '수선', '안경', '마트'] },
-  { id: 'hospital', label: '병원', subs: ['치과', '한의원', '피부과', '정형외과'] },
+  { id: 'food', label: '식당·맛집', subs: ['한식', '중식', '일식', '양식', '고기', '치킨', '피자', '분식', '주점', '반찬', '기타'] },
+  { id: 'cafe', label: '카페·디저트', subs: ['카페', '베이커리', '디저트', '떡집', '아이스크림·빙수', '음료', '기타'] },
+  { id: 'golf', label: '골프', subs: ['스크린골프', '골프연습장', '골프레슨', '골프장 부킹', '기타'] },
+  { id: 'exercise', label: '운동·헬스', subs: ['헬스/PT', '필라테스', '요가', '테니스', '수영', '크로스핏·복싱', '개인 레슨', '기타'] },
+  { id: 'beauty', label: '뷰티·미용', subs: ['미용실', '네일', '피부관리실', '마사지', '속눈썹', '왁싱', '바버샵', '기타'] },
+  { id: 'life', label: '생활·편의', subs: ['세탁소', '빨래방', '옷수선', '청소', '반려동물', '안경', '학원', '세차', '카센터·정비', '인테리어·열쇠', '기타'] },
+  { id: 'hospital', label: '병원·약국', subs: ['피부과', '성형외과', '치과', '안과', '정형외과', '내과', '한의원', '동네 약국', '이비인후과', '산부인과', '소아과', '동물병원', '기타'] },
 ];
 
 export const SUB_CHIPS_BY_CATEGORY: Record<string, string[]> = Object.fromEntries(
@@ -44,7 +44,7 @@ export const COUPONS: Coupon[] = [
   },
   {
     id: 'c2', storeName: '수리산 커피랩', regionId: 'sanbon2', regionLabel: '산본2동',
-    categoryId: 'cafe', subCategory: '커피', benefit: '아메리카노 2잔 + 조각 케이크',
+    categoryId: 'cafe', subCategory: '카페', benefit: '아메리카노 2잔 + 조각 케이크',
     originalPrice: 14000, salePrice: 8900, discountRate: 36, distanceKm: 0.6,
     rating: 4.9, reviewCount: 187, dday: 1, popularity: 95, status: 'available', thumbBg: '#F1F3F5', phone: '031-123-4502',
     address: '경기 군포시 산본로 385, 산본2동', description: '수리산역 도보 3분. 직접 로스팅한 원두로 만든 커피와 수제 케이크를 합리적인 가격에 만나보세요.',
@@ -60,7 +60,7 @@ export const COUPONS: Coupon[] = [
   },
   {
     id: 'c4', storeName: '산본 헤어온', regionId: 'sanbon1', regionLabel: '산본1동',
-    categoryId: 'beauty', subCategory: '헤어', benefit: '여성 커트 + 두피 케어',
+    categoryId: 'beauty', subCategory: '미용실', benefit: '여성 커트 + 두피 케어',
     originalPrice: 35000, salePrice: 19900, discountRate: 43, distanceKm: 0.4,
     rating: 4.9, reviewCount: 156, dday: 0, popularity: 88, status: 'available', thumbBg: '#FFE8F1', phone: '031-123-4504',
     address: '경기 군포시 번영로 550, 산본1동', description: '산본 로데오거리 헤어샵. 1:1 상담 후 스타일링, 두피 스케일링까지 포함된 쿠폰입니다.',
@@ -76,7 +76,7 @@ export const COUPONS: Coupon[] = [
   },
   {
     id: 'c6', storeName: '산본 주말 알바 모집', regionId: 'sanbon', regionLabel: '산본동',
-    categoryId: 'exercise', subCategory: '헬스', benefit: '주말 카페 보조 알바 지원',
+    categoryId: 'exercise', subCategory: '헬스/PT', benefit: '주말 카페 보조 알바 지원',
     originalPrice: 10000, salePrice: 10000, discountRate: 0, distanceKm: 0.5,
     rating: 4.5, reviewCount: 32, dday: 4, popularity: 76, status: 'available', thumbBg: '#E6F7EE', phone: '031-123-4506',
     address: '경기 군포시 산본로 340, 산본동', description: '산본동 카페 주말 보조 알바를 모집합니다. 토·일 10:00–15:00, 시급 12,000원 협의.',
@@ -132,14 +132,14 @@ export const EXPERIENCES: Experience[] = [
   },
   {
     id: 'e2', storeName: '수리산 커피랩', regionId: 'sanbon2', regionLabel: '산본2동',
-    categoryId: 'cafe', subCategory: '커피', title: '시즌 음료 체험단',
+    categoryId: 'cafe', subCategory: '카페', title: '시즌 음료 체험단',
     benefit: '시즌 음료 2잔 무료', dday: 4, recruitCount: 3, applicantCount: 18,
     rating: 4.9, reviewCount: 187, thumbBg: '#F1F3F5',
     channels: ['인스타그램', '블로그'], description: '수리산역 인근 카페의 시즌 메뉴를 체험하고 사진 리뷰를 작성해 주세요.',
   },
   {
     id: 'e3', storeName: '산본 헤어온', regionId: 'sanbon1', regionLabel: '산본1동',
-    categoryId: 'beauty', subCategory: '헤어', title: '헤어 커트 체험단',
+    categoryId: 'beauty', subCategory: '미용실', title: '헤어 커트 체험단',
     benefit: '여성 커트 무료 체험', dday: 1, recruitCount: 2, applicantCount: 31,
     rating: 4.9, reviewCount: 156, thumbBg: '#FFE8F1',
     channels: ['인스타그램', '유튜브'], description: '산본 로데오거리 헤어샵에서 커트와 스타일링을 체험해 보세요.',
