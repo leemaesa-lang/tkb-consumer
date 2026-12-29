@@ -126,14 +126,14 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           onClick={() => {
             experienceActions.cancel(exp.id);
           }}
-          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
         >
           <Undo2 size={16} /> 지원 취소
         </button>
         <button
           type="button"
           onClick={() => onExperienceChat?.(exp)}
-          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
         >
           <MessageCircle size={16} /> 1:1 채팅 문의
         </button>
@@ -167,7 +167,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             onClick={() => {
               couponActions.cancelJob(coupon.id);
             }}
-            className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+            className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
           >
             <Undo2 size={16} /> 지원 취소
           </button>
@@ -212,7 +212,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           <button
             type="button"
             onClick={() => onOpenCoupon(coupon)}
-            className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+            className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
           >
             매장 보기 <ChevronRight size={16} />
           </button>
@@ -220,12 +220,12 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             <button
               type="button"
               onClick={() => setTab('사용가능')}
-              className="flex h-11 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+              className="flex h-11 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub"
             >
               보유중
             </button>
           ) : coupon.status === 'ended' || coupon.stock === 0 ? (
-            <span className="flex h-11 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-sub">
+            <span className="flex h-11 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
               마감
             </span>
           ) : (
@@ -265,7 +265,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
               onClick={() => setTab(item)}
               aria-pressed={tab === item}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
-                tab === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                tab === item ? 'bg-ink text-white' : 'bg-soft text-ink'
               }`}
             >
               {item}
@@ -313,7 +313,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                         <h3 className="truncate text-[17px] font-extrabold text-ink">{item.storeName}</h3>
                         <p className="truncate text-[15px] font-semibold text-sub">{item.benefit}</p>
                         <p className="mt-1 flex items-center gap-1.5 text-[14px] font-extrabold text-sub">
-                          <span className="rounded-lg bg-canvas px-2 py-1 text-[13px] font-extrabold leading-none">{item.kind}</span>
+                          <span className="rounded-lg bg-soft px-2 py-1 text-[13px] font-extrabold leading-none">{item.kind}</span>
                           <span>{item.date}</span>
                         </p>
                       </div>
@@ -325,7 +325,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                           const found = coupons.find((c) => c.id === item.couponId);
                           if (found) onOpenCoupon(found);
                         }}
-                        className="flex h-10 flex-1 items-center justify-center rounded-xl bg-canvas text-[14px] font-extrabold text-sub"
+                        className="flex h-10 flex-1 items-center justify-center rounded-xl bg-soft text-[14px] font-extrabold text-sub"
                       >
                         상세 보기
                       </button>
@@ -351,7 +351,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                         onClick={() => {
                           couponActions.removeHistory(item.id);
                         }}
-                        className="flex h-10 items-center justify-center rounded-xl bg-canvas px-3 text-[14px] font-extrabold text-sub"
+                        className="flex h-10 items-center justify-center rounded-xl bg-soft px-3 text-[14px] font-extrabold text-sub"
                       >
                         삭제
                       </button>
@@ -438,7 +438,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                       <button
                         type="button"
                         onClick={() => onChat(coupon)}
-                        className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                        className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                       >
                         <MessageCircle size={16} /> 1:1 채팅
                       </button>
@@ -447,7 +447,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                         onClick={() => {
                           couponActions.cancelReservationOnly(coupon.id);
                         }}
-                        className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                        className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                       >
                         <CalendarCheck size={16} /> 예약취소
                       </button>
@@ -456,7 +456,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                     <button
                       type="button"
                       onClick={() => onReserve(coupon)}
-                      className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                      className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                     >
                       <CalendarCheck size={16} /> 방문 예약
                     </button>
@@ -468,7 +468,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                       if (!coupon.phone) e.preventDefault();
                     }}
                     className={`flex h-11 items-center justify-center gap-1 rounded-xl text-[15px] font-extrabold ${
-                      coupon.phone ? 'bg-canvas text-sub' : 'bg-canvas text-sub/50'
+                      coupon.phone ? 'bg-soft text-sub' : 'bg-soft text-sub/50'
                     }`}
                   >
                     <Phone size={16} /> 전화
@@ -479,7 +479,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                       couponActions.cancelOwned(coupon.id, '회수됨');
                       setTab('완료');
                     }}
-                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                   >
                     <Trash2 size={16} /> 보유취소
                   </button>
@@ -569,7 +569,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             <button
               type="button"
               onClick={() => setClearConfirmOpen(false)}
-              className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+              className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub"
             >
               취소
             </button>

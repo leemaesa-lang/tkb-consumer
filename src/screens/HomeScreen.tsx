@@ -72,7 +72,7 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
               onClick={() => filterActions.setCategory(cat.id)}
               aria-pressed={categoryId === cat.id}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[17px] leading-none ${
-                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                categoryId === cat.id ? 'bg-ink text-white' : 'bg-soft text-ink'
               }`}
             >
               {cat.label}
@@ -89,7 +89,7 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
                 onClick={() => filterActions.setSubCategory(subCategory === sub ? null : sub)}
                 aria-pressed={subCategory === sub}
                 className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
-                  subCategory === sub ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                  subCategory === sub ? 'bg-ink text-white' : 'bg-soft text-ink'
                 }`}
               >
                 {sub}
@@ -109,7 +109,7 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
               aria-selected={sort === item.id}
               onClick={() => filterActions.setSort(item.id)}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[15px] font-extrabold leading-none ${
-                sort === item.id ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                sort === item.id ? 'bg-ink text-white' : 'bg-soft text-ink'
               }`}
             >
               {item.label}
@@ -121,7 +121,7 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
       <section className="bg-white">
         {searchKeyword ? (
           <div className="px-4 pt-3">
-            <div className="flex items-center justify-between rounded-2xl bg-canvas px-4 py-3 ring-1 ring-line">
+            <div className="flex items-center justify-between rounded-2xl bg-soft px-4 py-3 ring-1 ring-line">
               <p className="text-[16px] text-gray-700">
                 ‘<b>{searchKeyword}</b>’ 검색 결과
               </p>

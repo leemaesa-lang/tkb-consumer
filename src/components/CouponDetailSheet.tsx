@@ -204,7 +204,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
               <button
                 type="button"
                 onClick={() => onCancelJob?.(coupon)}
-                className="flex h-12 flex-1 items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub"
+                className="flex h-12 flex-1 items-center justify-center rounded-xl bg-soft text-[17px] font-extrabold text-sub"
               >
                 지원취소
               </button>

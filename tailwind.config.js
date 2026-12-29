@@ -13,7 +13,8 @@ export default {
         sub: '#6B7280',
         faint: '#868E96',
         line: '#ECEEF0',
-        canvas: '#F8F9FA',
+        canvas: '#FFFFFF',
+        soft: '#F2F3F5',
       },
       fontFamily: {
         sans: [

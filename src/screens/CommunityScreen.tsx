@@ -191,7 +191,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
               onClick={() => setTopTab(item)}
               aria-pressed={topTab === item}
               className={`flex h-11 flex-1 items-center justify-center rounded-xl text-[17px] leading-none ${
-                topTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-bold text-sub'
+                topTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-soft font-bold text-sub'
               }`}
             >
               {item === '모임' ? '동네 모임' : '동네 장터'}
@@ -214,7 +214,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 }}
                 className="w-[72px] shrink-0 text-left"
               >
-                <span className="relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-canvas">
+                <span className="relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-soft">
                   <MeetingIcon topic={meeting.topic} />
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-xl bg-brand" />
                 </span>
@@ -233,7 +233,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   aria-selected={meetingTab === item}
                   onClick={() => setMeetingTab(item)}
                   className={`flex h-10 flex-1 items-center justify-center rounded-xl text-[16px] leading-none ${
-                    meetingTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-extrabold text-sub'
+                    meetingTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-soft font-extrabold text-sub'
                   }`}
                 >
                   {item}
@@ -260,7 +260,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       onClick={() => setTopic(item)}
                       aria-pressed={topic === item}
                       className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${
-                        topic === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                        topic === item ? 'bg-ink text-white' : 'bg-soft text-ink'
                       }`}
                     >
                       {item}
@@ -275,7 +275,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       onClick={() => setMeetingSort(item)}
                       aria-pressed={meetingSort === item}
                       className={`relative flex h-10 items-center px-2.5 text-[15px] leading-none ${
-                        meetingSort === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                        meetingSort === item ? 'bg-ink text-white' : 'bg-soft text-ink'
                       }`}
                     >
                       {item}
@@ -296,7 +296,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     onClick={() => setChatTab(item)}
                     aria-pressed={chatTab === item}
                     className={`relative flex h-11 flex-1 items-center justify-center text-[16px] leading-none ${
-                      chatTab === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                      chatTab === item ? 'bg-ink text-white' : 'bg-soft text-ink'
                     }`}
                   >
                     {item}
@@ -314,7 +314,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         onClick={() => communityActions.openChat(chat.id, { kind: '목록' })}
                         className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left"
                       >
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canvas"><ChatIcon type={chat.type} /></span>
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-soft"><ChatIcon type={chat.type} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate text-[17px] font-extrabold text-ink">{chat.title}</span>
@@ -354,7 +354,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   return (
                     <li key={meeting.id} className="border-b border-line bg-white px-4 py-3">
                       <button type="button" onClick={() => setSelectedMeetingId(meeting.id)} className="flex w-full gap-3 text-left">
-                        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-canvas"><MeetingIcon topic={meeting.topic} /></span>
+                        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-soft"><MeetingIcon topic={meeting.topic} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5 text-[14px] font-semibold leading-normal text-sub">
                             <span>{meeting.topic}</span>
@@ -375,7 +375,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           onClick={() => toggleJoin(meeting)}
                           aria-pressed={joined}
                           className={`inline-flex h-10 flex-1 items-center justify-center rounded-xl text-[15px] font-extrabold ${
-                            joined ? 'bg-canvas text-sub' : 'bg-brand text-white'
+                            joined ? 'bg-soft text-sub' : 'bg-brand text-white'
                           }`}
                         >
                           {joined ? '참여 중 · 탈퇴하기' : '참여하기'}
@@ -383,7 +383,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         <button
                           type="button"
                           onClick={() => setSelectedMeetingId(meeting.id)}
-                          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                         >
                           모임 보기
                         </button>
@@ -415,7 +415,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   onClick={() => setMarketCategory(cat)}
                   aria-pressed={marketCategory === cat}
                   className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${
-                    marketCategory === cat ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                    marketCategory === cat ? 'bg-ink text-white' : 'bg-soft text-ink'
                   }`}
                 >
                   {cat}
@@ -451,7 +451,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     >
                       <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ backgroundColor: item.bg }}>
                         <MarketIcon category={item.category} size={34} />
-                        <span className="absolute left-1.5 top-1.5 rounded-lg bg-canvas px-1.5 py-0.5 text-[13px] font-extrabold leading-none text-sub">
+                        <span className="absolute left-1.5 top-1.5 rounded-lg bg-soft px-1.5 py-0.5 text-[13px] font-extrabold leading-none text-sub">
                           {item.status}
                         </span>
                       </span>
@@ -484,13 +484,13 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 type="button"
                 onClick={() => setSelectedMeetingId(null)}
                 aria-label="뒤로"
-                className="flex h-11 w-11 items-center justify-center rounded-xl bg-canvas text-sub"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-soft text-sub"
               >
                 <ChevronLeft size={20} />
               </button>
               <h3 className="min-w-0 flex-1 truncate text-[19px] font-extrabold text-ink">{selectedMeeting.title}</h3>
             </div>
-            <div className="flex h-[160px] items-center justify-center bg-canvas">
+            <div className="flex h-[160px] items-center justify-center bg-soft">
               <MeetingIcon topic={selectedMeeting.topic} />
             </div>
             <div className="px-5 pt-4">
@@ -513,7 +513,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   <button
                     type="button"
                     onClick={() => setEventOpen(true)}
-                    className="flex h-10 items-center gap-1 rounded-xl bg-canvas px-3 text-[14px] font-extrabold text-sub"
+                    className="flex h-10 items-center gap-1 rounded-xl bg-soft px-3 text-[14px] font-extrabold text-sub"
                   >
                     <CalendarCheck size={15} /> 일정 만들기
                   </button>
@@ -536,7 +536,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                               communityActions.toggleEventAttending(event.id);
                               }}
                             className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[15px] font-extrabold ${
-                              event.attending ? 'bg-canvas text-sub' : 'bg-brand text-white'
+                              event.attending ? 'bg-soft text-sub' : 'bg-brand text-white'
                             }`}
                           >
                             {event.attending ? '참석 취소' : '참석하기'}
@@ -552,7 +552,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   type="button"
                   onClick={() => toggleJoin(selectedMeeting)}
                   className={`flex h-[52px] items-center justify-center rounded-xl text-[16px] font-extrabold ${
-                    joinedIds.includes(selectedMeeting.id) ? 'bg-canvas text-sub' : 'bg-brand text-white'
+                    joinedIds.includes(selectedMeeting.id) ? 'bg-soft text-sub' : 'bg-brand text-white'
                   }`}
                 >
                   {joinedIds.includes(selectedMeeting.id) ? '탈퇴하기' : '가입하기'}
@@ -560,7 +560,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 <button
                   type="button"
                   onClick={() => openMeetingChat(selectedMeeting)}
-                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-xl bg-soft text-[16px] font-extrabold text-sub"
                 >
                   <MessageCircle size={17} /> 채팅방 열기
                 </button>
@@ -571,14 +571,14 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   <button
                     type="button"
                     onClick={() => setMeetingEditOpen(true)}
-                    className="flex h-11 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                    className="flex h-11 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                   >
                     모임 수정하기
                   </button>
                   <button
                     type="button"
                     onClick={() => setDissolveOpen(true)}
-                    className="flex h-11 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-brand"
+                    className="flex h-11 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-brand"
                   >
                     모임 해제하기
                   </button>
@@ -610,7 +610,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             모임을 해제하면 참여와 일정, 관련 대화가 함께 정리돼요.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setDissolveOpen(false)} className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
+            <button type="button" onClick={() => setDissolveOpen(false)} className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub">
               취소
             </button>
             <button
@@ -680,7 +680,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   onClick={() => communityActions.toggleLikeItem(selectedItem.id)}
                   aria-label="상품 찜하기"
                   aria-pressed={likedItemIds.includes(selectedItem.id)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-canvas"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft"
                 >
                   <Star size={18} className={likedItemIds.includes(selectedItem.id) ? 'fill-amber-400 text-amber-400' : 'text-sub'} />
                 </button>
@@ -709,7 +709,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           setSelectedItem({ ...selectedItem, status });
                         }}
                         className={`flex h-11 items-center justify-center rounded-xl text-[15px] font-extrabold ${
-                          selectedItem.status === status ? 'bg-brand text-white' : 'bg-canvas text-sub'
+                          selectedItem.status === status ? 'bg-brand text-white' : 'bg-soft text-sub'
                         }`}
                       >
                         {status}
@@ -723,14 +723,14 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         setEditingItem(selectedItem);
                         setSellOpen(true);
                       }}
-                      className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+                      className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub"
                     >
                       수정하기
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteItemOpen(true)}
-                      className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-brand"
+                      className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-brand"
                     >
                       삭제하기
                     </button>
@@ -784,7 +784,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             상품을 삭제하면 연결된 거래 채팅도 함께 삭제될 수 있어요.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setDeleteItemOpen(false)} className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
+            <button type="button" onClick={() => setDeleteItemOpen(false)} className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub">
               취소
             </button>
             <button
@@ -851,7 +851,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 type="button"
                 onClick={() => setChatMenuOpen((v) => !v)}
                 aria-label="대화 더보기"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-canvas text-sub"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft text-sub"
               >
                 <MoreHorizontal size={18} />
               </button>
@@ -866,7 +866,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     setReportReason('');
                     setReportOpen(true);
                   }}
-                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                 >
                   <Flag size={15} /> 신고하기
                 </button>
@@ -875,7 +875,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   onClick={() => {
                     communityActions.setBlocked(activeChat.id, !activeChat.blocked);
                   }}
-                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                 >
                   <ShieldBan size={15} /> {activeChat.blocked ? '차단 해제' : '차단하기'}
                 </button>
@@ -886,7 +886,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       setChatMenuOpen(false);
                       setDeleteChatOpen(true);
                     }}
-                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-brand"
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-brand"
                   >
                     <Trash2 size={15} /> 대화 삭제
                   </button>
@@ -902,7 +902,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           onClick={() => {
                             communityActions.setMarketItemStatus(activeChat.itemId as string, status);
                           }}
-                          className="flex h-10 items-center justify-center rounded-xl bg-canvas text-[14px] font-extrabold text-sub"
+                          className="flex h-10 items-center justify-center rounded-xl bg-soft text-[14px] font-extrabold text-sub"
                         >
                           {status}
                         </button>
@@ -914,7 +914,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             ) : null}
 
             {activeChat.blocked ? (
-              <p className="mt-2 rounded-xl bg-canvas px-3 py-2 text-center text-[14px] font-extrabold text-sub">
+              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-center text-[14px] font-extrabold text-sub">
                 차단한 상대입니다. 메시지를 보낼 수 없어요.
               </p>
             ) : null}
@@ -959,7 +959,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 <button
                   type="button"
                   onClick={() => chatPhotoInputRef.current?.click()}
-                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                 >
                   <Camera size={16} /> 사진 올리기
                 </button>
@@ -969,7 +969,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     setChatPlusOpen(false);
                     setChatScheduleOpen(true);
                   }}
-                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                  className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                 >
                   <CalendarCheck size={16} /> 일정 잡기
                 </button>
@@ -987,7 +987,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 type="button"
                 aria-label="추가 기능"
                 onClick={() => setChatPlusOpen((v) => !v)}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-canvas text-sub"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-soft text-sub"
               >
                 <Plus size={19} />
               </button>
@@ -996,7 +996,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={activeChat.blocked ? '차단되어 메시지를 보낼 수 없어요.' : '메시지를 입력하세요'}
                 disabled={activeChat.blocked}
-                className="h-12 min-w-0 flex-1 rounded-xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-canvas"
+                className="h-12 min-w-0 flex-1 rounded-xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-soft"
               />
               <button type="submit" aria-label="전송" disabled={activeChat.blocked} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:bg-gray-300">
                 <Send size={19} />
@@ -1046,7 +1046,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             완료 목록에서 이 대화를 삭제합니다. 거래나 모임 상태 자체는 바뀌지 않습니다.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setDeleteChatOpen(false)} className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
+            <button type="button" onClick={() => setDeleteChatOpen(false)} className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub">
               취소
             </button>
             <button
@@ -1141,7 +1141,7 @@ function SellForm({
             type="button"
             onClick={() => setCategory(cat)}
             aria-pressed={category === cat}
-            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${category === cat ? 'bg-ink text-white' : 'bg-canvas text-ink'}`}
+            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${category === cat ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
           >
             {cat}
           </button>
@@ -1220,7 +1220,7 @@ function MeetingForm({
             type="button"
             onClick={() => setTopic(item)}
             aria-pressed={topic === item}
-            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === item ? 'bg-ink text-white' : 'bg-canvas text-ink'}`}
+            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === item ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
           >
             {item}
           </button>

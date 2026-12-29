@@ -61,7 +61,7 @@ export default function ProfileScreen() {
           onClick={() => setMembershipOpen(true)}
           className="mt-2 flex w-full items-center gap-3 border-t border-line py-3 text-left"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-brand">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-brand">
             <Crown size={22} />
           </span>
           <span className="min-w-0 flex-1">
@@ -97,7 +97,7 @@ export default function ProfileScreen() {
                   onClick={() => setAvatarInitial(initial)}
                   aria-label={`아바타 글자 ${initial}`}
                   aria-pressed={avatarInitial === initial}
-                  className={`relative flex h-11 w-11 items-center justify-center text-[18px] leading-none ${avatarInitial === initial ? 'bg-ink text-white' : 'bg-canvas text-ink'}`}
+                  className={`relative flex h-11 w-11 items-center justify-center text-[18px] leading-none ${avatarInitial === initial ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
                 >
                   {initial}
                 </button>
@@ -141,7 +141,7 @@ export default function ProfileScreen() {
                   onClick={() => profileActions.toggleFavoriteRegion(region.label)}
                   aria-pressed={active}
                   className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[16px] leading-none ${
-                    active ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                    active ? 'bg-ink text-white' : 'bg-soft text-ink'
                   }`}
                 >
                   <MapPin size={15} /> {region.label}
@@ -282,7 +282,7 @@ export default function ProfileScreen() {
 function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-line px-4 text-left last:border-0">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-sub">{icon}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft text-sub">{icon}</span>
       <span className="flex-1 text-[17px] font-extrabold text-ink">{label}</span>
       <ChevronRight size={19} className="text-sub" />
     </button>

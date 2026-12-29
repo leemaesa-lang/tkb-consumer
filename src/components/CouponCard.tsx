@@ -79,7 +79,7 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
 
         <div className="mt-1 flex justify-end gap-2">
           {ended ? (
-            <span className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-canvas text-[15px] font-extrabold text-sub">
+            <span className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-soft text-[15px] font-extrabold text-sub">
               마감
             </span>
           ) : coupon.isJob ? (
@@ -87,7 +87,7 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
               <button
                 type="button"
                 onClick={() => onCancelJob?.(coupon)}
-                className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-canvas text-[15px] font-extrabold text-sub"
+                className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-soft text-[15px] font-extrabold text-sub"
               >
                 지원취소
               </button>
@@ -101,7 +101,7 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
               </button>
             )
           ) : owned ? (
-            <span className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-canvas text-[15px] font-extrabold text-sub">
+            <span className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-soft text-[15px] font-extrabold text-sub">
               보유중
             </span>
           ) : (

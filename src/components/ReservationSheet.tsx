@@ -96,7 +96,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
               aria-label="이전 달"
               disabled={monthOffset === 0}
               onClick={() => setMonthOffset((v) => Math.max(0, v - 1))}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-canvas text-sub disabled:opacity-40"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft text-sub disabled:opacity-40"
             >
               <ChevronLeft size={18} />
             </button>
@@ -108,7 +108,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
               aria-label="다음 달"
               disabled={monthOffset >= 2}
               onClick={() => setMonthOffset((v) => Math.min(2, v + 1))}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-canvas text-sub disabled:opacity-40"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft text-sub disabled:opacity-40"
             >
               <ChevronRight size={18} />
             </button>
@@ -133,7 +133,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
                   date === cell.key
                     ? 'bg-brand text-white'
                     : cell.disabled
-                      ? 'bg-canvas text-sub/40'
+                      ? 'bg-soft text-sub/40'
                       : 'bg-white text-ink ring-1 ring-line'
                 }`}
               >

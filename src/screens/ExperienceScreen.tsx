@@ -109,7 +109,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
               }}
               aria-pressed={categoryId === cat.id}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 gap-1.5 px-2.5 text-[17px] leading-none ${
-                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                categoryId === cat.id ? 'bg-ink text-white' : 'bg-soft text-ink'
               }`}
             >
               <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
@@ -125,7 +125,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
               onClick={() => setSub((prev) => (prev === chip ? null : chip))}
               aria-pressed={sub === chip}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
-                sub === chip ? 'bg-ink text-white' : 'bg-canvas text-ink'
+                sub === chip ? 'bg-ink text-white' : 'bg-soft text-ink'
               }`}
             >
               {chip}
@@ -155,7 +155,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink">{exp.storeName}</span>
-                        <span className="shrink-0 rounded-lg bg-canvas px-1.5 py-1 text-[13px] font-extrabold leading-none text-sub">{ddayLabel(exp.dday)}</span>
+                        <span className="shrink-0 rounded-lg bg-soft px-1.5 py-1 text-[13px] font-extrabold leading-none text-sub">{ddayLabel(exp.dday)}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[16px] font-semibold text-gray-800">{exp.title}</span>
                       <span className="mt-0.5 block truncate text-[15px] font-semibold text-sub">{exp.benefit}</span>
@@ -200,7 +200,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                     close();
                     onOpenChat?.(roomId);
                   }}
-                  className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+                  className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub"
                 >
                   1:1 채팅 문의
                 </button>
@@ -231,7 +231,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                       experienceActions.cancel(selected.id);
                       close();
                     }}
-                    className="flex h-[52px] w-full items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub"
+                    className="flex h-[52px] w-full items-center justify-center rounded-xl bg-soft text-[17px] font-extrabold text-sub"
                   >
                     지원 취소하기
                   </button>
