@@ -113,12 +113,20 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
         ) : null}
 
         <div className="mt-4 grid grid-cols-4 gap-2">
-          <a
-            href={`tel:${coupon.phone}`}
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(coupon.phone);
+              } catch {
+                // 복사할 수 없는 환경에서도 번호는 화면에 표시한다.
+              }
+              setCopyMessage(`전화번호 ${coupon.phone}`);
+            }}
             className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <Phone size={19} className="text-brand" /> 전화
-          </a>
+          </button>
           <button
             type="button"
             onClick={() => setLocationOpen(true)}

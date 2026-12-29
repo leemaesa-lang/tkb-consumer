@@ -463,18 +463,22 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                       <CalendarCheck size={16} /> 방문 예약
                     </button>
                   )}
-                  <a
-                    href={coupon.phone ? `tel:${coupon.phone}` : undefined}
-                    aria-disabled={!coupon.phone}
-                    onClick={(e) => {
-                      if (!coupon.phone) e.preventDefault();
+                  <button
+                    type="button"
+                    disabled={!coupon.phone}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(coupon.phone);
+                      } catch {
+                        // 복사할 수 없는 환경에서도 화면은 그대로 둔다.
+                      }
                     }}
                     className={`flex h-11 items-center justify-center gap-1 rounded-xl text-[15px] font-extrabold ${
                       coupon.phone ? 'bg-soft text-sub' : 'bg-soft text-sub/50'
                     }`}
                   >
                     <Phone size={16} /> 전화
-                  </a>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

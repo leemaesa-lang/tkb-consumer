@@ -61,6 +61,8 @@ export interface AppState {
   categoryId: string;
   subCategory: string | null;
   sort: SortKey;
+  /** 당김 새로고침으로 노출 상태를 다시 읽을 때마다 올리는 내부 버전 (로컬 즉시 반영) */
+  exposureVersion: number;
   searchKeyword: string;
   searchInput: string;
   recentKeywords: string[];
@@ -103,6 +105,7 @@ export function createInitialState(): AppState {
     categoryId: 'all',
     subCategory: null,
     sort: 'distance',
+    exposureVersion: 0,
     searchKeyword: '',
     searchInput: '',
     recentKeywords: ['산본역 맛집'],
@@ -196,6 +199,15 @@ export class MockStore {
 
   setSort(sort: SortKey) {
     this.setState({ sort });
+  }
+
+  /**
+   * 노출 상태 다시 읽기.
+   * 로컬 메모리 스토어에서는 즉시 반영하고, 향후 서버 연동 시에도
+   * 발행 후 3~5초 이내 노출 목표(COUPON_EXPOSURE_POLICY)를 같은 함수로 처리한다.
+   */
+  refreshExposure() {
+    this.setState({ exposureVersion: this.state.exposureVersion + 1 });
   }
 
   setSearchInput(searchInput: string) {

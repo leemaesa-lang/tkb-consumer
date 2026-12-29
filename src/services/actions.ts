@@ -218,3 +218,16 @@ export const profileActions = {
     appStore.setAlarmSettings(patch);
   },
 };
+
+/**
+ * 당김 새로고침 전용 액션.
+ * 로컬 메모리 스토어에서는 즉시 반영하되, 상단 인디케이터가 짧게 보이도록
+ * 아주 짧게 대기한 뒤 노출 상태를 다시 읽는다. 안내 문구는 화면에 띄우지 않는다.
+ * 향후 서버 연동 시 발행 후 3~5초 이내 노출(COUPON_EXPOSURE_POLICY)도 이 함수에서 처리한다.
+ */
+export const refreshActions = {
+  async refreshExposure(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    appStore.refreshExposure();
+  },
+};

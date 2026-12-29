@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import BottomNav from './components/BottomNav';
 import CouponDetailSheet from './components/CouponDetailSheet';
 import CouponMediaViewer from './components/CouponMediaViewer';
@@ -16,6 +17,7 @@ import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
@@ -78,6 +80,56 @@ export default function App() {
     if (value.trim() && tab !== 'home') setTab('home');
   };
 
+  // 당김 새로고침: 맨 위에서 아래로 당겼을 때만 상단 인디케이터만 짧게 보인다.
+  // 안내 문구·토스트·모달은 띄우지 않고, 화면 이동 없이 현재 스크롤 위치를 유지한다.
+  const mainRef = useRef<HTMLElement | null>(null);
+  const pullStartYRef = useRef<number | null>(null);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [pullArmed, setPullArmed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const PULL_THRESHOLD = 64;
+
+  const pullStart = (clientY: number) => {
+    if (refreshing) return;
+    const el = mainRef.current;
+    if (!el || el.scrollTop > 0) return;
+    pullStartYRef.current = clientY;
+  };
+
+  const pullMove = (clientY: number) => {
+    if (pullStartYRef.current === null || refreshing) return;
+    const el = mainRef.current;
+    if (!el || el.scrollTop > 0) {
+      pullStartYRef.current = null;
+      setPullDistance(0);
+      setPullArmed(false);
+      return;
+    }
+    const dist = clientY - pullStartYRef.current;
+    if (dist <= 0) {
+      setPullDistance(0);
+      setPullArmed(false);
+      return;
+    }
+    setPullDistance(Math.min(dist, 84));
+    setPullArmed(dist >= PULL_THRESHOLD);
+  };
+
+  const pullEnd = () => {
+    const armed = pullArmed;
+    pullStartYRef.current = null;
+    setPullDistance(0);
+    setPullArmed(false);
+    if (!armed || refreshing) return;
+    const el = mainRef.current;
+    const pos = el ? el.scrollTop : 0;
+    setRefreshing(true);
+    void refreshActions.refreshExposure().then(() => {
+      if (el) el.scrollTop = pos;
+      setRefreshing(false);
+    });
+  };
+
   return (
     <div className="flex min-h-dvh items-center justify-center bg-white sm:py-6">
       <div className="phone-frame relative flex h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-canvas max-[430px]:h-dvh max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827] sm:shadow-2xl">
@@ -92,7 +144,18 @@ export default function App() {
           onNoticeClick={() => setNoticeOpen(true)}
         />
 
-        <main className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <main
+          ref={mainRef}
+          className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          onTouchStart={(e) => pullStart(e.touches[0].clientY)}
+          onTouchMove={(e) => pullMove(e.touches[0].clientY)}
+          onTouchEnd={pullEnd}
+          onTouchCancel={pullEnd}
+          onMouseDown={(e) => pullStart(e.clientY)}
+          onMouseMove={(e) => pullMove(e.clientY)}
+          onMouseUp={pullEnd}
+          onMouseLeave={pullEnd}
+        >
           {tab === 'home' ? (
             <HomeScreen
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
@@ -138,6 +201,30 @@ export default function App() {
 
           {tab === 'profile' ? <ProfileScreen /> : null}
         </main>
+
+        {(pullDistance > 0 || refreshing) ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 z-40 flex items-center justify-center gap-2 py-2"
+            style={{
+              top: 'calc(env(safe-area-inset-top) + 58px)',
+              opacity: refreshing ? 1 : Math.min(1, pullDistance / PULL_THRESHOLD),
+            }}
+          >
+            <Loader2
+              size={18}
+              className={`text-brand ${refreshing ? 'animate-spin' : ''}`}
+              style={refreshing ? undefined : { transform: `rotate(${pullDistance * 4}deg)` }}
+            />
+            <span
+              className="block h-[3px] w-16 rounded-full bg-brand"
+              style={{
+                transform: `scaleX(${refreshing ? 1 : Math.max(0.2, pullDistance / PULL_THRESHOLD)})`,
+                transformOrigin: 'left center',
+              }}
+            />
+          </div>
+        ) : null}
 
         <BottomNav active={tab} onChange={handleMainTab} />
 
