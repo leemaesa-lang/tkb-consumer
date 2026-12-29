@@ -1,1 +1,1 @@
-export default { logoUrl: "./public/icon.svg" };
+export default { logoUrl: "./public/consumer-app-icon-192.png" };
