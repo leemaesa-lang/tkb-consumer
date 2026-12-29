@@ -120,9 +120,9 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
     let list = MEETINGS.filter((m) => m.regionLabel.includes('산본'));
     if (!communitySelection.wholeGu && communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); list = list.filter((m) => labels.some((l) => m.regionLabel.includes(l)) || m.regionLabel === '산본동'); }
     if (meetingTab === '홈') {
-      if (feedFilter === '밥·술 번개') list = list.filter((m) => m.topic === '맛집');
-      else if (feedFilter === '운동·취미') list = list.filter((m) => ['운동·산책', '취미', '공부'].includes(m.topic));
-      else if (feedFilter === '육아·가족') list = list.filter((m) => m.topic === '육아' || `${m.title} ${m.description ?? ''}`.includes('육아') || `${m.title} ${m.description ?? ''}`.includes('가족'));
+      if (feedFilter === '밥·술 번개') list = list.filter((m) => m.topic.includes('맛집'));
+      else if (feedFilter === '운동·취미') list = list.filter((m) => ['운동·산책', '운동·러닝', '취미', '취미·생활', '공부', '독서·스터디'].includes(m.topic));
+      else if (feedFilter === '육아·가족') list = list.filter((m) => m.topic.includes('육아') || m.topic.includes('가족') || `${m.title} ${m.description ?? ''}`.includes('육아') || `${m.title} ${m.description ?? ''}`.includes('가족'));
       else if (feedFilter === '동네생활') list = list.filter((m) => !m.partnerPlace);
     }
     if (meetingTab === '참여') list = list.filter((m) => meetingEvents.some((e) => e.meetingId === m.id));
@@ -423,7 +423,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                             ) : null}
                             <span aria-hidden="true">·</span>
                             <span className="inline-flex items-center gap-1">
-                              <Users size={12} /> {meeting.memberCount}/{meeting.maxMembers}명
+                              <Users size={12} /> {meeting.memberCount}명{meeting.maxMembers >= 999 ? ' · 정원 제한 없음' : `/${meeting.maxMembers}명`}
                             </span>
                           </span>
                           <span className="mt-1 block truncate text-[17px] font-extrabold leading-normal text-ink">{meeting.title}</span>
@@ -575,7 +575,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 {selectedMeeting.topic} · {selectedMeeting.regionLabel}
               </p>
               <p className="mt-1 flex items-center gap-1.5 text-[15px] font-semibold text-sub">
-                <Users size={15} /> {selectedMeeting.memberCount}/{selectedMeeting.maxMembers}명 참여 중
+                <Users size={15} /> {selectedMeeting.memberCount}명 참여 중{selectedMeeting.maxMembers >= 999 ? ' · 정원 제한 없음' : ` · 정원 ${selectedMeeting.maxMembers}명`}
               </p>
               <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">
                 {selectedMeeting.description ?? '산본동 모임입니다. 일정과 장소를 확인하고 편하게 참여해 주세요.'}
@@ -917,6 +917,13 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="모임 만들기">
         <MeetingForm
           submitLabel="만들기"
+          defaultRegionLabel={
+            communitySelection.wholeGu
+              ? '산본동'
+              : communitySelection.regionIds.length > 0
+                ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '산본동')
+                : '산본동'
+          }
           onDone={(meeting) => {
             communityActions.createMeeting(meeting);
             setCreateOpen(false);
@@ -1299,17 +1306,19 @@ function MeetingForm({
   onDone,
   initial,
   submitLabel,
+  defaultRegionLabel,
 }: {
   onDone: (meeting: Meeting) => void;
   initial?: Meeting | null;
   submitLabel: string;
+  defaultRegionLabel?: string;
 }) {
   const isEdit = Boolean(initial);
   const [step, setStep] = useState(1);
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [topic, setTopic] = useState(initial?.topic ?? '취미');
+  const [topic, setTopic] = useState(initial?.topic ?? '운동·러닝');
   const [customTopic, setCustomTopic] = useState('');
-  const [regionLabel, setRegionLabel] = useState(initial?.regionLabel ?? '산본동');
+  const [regionLabel, setRegionLabel] = useState(initial?.regionLabel ?? defaultRegionLabel ?? '산본동');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [photos, setPhotos] = useState<string[]>([]);
   const [representativeIndex, setRepresentativeIndex] = useState(0);
@@ -1319,16 +1328,23 @@ function MeetingForm({
   const [videoSeconds, setVideoSeconds] = useState(0);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const [autoIntro, setAutoIntro] = useState(false);
+  const [autoIntroText, setAutoIntroText] = useState('');
   const [genderLimit, setGenderLimit] = useState<Meeting['genderLimit']>(initial?.genderLimit ?? '전체');
-  const [unlimitedMembers, setUnlimitedMembers] = useState(false);
-  const [maxMembersText, setMaxMembersText] = useState(String(initial?.maxMembers ?? 20));
+  const [unlimitedMembers, setUnlimitedMembers] = useState(!initial);
+  const [maxMembersText, setMaxMembersText] = useState(initial ? String(initial.maxMembers) : '');
   const [partnerPlace, setPartnerPlace] = useState(Boolean(initial?.partnerPlace));
   const [partnerStore, setPartnerStore] = useState(initial?.partnerStore ?? '');
 
   const finalTopic = topic === '기타' ? customTopic.trim() || '기타' : topic;
   const introLength = description.replace(/\s/g, '').length;
   const maxMembers = Number(maxMembersText.replace(/[^0-9]/g, '')) || 0;
-  const step1Valid = Boolean(title.trim().length >= 2 && finalTopic.trim() && regionLabel);
+  const step1Valid = Boolean(
+    title.trim().length >= 2 &&
+      title.trim().length <= 50 &&
+      (topic !== '기타' || customTopic.trim().length > 0) &&
+      finalTopic.trim() &&
+      regionLabel,
+  );
   const step2Valid = Boolean(introLength >= 10 && description.trim().length <= 200);
   const step3Valid = Boolean(unlimitedMembers || maxMembers >= 1);
 
@@ -1456,11 +1472,11 @@ function MeetingForm({
           <p className="mt-4 text-[15px] font-extrabold text-ink">모임 이름</p>
           <input
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value.slice(0, 50))}
             placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
             className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
-          <p className="mt-1 text-[13px] font-semibold text-sub">이름은 2자 이상 입력해 주세요.</p>
+          <p className="mt-1 text-[13px] font-semibold text-sub">이름은 2자 이상 50자까지 입력할 수 있어요. 지금 {title.trim().length}자예요.</p>
           <p className="mt-4 text-[15px] font-extrabold text-ink">활동 지역</p>
           <div className="mt-2 flex gap-1.5">
             {['산본동', '산본1동', '산본2동'].map((label) => (
@@ -1487,8 +1503,13 @@ function MeetingForm({
               checked={autoIntro}
               onChange={(e) => {
                 setAutoIntro(e.target.checked);
-                if (e.target.checked && !description.trim()) {
-                  setDescription(`${title.trim() || '산본동'} 모임입니다. 함께 만나 이야기 나누고 일정에 맞춰 참여해요.`);
+                if (e.target.checked) {
+                  const generated = `${regionLabel}에서 ${finalTopic} 모임 함께해요. ${title.trim() || '새 모임'}입니다.`;
+                  setAutoIntroText(generated);
+                  if (!description.trim()) setDescription(generated);
+                } else if (autoIntroText && description.trim() === autoIntroText) {
+                  setDescription('');
+                  setAutoIntroText('');
                 }
               }}
               className="h-5 w-5 accent-[#FF6F0F]"
@@ -1502,7 +1523,7 @@ function MeetingForm({
             placeholder="모임 소개를 입력하세요."
             className="mt-2 w-full resize-none rounded-2xl border border-gray-200 p-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
-          <p className="mt-1 text-[13px] font-semibold text-sub">공백 제외 10자 이상, 최대 200자까지 입력할 수 있어요. 지금 {description.trim().length}자예요.</p>
+          <p className="mt-1 text-[13px] font-semibold text-sub">활동 중심으로 10자 이상 소개해 주세요. 공백 제외 지금 {introLength}자예요.</p>
           <p className="mt-4 text-[15px] font-extrabold text-ink">사진 (최대 5장)</p>
           <input
             ref={photoInputRef}

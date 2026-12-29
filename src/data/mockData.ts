@@ -613,5 +613,5 @@ export const CHATS: ChatRoom[] = [
 
 export const POPULAR_KEYWORDS = ['산본역 맛집', '수리산 커피', '떡볶이', '소금빵', '헤어 커트', '주말 알바'];
 export const MARKET_CATEGORIES = ['전체', '육아·생활', '가구', '가전', '스포츠', '기타'];
-export const MEETING_TOPICS = ['전체', '운동·산책', '맛집', '취미', '육아', '공부'];
+export const MEETING_TOPICS = ['전체', '운동·러닝', '동네 맛집·카페', '독서·스터디', '반려동물', '취미·생활', '육아·가족'];
 export const MEETING_FEED_FILTERS = ['동네모임', '밥·술 번개', '운동·취미', '육아·가족', '동네생활'];
