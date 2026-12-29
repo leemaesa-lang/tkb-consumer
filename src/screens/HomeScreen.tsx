@@ -64,45 +64,43 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
   return (
     <div className="relative pb-28">
       <div className="border-b border-line bg-white px-4 py-3">
-        <div className="no-scrollbar flex gap-1 overflow-x-auto" aria-label="대분류">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="대분류">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => filterActions.setCategory(cat.id)}
               aria-pressed={categoryId === cat.id}
-              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[17px] leading-none ${
-                categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[17px] leading-none ${
+                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-ink'
               }`}
             >
               {cat.label}
-              {categoryId === cat.id ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
 
         {categoryId !== 'all' && activeCategory.subs.length > 0 ? (
-          <div className="no-scrollbar mt-1 flex gap-1 overflow-x-auto" aria-label="소분류">
+          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" aria-label="소분류">
             {activeCategory.subs.map((sub) => (
               <button
                 key={sub}
                 type="button"
                 onClick={() => filterActions.setSubCategory(subCategory === sub ? null : sub)}
                 aria-pressed={subCategory === sub}
-                className={`relative flex h-11 shrink-0 items-center px-2.5 text-[16px] leading-none ${
-                  subCategory === sub ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+                className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
+                  subCategory === sub ? 'bg-ink text-white' : 'bg-canvas text-ink'
                 }`}
               >
                 {sub}
-                {subCategory === sub ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
               </button>
             ))}
           </div>
         ) : null}
       </div>
 
-      <div className="border-b border-line bg-white px-4">
-        <div className="flex" role="tablist" aria-label="정렬">
+      <div className="border-b border-line bg-white px-4 py-3">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto" role="tablist" aria-label="정렬">
           {SORTS.map((item) => (
             <button
               key={item.id}
@@ -110,12 +108,11 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
               role="tab"
               aria-selected={sort === item.id}
               onClick={() => filterActions.setSort(item.id)}
-              className={`relative flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap px-0.5 text-[14px] leading-none ${
-                sort === item.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[15px] font-extrabold leading-none ${
+                sort === item.id ? 'bg-ink text-white' : 'bg-canvas text-ink'
               }`}
             >
               {item.label}
-              {sort === item.id ? <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
@@ -169,7 +166,7 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
               filterActions.setSort('deadline');
               onOpenCoupon(coupons.find((c) => c.dday === 0) ?? coupons[0]);
             }}
-            className="flex h-[48px] items-center gap-1.5 rounded-xl bg-ink px-4 text-[15px] font-extrabold text-white shadow-sheet"
+            className="flex h-[52px] items-center gap-1.5 rounded-full bg-brand px-5 text-[16px] font-extrabold text-white shadow-fab"
           >
             <Briefcase size={17} className="text-brand" />
             오늘의 마감 특가

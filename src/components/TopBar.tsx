@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, Crosshair, Search } from 'lucide-react';
+import { Bell, MapPin, Search } from 'lucide-react';
 import type { Region } from '../data/types';
 
 interface Props {
@@ -31,20 +31,18 @@ export default function TopBar({
             <button
               type="button"
               onClick={onRegionClick}
-              className="flex h-11 min-w-0 items-center gap-1 rounded-full px-2 text-left active:bg-gray-100"
+              className="flex h-11 min-w-0 items-center gap-1 rounded-full px-1 text-left active:bg-gray-100"
               aria-label="지역 선택"
             >
+              <MapPin size={21} className="shrink-0 fill-ink text-ink" />
               <span className="truncate text-[19px] font-extrabold text-ink">{region.label}</span>
-              <ChevronDown size={19} className="shrink-0 text-gray-700" />
             </button>
             <button
               type="button"
               onClick={onLocationClick}
-              className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-canvas px-3 text-[15px] font-extrabold text-sub ring-1 ring-line active:bg-gray-100"
-            >
-              <Crosshair size={16} className="text-brand" />
-              현 위치
-            </button>
+              aria-label="현 위치"
+              className="hidden"
+            />
           </>
         ) : (
           <span className="px-2 text-[19px] font-extrabold text-ink">내 정보</span>

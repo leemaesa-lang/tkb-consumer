@@ -1,4 +1,4 @@
-import { ClipboardList, Home, MessageCircle, Settings, Ticket } from 'lucide-react';
+import { ClipboardList, Home, MessageCircle, Settings, Ticket, Users } from 'lucide-react';
 import type { MainTab } from '../data/types';
 
 interface Props {
@@ -30,10 +30,15 @@ export default function BottomNav({ active, onChange }: Props) {
               type="button"
               onClick={() => onChange(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-brand' : 'text-sub'}`}
+              className="flex flex-1 flex-col items-center justify-center gap-1"
             >
-              <Icon size={24} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'text-[#111111]' : undefined} />
-              <span className={`text-[14px] leading-none ${isActive ? 'font-extrabold text-[#111111]' : 'font-semibold'}`}>{label}</span>
+              <span className="relative">
+                <Icon size={26} strokeWidth={isActive ? 2.4 : 2} fill={isActive ? 'currentColor' : 'none'} className={isActive ? 'text-ink' : 'text-[#B9C0C7]'} />
+                {id === 'community' ? (
+                  <span className="absolute -right-2.5 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-extrabold leading-none text-white">5</span>
+                ) : null}
+              </span>
+              <span className={`text-[13px] leading-none ${isActive ? 'font-extrabold text-ink' : 'font-semibold text-[#B9C0C7]'}`}>{label}</span>
             </button>
           );
         })}

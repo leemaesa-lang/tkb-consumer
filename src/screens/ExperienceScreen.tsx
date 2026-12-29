@@ -108,12 +108,11 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                 setSub(null);
               }}
               aria-pressed={categoryId === cat.id}
-              className={`relative flex h-11 shrink-0 items-center gap-1.5 px-2.5 text-[17px] leading-none ${
-                categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 gap-1.5 px-2.5 text-[17px] leading-none ${
+                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-ink'
               }`}
             >
               <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
-              {categoryId === cat.id ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
@@ -125,12 +124,11 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
               type="button"
               onClick={() => setSub((prev) => (prev === chip ? null : chip))}
               aria-pressed={sub === chip}
-              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[16px] leading-none ${
-                sub === chip ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
+                sub === chip ? 'bg-ink text-white' : 'bg-canvas text-ink'
               }`}
             >
               {chip}
-              {sub === chip ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>

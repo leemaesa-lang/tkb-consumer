@@ -259,12 +259,11 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       type="button"
                       onClick={() => setTopic(item)}
                       aria-pressed={topic === item}
-                      className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${
-                        topic === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+                      className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${
+                        topic === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
                       }`}
                     >
                       {item}
-                      {topic === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                     </button>
                   ))}
                 </div>
@@ -276,11 +275,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       onClick={() => setMeetingSort(item)}
                       aria-pressed={meetingSort === item}
                       className={`relative flex h-10 items-center px-2.5 text-[15px] leading-none ${
-                        meetingSort === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+                        meetingSort === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
                       }`}
                     >
                       {item}
-                      {meetingSort === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                     </button>
                   ))}
                 </div>
@@ -298,11 +296,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     onClick={() => setChatTab(item)}
                     aria-pressed={chatTab === item}
                     className={`relative flex h-11 flex-1 items-center justify-center text-[16px] leading-none ${
-                      chatTab === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+                      chatTab === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
                     }`}
                   >
                     {item}
-                    {chatTab === item ? <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#111111]" /> : null}
                   </button>
                 ))}
               </div>
@@ -417,12 +414,11 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   type="button"
                   onClick={() => setMarketCategory(cat)}
                   aria-pressed={marketCategory === cat}
-                  className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${
-                    marketCategory === cat ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+                  className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${
+                    marketCategory === cat ? 'bg-ink text-white' : 'bg-canvas text-ink'
                   }`}
                 >
                   {cat}
-                  {marketCategory === cat ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               ))}
             </div>
@@ -1145,10 +1141,9 @@ function SellForm({
             type="button"
             onClick={() => setCategory(cat)}
             aria-pressed={category === cat}
-            className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${category === cat ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'}`}
+            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${category === cat ? 'bg-ink text-white' : 'bg-canvas text-ink'}`}
           >
             {cat}
-            {category === cat ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
           </button>
         ))}
       </div>
@@ -1225,10 +1220,9 @@ function MeetingForm({
             type="button"
             onClick={() => setTopic(item)}
             aria-pressed={topic === item}
-            className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${topic === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'}`}
+            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === item ? 'bg-ink text-white' : 'bg-canvas text-ink'}`}
           >
             {item}
-            {topic === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
           </button>
         ))}
       </div>

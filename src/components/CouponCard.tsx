@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { Heart, MessageCircle, MoreVertical } from 'lucide-react';
 import { ThumbImage } from './CategoryIcon';
 import type { Coupon } from '../data/types';
 import { ddayLabel, formatWon } from '../utils/format';
@@ -37,43 +37,49 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
             {coupon.discountRate}%
           </span>
         ) : null}
-        <button
-          type="button"
-          onClick={() => onToggleLike(coupon.id)}
-          aria-label="찜하기"
-          aria-pressed={liked}
-          className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm"
-        >
-          <Star size={16} className={liked ? 'fill-amber-400 text-amber-400' : 'text-sub'} />
-        </button>
       </div>
 
-      <div className="flex h-full min-w-0 flex-1 flex-col">
+      <div className="relative flex h-full min-w-0 flex-1 flex-col">
         <button type="button" onClick={() => onOpen(coupon)} className="min-w-0 text-left">
-          <span className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold leading-[22px] text-ink">{coupon.storeName}</span>
-            <span className="shrink-0 rounded-lg bg-canvas px-2 py-1.5 text-[13px] font-extrabold leading-none text-sub">
-              {ddayLabel(coupon.dday)}
-            </span>
+          <span className="block truncate pr-6 text-[17px] font-semibold leading-[23px] text-ink">{coupon.isJob ? coupon.benefit : coupon.benefit}</span>
+          <span className="mt-0.5 block truncate text-[14px] font-medium leading-[19px] text-sub">
+            {coupon.regionLabel} · {coupon.distanceKm < 1 ? `${Math.round(coupon.distanceKm * 1000)}m` : `${coupon.distanceKm.toFixed(1)}km`} · {ddayLabel(coupon.dday)}
           </span>
-          <span className="mt-1 block truncate text-[18px] font-extrabold leading-[24px] text-ink">{coupon.benefit}</span>
         </button>
+        <span className="absolute right-0 top-0 flex h-8 w-8 items-center justify-center text-sub" aria-hidden="true">
+          <MoreVertical size={19} />
+        </span>
 
-        <div className="mt-auto flex h-10 items-center justify-between gap-2">
+        <div className="mt-auto flex h-10 items-end justify-between gap-2">
           {coupon.isJob ? (
-            <p className="min-w-0 leading-normal">
-              <span className="block truncate text-[15px] font-extrabold text-brand">{coupon.jobPay}</span>
-              <span className="block truncate text-[14px] font-extrabold text-sub">{coupon.jobTime}</span>
+            <p className="min-w-0 leading-tight">
+              <span className="block truncate text-[17px] font-extrabold text-ink">{coupon.jobPay}</span>
+              <span className="block truncate text-[13px] font-medium text-sub">{coupon.jobTime}</span>
             </p>
           ) : (
             <p className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap leading-none">
-              <span className="text-[15px] font-extrabold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
-              <span className="text-[20px] font-extrabold leading-none text-ink">{formatWon(coupon.salePrice)}</span>
+              <span className="text-[17px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
+              <span className="text-[13px] font-medium text-sub line-through">{formatWon(coupon.originalPrice)}</span>
             </p>
           )}
 
+          <span className="flex shrink-0 items-center gap-2.5 text-[13px] font-semibold text-sub">
+            <span className="inline-flex items-center gap-1"><MessageCircle size={15} /> {coupon.reviewCount}</span>
+            <button
+              type="button"
+              onClick={() => onToggleLike(coupon.id)}
+              aria-label="찜하기"
+              aria-pressed={liked}
+              className="inline-flex items-center gap-1"
+            >
+              <Heart size={15} className={liked ? 'fill-brand text-brand' : ''} /> {coupon.popularity}
+            </button>
+          </span>
+        </div>
+
+        <div className="mt-1 flex justify-end gap-2">
           {ended ? (
-            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
+            <span className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-canvas text-[15px] font-extrabold text-sub">
               마감
             </span>
           ) : coupon.isJob ? (
@@ -81,7 +87,7 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
               <button
                 type="button"
                 onClick={() => onCancelJob?.(coupon)}
-                className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+                className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-canvas text-[15px] font-extrabold text-sub"
               >
                 지원취소
               </button>
@@ -89,20 +95,20 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
               <button
                 type="button"
                 onClick={() => onApplyJob?.(coupon)}
-                className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
+                className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-brand text-[15px] font-extrabold text-white"
               >
                 지원하기
               </button>
             )
           ) : owned ? (
-            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
+            <span className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-canvas text-[15px] font-extrabold text-sub">
               보유중
             </span>
           ) : (
             <button
               type="button"
               onClick={() => onClaim(coupon)}
-              className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
+              className="flex h-9 w-[92px] shrink-0 items-center justify-center rounded-full bg-brand text-[15px] font-extrabold text-white"
             >
               쿠폰받기
             </button>

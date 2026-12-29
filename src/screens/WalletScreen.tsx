@@ -264,12 +264,11 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
               type="button"
               onClick={() => setTab(item)}
               aria-pressed={tab === item}
-              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[16px] leading-none ${
-                tab === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
+                tab === item ? 'bg-ink text-white' : 'bg-canvas text-ink'
               }`}
             >
               {item}
-              {tab === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>

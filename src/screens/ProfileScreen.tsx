@@ -97,10 +97,9 @@ export default function ProfileScreen() {
                   onClick={() => setAvatarInitial(initial)}
                   aria-label={`아바타 글자 ${initial}`}
                   aria-pressed={avatarInitial === initial}
-                  className={`relative flex h-11 w-11 items-center justify-center text-[18px] leading-none ${avatarInitial === initial ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'}`}
+                  className={`relative flex h-11 w-11 items-center justify-center text-[18px] leading-none ${avatarInitial === initial ? 'bg-ink text-white' : 'bg-canvas text-ink'}`}
                 >
                   {initial}
-                  {avatarInitial === initial ? <span className="absolute inset-x-2 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               ))}
             </div>
@@ -142,11 +141,10 @@ export default function ProfileScreen() {
                   onClick={() => profileActions.toggleFavoriteRegion(region.label)}
                   aria-pressed={active}
                   className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[16px] leading-none ${
-                    active ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
+                    active ? 'bg-ink text-white' : 'bg-canvas text-ink'
                   }`}
                 >
                   <MapPin size={15} /> {region.label}
-                  {active ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               );
             })}
