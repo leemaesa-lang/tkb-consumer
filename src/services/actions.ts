@@ -1,5 +1,6 @@
 import { appStore } from './store';
 import type { Coupon, MarketItem, Meeting, Region, SortKey } from '../data/types';
+import type { WalletHistoryKind } from './store';
 
 /**
  * 화면이 데이터를 읽고 쓰는 유일한 통로.
@@ -54,8 +55,11 @@ export const couponActions = {
   claim(coupon: Coupon) {
     appStore.claimCoupon(coupon);
   },
-  cancelOwned(id: string) {
-    appStore.cancelWalletCoupon(id);
+  cancelOwned(id: string, kind: WalletHistoryKind = '반환') {
+    appStore.cancelWalletCoupon(id, kind);
+  },
+  completeOwned(id: string) {
+    appStore.completeWalletCoupon(id);
   },
   verifyPin(id: string) {
     appStore.verifyPin(id);
@@ -63,11 +67,17 @@ export const couponActions = {
   applyJob(id: string) {
     appStore.applyJob(id);
   },
+  cancelJob(id: string) {
+    appStore.cancelJob(id);
+  },
 };
 
 export const experienceActions = {
   apply(id: string) {
     appStore.applyExperience(id);
+  },
+  cancel(id: string) {
+    appStore.cancelExperience(id);
   },
 };
 

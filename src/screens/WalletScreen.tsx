@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { CalendarCheck, MessageCircle, ShieldCheck, Star, Ticket, Trash2 } from 'lucide-react';
+import { CalendarCheck, Check, MessageCircle, ShieldCheck, Star, Ticket, Trash2, Undo2 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import { ThumbImage } from '../components/CategoryIcon';
 import type { Coupon, Experience, WalletCoupon } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { couponActions } from '../services/actions';
+import { couponActions, experienceActions } from '../services/actions';
 
 interface Props {
   onReserve: (coupon: Coupon) => void;
@@ -17,7 +17,7 @@ type Tab = (typeof TABS)[number];
 
 export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
   const state = useAppStore();
-  const { wallet, likedIds, experiences, appliedIds } = state;
+  const { wallet, walletHistory, likedIds, experiences, appliedIds, reservations } = state;
   const [tab, setTab] = useState<Tab>('사용가능');
   const [pinTarget, setPinTarget] = useState<WalletCoupon | null>(null);
   const [pin, setPin] = useState('');
@@ -65,6 +65,18 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
           </p>
         </div>
       </div>
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => {
+            experienceActions.cancel(exp.id);
+            onToast('체험단 지원이 취소됐어요.');
+          }}
+          className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+        >
+          <Undo2 size={16} /> 지원 취소
+        </button>
+      </div>
     </li>
   );
 
@@ -99,11 +111,38 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
           ) : (
             <ul className="bg-white">{appliedExperiences.map(renderExperienceRow)}</ul>
           )
+        ) : tab === '완료' ? (
+          walletHistory.length === 0 ? (
+            <div className="flex flex-col items-center px-4 py-16 text-center">
+              <Ticket size={44} className="text-sub" />
+              <p className="mt-3 text-[17px] font-extrabold text-gray-700">완료된 내역이 없어요.</p>
+            </div>
+          ) : (
+            <ul className="bg-white">
+              {walletHistory.map((item) => (
+                <li key={item.id} className="border-b border-line bg-white px-4 py-3">
+                  <div className="flex gap-3">
+                    <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+                      <ThumbImage categoryId={item.categoryId} subCategory={item.subCategory} bg={item.thumbBg} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-[17px] font-extrabold text-ink">{item.storeName}</h3>
+                      <p className="truncate text-[15px] font-semibold text-sub">{item.benefit}</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-[14px] font-extrabold text-sub">
+                        <span className="rounded-lg bg-canvas px-2 py-1 text-[13px] font-extrabold leading-none">{item.kind}</span>
+                        <span>{item.date}</span>
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-16 text-center">
             <Ticket size={44} className="text-sub" />
             <p className="mt-3 text-[17px] font-extrabold text-gray-700">
-              {tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
+              해당 쿠폰이 없어요.
             </p>
           </div>
         ) : (
@@ -149,13 +188,26 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
                   >
                     매장확인
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onReserve(coupon)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
-                  >
-                    <CalendarCheck size={16} /> 예약
-                  </button>
+                  {reservations[coupon.id] ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        couponActions.cancelOwned(coupon.id, '예약 취소');
+                        onToast('예약이 취소됐어요. 완료 탭에서 확인할 수 있어요.');
+                      }}
+                      className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                    >
+                      <CalendarCheck size={16} /> 예약취소
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onReserve(coupon)}
+                      className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                    >
+                      <CalendarCheck size={16} /> 예약
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onChat(coupon)}
@@ -166,14 +218,26 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
                   <button
                     type="button"
                     onClick={() => {
-                      couponActions.cancelOwned(coupon.id);
-                      onToast('쿠폰 보유가 취소됐어요.');
+                      couponActions.cancelOwned(coupon.id, '반환');
+                      onToast('쿠폰이 반환됐어요. 완료 탭에서 확인할 수 있어요.');
                     }}
                     className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
                     <Trash2 size={16} /> 취소
                   </button>
                 </div>
+                {coupon.pinVerified ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      couponActions.completeOwned(coupon.id);
+                      onToast('쿠폰 사용이 완료됐어요. 완료 탭에서 확인할 수 있어요.');
+                    }}
+                    className="mt-2 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                  >
+                    <Check size={16} /> 사용 완료
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

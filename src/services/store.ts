@@ -26,6 +26,20 @@ import type {
  * - 실제 서버 연결 전에는 메모리 목업으로 동작한다 (브라우저 저장소 미사용).
  * - PIN 평문은 상태에 보관하지 않는다. 매장 확인 완료 여부만 둔다.
  */
+export type WalletHistoryKind = '반환' | '예약 취소' | '사용 완료';
+
+export interface WalletHistoryItem {
+  id: string;
+  couponId: string;
+  storeName: string;
+  benefit: string;
+  kind: WalletHistoryKind;
+  date: string;
+  thumbBg: string;
+  categoryId: string;
+  subCategory: string;
+}
+
 export interface AppState {
   region: Region;
   categoryId: string;
@@ -37,6 +51,8 @@ export interface AppState {
   notices: NoticeItem[];
   coupons: Coupon[];
   wallet: WalletCoupon[];
+  walletHistory: WalletHistoryItem[];
+  reservations: Record<string, string>;
   likedIds: string[];
   appliedIds: string[];
   jobAppliedIds: string[];
@@ -63,6 +79,8 @@ export function createInitialState(): AppState {
     notices: INITIAL_NOTICES,
     coupons: COUPONS,
     wallet: INITIAL_WALLET,
+    walletHistory: [],
+    reservations: {},
     likedIds: ['c2'],
     appliedIds: [],
     jobAppliedIds: [],
@@ -156,8 +174,46 @@ export class MockStore {
     });
   }
 
-  cancelWalletCoupon(id: string) {
-    this.setState({ wallet: this.state.wallet.filter((c) => c.id !== id) });
+  cancelWalletCoupon(id: string, kind: WalletHistoryKind = '반환') {
+    const target = this.state.wallet.find((c) => c.id === id);
+    const nextReservations = { ...this.state.reservations };
+    delete nextReservations[id];
+    const patch: Partial<AppState> = {
+      wallet: this.state.wallet.filter((c) => c.id !== id),
+      jobAppliedIds: this.state.jobAppliedIds.filter((v) => v !== id),
+      reservations: nextReservations,
+    };
+    if (target) {
+      patch.walletHistory = [
+        {
+          id: `${id}-${Date.now()}`,
+          couponId: target.id,
+          storeName: target.storeName,
+          benefit: target.benefit,
+          kind,
+          date: '방금 전',
+          thumbBg: target.thumbBg,
+          categoryId: target.categoryId,
+          subCategory: target.subCategory,
+        },
+        ...this.state.walletHistory,
+      ];
+    }
+    this.setState(patch);
+  }
+
+  completeWalletCoupon(id: string) {
+    this.cancelWalletCoupon(id, '사용 완료');
+  }
+
+  setStateReserved(couponId: string, label: string) {
+    this.setState({ reservations: { ...this.state.reservations, [couponId]: label } });
+  }
+
+  cancelReservation(couponId: string) {
+    const next = { ...this.state.reservations };
+    delete next[couponId];
+    this.setState({ reservations: next });
   }
 
   verifyPin(id: string) {
@@ -171,9 +227,17 @@ export class MockStore {
     this.setState({ appliedIds: [...this.state.appliedIds, id] });
   }
 
+  cancelExperience(id: string) {
+    this.setState({ appliedIds: this.state.appliedIds.filter((v) => v !== id) });
+  }
+
   applyJob(id: string) {
     if (this.state.jobAppliedIds.includes(id)) return;
     this.setState({ jobAppliedIds: [...this.state.jobAppliedIds, id] });
+  }
+
+  cancelJob(id: string) {
+    this.setState({ jobAppliedIds: this.state.jobAppliedIds.filter((v) => v !== id) });
   }
 
   toggleJoinMeeting(id: string) {

@@ -12,6 +12,7 @@ interface Props {
   onClose: () => void;
   onToggleLike: (id: string) => void;
   onClaim: (coupon: Coupon) => void;
+  onApplyJob?: (coupon: Coupon) => void;
   onReserve: (coupon: Coupon) => void;
   onToast: (message: string) => void;
 }
@@ -21,7 +22,7 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onReserve, onToast }: Props) {
+export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onReserve, onToast }: Props) {
   if (!coupon) return null;
 
   const copyAddress = async () => {
@@ -159,7 +160,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = f
             ) : (
               <button
                 type="button"
-                onClick={() => onToast('지원하기를 누르면 알바 지원이 접수됩니다. 목록에서 바로 신청할 수 있어요.')}
+                onClick={() => { onApplyJob?.(coupon); onToast('알바 지원이 접수됐어요.'); }}
                 className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
               >
                 <Briefcase size={18} /> 지원하기

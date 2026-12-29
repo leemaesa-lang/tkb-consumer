@@ -211,13 +211,30 @@ export default function ExperienceScreen({ onToast }: Props) {
               <div className="mt-3 flex items-center gap-2 text-[15px] font-semibold text-sub">
                 <Users size={15} /> 모집 {selected.recruitCount}명 · 현재 지원 {selected.applicantCount}명
               </div>
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
-              >
-                지원하기
-              </button>
+              {appliedIds.includes(selected.id) ? (
+                <div className="mt-5 space-y-2">
+                  <p className="text-center text-[16px] font-extrabold text-brand">이미 지원했어요</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      experienceActions.cancel(selected.id);
+                      onToast('체험단 지원이 취소됐어요.');
+                      close();
+                    }}
+                    className="flex h-[52px] w-full items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub"
+                  >
+                    지원 취소하기
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
+                >
+                  지원하기
+                </button>
+              )}
             </div>
           ) : (
             <div className="px-5 pb-6 pt-1">
