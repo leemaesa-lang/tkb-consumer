@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BellRing, Camera, ChevronRight, Crown, Headset, MapPin, ScrollText, UserRound } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
@@ -22,6 +22,16 @@ export default function ProfileScreen({ onToast }: Props) {
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [inquiry, setInquiry] = useState('');
   const [avatarInitial, setAvatarInitial] = useState('산');
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const { profilePhotoLabel, membershipActive } = state;
+
+  const handlePhotoFile = (file: File | undefined) => {
+    if (!file) return;
+    const label = file.name.replace(/\.[^.]+$/, '') || '내 사진';
+    profileActions.setProfilePhoto(label);
+    setAvatarInitial(label.slice(0, 1));
+    onToast('프로필 사진이 바뀌었어요.');
+  };
 
   const openEdit = () => {
     setDraftNickname(nickname);
@@ -38,10 +48,10 @@ export default function ProfileScreen({ onToast }: Props) {
     <div className="pb-8">
       <section className="border-b border-line bg-white px-4 py-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-xl bg-brand-light text-[22px] font-extrabold text-brand">{avatarInitial}</span>
+          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-light px-1 text-center text-[16px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[19px] font-extrabold text-ink">{nickname}님</p>
-            <p className="text-[15px] font-semibold text-sub">산본동 · 정회원 준비 중</p>
+            <p className="text-[15px] font-semibold text-sub">산본동 · {membershipActive ? '정회원 멤버십 이용 중' : '정회원 준비 중'}</p>
           </div>
           <button
             type="button"
@@ -84,7 +94,7 @@ export default function ProfileScreen({ onToast }: Props) {
       <BottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="프로필 수정">
         <div className="px-5 pb-6">
           <div className="flex flex-col items-center">
-            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-xl bg-brand-light text-[28px] font-extrabold text-brand">{avatarInitial}</span>
+            <span className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-xl bg-brand-light px-1 text-center text-[17px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
             <div className="mt-2 flex gap-1">
               {['산', '본', '주', '민'].map((initial) => (
                 <button
@@ -100,9 +110,17 @@ export default function ProfileScreen({ onToast }: Props) {
                 </button>
               ))}
             </div>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-label="프로필 사진 파일 선택"
+              onChange={(e) => handlePhotoFile(e.target.files?.[0])}
+            />
             <button
               type="button"
-              onClick={() => onToast('사진 업로드는 실제 API 연결 후 열립니다.')}
+              onClick={() => photoInputRef.current?.click()}
               className="mt-2 flex h-10 items-center gap-1.5 text-[15px] font-extrabold text-sub"
             >
               <Camera size={16} /> 사진 바꾸기
@@ -157,7 +175,7 @@ export default function ProfileScreen({ onToast }: Props) {
               마감 특가 우선 알림, 체험단 우선 선정, 산본동 신규 쿠폰 먼저 받기 혜택을 제공합니다.
             </p>
             <p className="mt-3 text-[24px] font-extrabold">
-              월 2,900원 <span className="text-[15px] font-semibold text-white/85">/ 목업 가격</span>
+              월 2,900원 <span className="text-[15px] font-semibold text-white/85">/ 멤버십 이용료</span>
             </p>
           </div>
           <ul className="mt-4 space-y-2.5 text-[16px] leading-relaxed font-extrabold text-gray-800">
@@ -167,10 +185,14 @@ export default function ProfileScreen({ onToast }: Props) {
           </ul>
           <button
             type="button"
-            onClick={() => onToast('결제는 실제 서비스 연결 후 활성화됩니다. (UI 목업)')}
+            onClick={() => {
+              profileActions.startMembership();
+              setMembershipOpen(false);
+              onToast('정회원 멤버십이 시작됐어요.');
+            }}
             className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
           >
-            멤버십 시작하기 (결제 비활성)
+            {membershipActive ? '멤버십 이용 중' : '멤버십 시작하기'}
           </button>
           <button
             type="button"
@@ -206,23 +228,23 @@ export default function ProfileScreen({ onToast }: Props) {
             onClick={() => {
               setInquiry('');
               setSupportOpen(false);
-              onToast('문의가 접수됐어요. (목업)');
+              onToast('문의가 접수됐어요.');
             }}
             className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${inquiry.trim() ? 'bg-brand' : 'bg-gray-300'}`}
           >
             문의 접수하기
           </button>
-          <p className="mt-3 text-center text-[15px] font-semibold text-sub">고객센터 1544-0000 · 평일 10:00–17:00 (목업)</p>
+          <p className="mt-3 text-center text-[15px] font-semibold text-sub">고객센터 1544-0000 · 평일 10:00–17:00</p>
         </div>
       </BottomSheet>
 
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="약관 · 정책">
         <div className="text-[16px] leading-relaxed font-extrabold text-gray-800">
-          <p className="font-extrabold text-ink">이용약관 (요약 목업)</p>
+          <p className="font-extrabold text-ink">이용약관</p>
           <p className="mt-2">
             쿠폰, 체험단, 동네 모임, 동네 장터 정보를 제공합니다. 쿠폰 사용 시 매장 안내와 유효기간을 확인해 주세요.
           </p>
-          <p className="mt-4 font-extrabold text-ink">개인정보처리방침 (요약 목업)</p>
+          <p className="mt-4 font-extrabold text-ink">개인정보처리방침</p>
           <p className="mt-2">
             예약·체험단 지원을 위해 입력한 전화번호는 해당 매장 안내 목적으로만 사용되며, 비밀번호 입력값은 저장하지 않습니다.
           </p>
@@ -261,7 +283,7 @@ export default function ProfileScreen({ onToast }: Props) {
             type="button"
             onClick={() => {
               setAlarmOpen(false);
-              onToast('알림 설정이 저장됐어요. (목업)');
+              onToast('알림 설정이 저장됐어요.');
             }}
             className="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
           >

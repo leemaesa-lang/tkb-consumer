@@ -1,5 +1,5 @@
 import { appStore } from './store';
-import type { ChatReturn, Coupon, MarketItem, Meeting, MeetingEvent, Region, SortKey } from '../data/types';
+import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
 /**
@@ -85,6 +85,9 @@ export const couponActions = {
   ensureCouponChatRoom(couponId: string, title: string) {
     return appStore.ensureCouponChat(couponId, title);
   },
+  toggleRecommend(id: string) {
+    appStore.toggleRecommend(id);
+  },
   applyJob(id: string) {
     appStore.applyJob(id);
   },
@@ -151,6 +154,9 @@ export const communityActions = {
   ensureCouponChat(couponId: string, title: string) {
     return appStore.ensureCouponChat(couponId, title);
   },
+  ensureExperienceChat(exp: Experience) {
+    return appStore.ensureExperienceChat(exp);
+  },
   sendChat(roomId: string, text: string) {
     appStore.appendChatMessage(roomId, text);
   },
@@ -174,6 +180,12 @@ export const communityActions = {
 export const profileActions = {
   setNickname(nickname: string) {
     appStore.setNickname(nickname);
+  },
+  startMembership() {
+    appStore.startMembership();
+  },
+  setProfilePhoto(label: string) {
+    appStore.setProfilePhoto(label);
   },
   toggleFavoriteRegion(label: string): boolean {
     return appStore.toggleFavoriteRegion(label);

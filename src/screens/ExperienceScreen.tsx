@@ -5,11 +5,12 @@ import { CategoryLineIcon, ThumbImage } from '../components/CategoryIcon';
 import { CATEGORIES } from '../data/mockData';
 import type { Experience } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { experienceActions } from '../services/actions';
+import { communityActions, experienceActions } from '../services/actions';
 import { ddayLabel } from '../utils/format';
 
 interface Props {
   onToast: (message: string) => void;
+  onOpenChat?: (roomId: string) => void;
 }
 
 function nextDays(count: number) {
@@ -37,7 +38,7 @@ function timeSlots(): string[] {
   return slots;
 }
 
-export default function ExperienceScreen({ onToast }: Props) {
+export default function ExperienceScreen({ onToast, onOpenChat }: Props) {
   const state = useAppStore();
   const { region, appliedIds, experiences: EXPERIENCES } = state;
   const [categoryId, setCategoryId] = useState('all');
@@ -194,9 +195,22 @@ export default function ExperienceScreen({ onToast }: Props) {
                 <br />
                 선정 시 입력하신 전화번호로 안내드릴게요.
               </p>
-              <button type="button" onClick={close} className="mt-6 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">
-                확인
-              </button>
+              <div className="mt-6 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const roomId = communityActions.ensureExperienceChat(selected);
+                    close();
+                    onOpenChat?.(roomId);
+                  }}
+                  className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+                >
+                  1:1 채팅 문의
+                </button>
+                <button type="button" onClick={close} className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">
+                  확인
+                </button>
+              </div>
             </div>
           ) : step === 1 && !channel ? (
             <div className="px-5 pb-6 pt-2">
@@ -346,10 +360,8 @@ export default function ExperienceScreen({ onToast }: Props) {
               >
                 {step === 3 ? '신청하기' : '다음'}
               </button>
-              {step === 1 ? (
-                <button type="button" onClick={() => onToast('채널을 선택하면 다음 단계로 넘어갑니다.')} className="mt-2 h-10 w-full text-[15px] font-extrabold text-sub">
-                  채널을 먼저 선택해 주세요
-                </button>
+              {step === 1 && !channel ? (
+                <p className="mt-2 text-center text-[15px] font-extrabold text-sub">채널을 선택하면 다음 단계로 넘어갑니다.</p>
               ) : null}
             </div>
           )

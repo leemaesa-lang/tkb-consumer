@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Armchair,
   Baby,
@@ -89,6 +89,15 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
   const [dissolveOpen, setDissolveOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   const [chatPlusOpen, setChatPlusOpen] = useState(false);
+  const chatPhotoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleChatPhoto = (file: File | undefined) => {
+    if (!file || !activeChat) return;
+    const label = file.name.replace(/\.[^.]+$/, '') || '첨부 사진';
+    communityActions.sendPhoto(activeChat.id, label);
+    setChatPlusOpen(false);
+    onToast('사진이 전송됐어요.');
+  };
   const [chatScheduleOpen, setChatScheduleOpen] = useState(false);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -967,15 +976,19 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
               )}
             </div>
 
+            <input
+              ref={chatPhotoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-label="채팅 사진 파일 선택"
+              onChange={(e) => handleChatPhoto(e.target.files?.[0])}
+            />
             {chatPlusOpen ? (
               <div className="mb-2 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    communityActions.sendPhoto(activeChat.id, '산본동 사진');
-                    setChatPlusOpen(false);
-                    onToast('사진이 전송됐어요.');
-                  }}
+                  onClick={() => chatPhotoInputRef.current?.click()}
                   className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                 >
                   <Camera size={16} /> 사진 올리기

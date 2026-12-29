@@ -19,6 +19,8 @@ interface Props {
   onCancelJob?: (coupon: Coupon) => void;
   onReserve: (coupon: Coupon) => void;
   onToast: (message: string) => void;
+  recommended?: boolean;
+  onToggleRecommend?: (id: string) => void;
 }
 
 const REVIEWS = [
@@ -26,7 +28,7 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onToast }: Props) {
+export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onToast, recommended = false, onToggleRecommend }: Props) {
   const reviewRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (scrollToReview) {
@@ -35,6 +37,24 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
   }, [scrollToReview, coupon?.id]);
 
   if (!coupon) return null;
+
+  const giftCoupon = async () => {
+    const text = `${coupon.storeName} 쿠폰을 선물할게요. ${coupon.benefit} (${coupon.address})`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${coupon.storeName} 쿠폰 선물`, text });
+        return;
+      }
+      throw new Error('공유 불가');
+    } catch {
+      try {
+        await navigator.clipboard.writeText(text);
+        onToast('선물 메시지가 복사됐어요. 원하는 곳에 붙여넣어 보내세요.');
+      } catch {
+        onToast(text);
+      }
+    }
+  };
 
   const copyAddress = async () => {
     try {
@@ -118,7 +138,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
           </button>
           <button
             type="button"
-            onClick={() => onToast('카카오톡 선물하기는 실제 API 연결 후 열립니다.')}
+            onClick={giftCoupon}
             className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <MessageCircle size={19} className="text-brand" /> 카톡선물하기
@@ -166,10 +186,11 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
         <div className="sticky bottom-0 -mx-5 mt-5 flex gap-2 bg-white px-5 pb-2 pt-3">
           <button
             type="button"
-            onClick={() => onToast('추천해 주셔서 감사합니다.')}
-            className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 text-[16px] font-extrabold text-gray-800"
+            onClick={() => onToggleRecommend?.(coupon.id)}
+            aria-pressed={recommended}
+            className={`flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-xl border text-[16px] font-extrabold ${recommended ? 'border-brand bg-brand-light text-brand' : 'border-gray-200 text-gray-800'}`}
           >
-            <ThumbsUp size={17} /> 추천
+            <ThumbsUp size={17} className={recommended ? 'fill-brand' : ''} /> {recommended ? '추천완료' : '추천'}
           </button>
           {!coupon.isJob ? (
             <button

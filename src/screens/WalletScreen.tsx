@@ -22,6 +22,7 @@ interface Props {
   onChat: (coupon: Coupon) => void;
   onOpenCoupon: (coupon: Coupon) => void;
   onOpenReview?: (coupon: Coupon) => void;
+  onExperienceChat?: (exp: Experience) => void;
   walletTab?: string;
   onWalletTabChange?: (tab: string) => void;
   onToast: (message: string) => void;
@@ -30,7 +31,7 @@ interface Props {
 const TABS = ['사용가능', '찜', '지원알바', '체험단', '완료'] as const;
 type Tab = (typeof TABS)[number];
 
-export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenReview, walletTab, onWalletTabChange, onToast }: Props) {
+export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenReview, onExperienceChat, walletTab, onWalletTabChange, onToast }: Props) {
   const state = useAppStore();
   const {
     wallet,
@@ -133,7 +134,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
         </button>
         <button
           type="button"
-          onClick={() => onToast(`${exp.storeName} 체험단 채팅은 선정 후 열려요.`)}
+          onClick={() => onExperienceChat?.(exp)}
           className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
         >
           <MessageCircle size={16} /> 1:1 채팅 문의

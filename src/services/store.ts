@@ -76,6 +76,9 @@ export interface AppState {
   meetingEvents: MeetingEvent[];
   likedItemIds: string[];
   couponReviews: CouponReview[];
+  recommendedCouponIds: string[];
+  membershipActive: boolean;
+  profilePhotoLabel: string | null;
   nickname: string;
   favoriteRegions: string[];
   alarmSettings: { coupon: boolean; experience: boolean; community: boolean; marketing: boolean };
@@ -117,6 +120,9 @@ export function createInitialState(): AppState {
     ],
     likedItemIds: ['mk1'],
     couponReviews: [],
+    recommendedCouponIds: [],
+    membershipActive: false,
+    profilePhotoLabel: null,
     nickname: '산본주민',
     favoriteRegions: ['산본동'],
     alarmSettings: { coupon: true, experience: true, community: false, marketing: false },
@@ -285,6 +291,44 @@ export class MockStore {
 
   clearWalletHistory() {
     this.setState({ walletHistory: [] });
+  }
+
+  toggleRecommend(couponId: string) {
+    const ids = this.state.recommendedCouponIds.includes(couponId)
+      ? this.state.recommendedCouponIds.filter((v) => v !== couponId)
+      : [...this.state.recommendedCouponIds, couponId];
+    this.setState({
+      recommendedCouponIds: ids,
+      coupons: this.state.coupons.map((c) =>
+        c.id === couponId
+          ? { ...c, popularity: Math.max(0, c.popularity + (ids.includes(couponId) ? 1 : -1)) }
+          : c,
+      ),
+    });
+  }
+
+  startMembership() {
+    this.setState({ membershipActive: true });
+  }
+
+  setProfilePhoto(label: string) {
+    this.setState({ profilePhotoLabel: label });
+  }
+
+  ensureExperienceChat(exp: Experience): string {
+    const existing = this.state.chats.find((c) => c.experienceId === exp.id);
+    if (existing) return existing.id;
+    const room: ChatRoom = {
+      id: `ch-exp-${exp.id}`,
+      type: '모임',
+      title: `${exp.storeName} 체험단 문의`,
+      lastMessage: '체험단 관련 문의 대화입니다.',
+      time: '방금 전',
+      unread: 0,
+      experienceId: exp.id,
+    };
+    this.setState({ chats: [room, ...this.state.chats] });
+    return room.id;
   }
 
   addCouponReview(couponId: string, text: string, rating: number) {

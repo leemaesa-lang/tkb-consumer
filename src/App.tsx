@@ -110,13 +110,26 @@ export default function App() {
               }}
               onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
               onOpenReview={(coupon) => { setDetailScrollToReview(true); setDetailCouponId(coupon.id); }}
+              onExperienceChat={(exp) => {
+                const roomId = communityActions.ensureExperienceChat(exp);
+                communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
+                setTab('community');
+              }}
               walletTab={walletTab}
               onWalletTabChange={setWalletTab}
               onToast={showToast}
             />
           ) : null}
 
-          {tab === 'experience' ? <ExperienceScreen onToast={showToast} /> : null}
+          {tab === 'experience' ? (
+            <ExperienceScreen
+              onToast={showToast}
+              onOpenChat={(roomId) => {
+                communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
+                setTab('community');
+              }}
+            />
+          ) : null}
 
           {tab === 'community' ? (
             <CommunityScreen
@@ -160,6 +173,8 @@ export default function App() {
           reviews={state.couponReviews.filter((r) => r.couponId === detailCoupon?.id)}
           liked={detailCoupon ? state.likedIds.includes(detailCoupon.id) : false}
           owned={detailCoupon ? state.wallet.some((c) => c.id === detailCoupon.id) : false}
+          recommended={detailCoupon ? state.recommendedCouponIds.includes(detailCoupon.id) : false}
+          onToggleRecommend={couponActions.toggleRecommend}
           jobApplied={detailCoupon ? state.jobAppliedIds.includes(detailCoupon.id) : false}
           onClose={() => { setDetailCouponId(null); setDetailScrollToReview(false); }}
           onToggleLike={couponActions.toggleLike}
