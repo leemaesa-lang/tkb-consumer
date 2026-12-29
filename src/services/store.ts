@@ -232,13 +232,16 @@ export class MockStore {
 
   cancelWalletCoupon(id: string, kind: WalletHistoryKind = '회수됨') {
     const target = this.state.wallet.find((c) => c.id === id);
-    const nextReservations = { ...this.state.reservations };
-    delete nextReservations[id];
+    // 보유 취소와 예약 취소는 별도 동작이다. 보유 취소는 예약 정보를 건드리지 않는다.
     const patch: Partial<AppState> = {
       wallet: this.state.wallet.filter((c) => c.id !== id),
       jobAppliedIds: this.state.jobAppliedIds.filter((v) => v !== id),
-      reservations: nextReservations,
     };
+    if (kind === '사용 완료') {
+      const nextReservations = { ...this.state.reservations };
+      delete nextReservations[id];
+      patch.reservations = nextReservations;
+    }
     if (kind === '회수됨') {
       patch.coupons = this.state.coupons.map((c) =>
         c.id === id && typeof c.stock === 'number' ? { ...c, stock: c.stock + 1 } : c,

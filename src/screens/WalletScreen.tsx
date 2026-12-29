@@ -503,11 +503,16 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           setPin('');
           setPinError('');
         }}
-        title="매장 확인 비밀번호 입력"
+        title="쿠폰 사용 확인"
       >
         <div className="px-5 pb-6">
-          <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">
-            {pinTarget?.storeName}에 방문하셨다면 매장에서 안내받은 <b>4자리 비밀번호</b>를 입력해 주세요.
+          <div className="rounded-2xl bg-gray-50 px-4 py-3">
+            <p className="truncate text-[17px] font-extrabold text-ink">{pinTarget?.storeName}</p>
+            <p className="mt-0.5 truncate text-[15px] font-semibold text-sub">{pinTarget?.benefit}</p>
+          </div>
+          <p className="mt-4 text-[16px] leading-relaxed font-extrabold text-gray-800">매장 직원에게 이 화면을 보여 주세요.</p>
+          <p className="mt-1 text-[15px] leading-relaxed font-semibold text-sub">
+            직원이 매장 고유 비밀번호 4자리를 입력하면 쿠폰 사용이 완료됩니다.
           </p>
           <input
             value={pin}
@@ -519,22 +524,27 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             type="password"
             autoComplete="off"
             placeholder="••••"
-            className="mx-auto mt-4 block h-[42px] w-[116px] rounded-xl border border-gray-200 text-center text-[18px] font-extrabold tracking-[0.4em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            aria-label="매장 고유 비밀번호 4자리"
+            className="mx-auto mt-4 block h-[52px] w-[180px] rounded-xl border border-gray-200 text-center text-[20px] font-extrabold tracking-[0.4em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             onKeyDown={(e) => {
               if (e.key === 'Enter') confirmPin();
             }}
           />
           {pinError ? <p className="mt-2 text-[14px] font-extrabold text-brand">{pinError}</p> : null}
-          <p className="mt-2 text-[14px] leading-relaxed text-sub">
-            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
-          </p>
           <button
             type="button"
+            disabled={pin.length !== 4}
             onClick={confirmPin}
-            className="mt-4 flex min-h-[50px] w-full items-center justify-center rounded-xl bg-brand px-3.5 py-3 text-[17px] font-extrabold text-white"
+            className={`mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl px-3.5 py-3 text-[17px] font-extrabold text-white ${pin.length === 4 ? 'bg-brand' : 'bg-gray-300'}`}
           >
-            비밀번호 확인
+            매장 확인 완료
           </button>
+          <p className="mt-3 text-center text-[14px] leading-relaxed font-semibold text-sub">
+            고객이 임의로 사용 완료할 수 없고 매장 비밀번호 인증 후 처리됩니다.
+          </p>
+          <p className="mt-1 text-center text-[13px] leading-relaxed text-sub">
+            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
+          </p>
         </div>
       </BottomSheet>
 
