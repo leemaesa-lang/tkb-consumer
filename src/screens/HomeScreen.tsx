@@ -9,6 +9,7 @@ import { couponActions, filterActions, searchActions } from '../services/actions
 interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
   onToast: (message: string) => void;
+  onClaimToast: (message: string) => void;
 }
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
@@ -19,7 +20,7 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: 'jobs', label: '알바 모집' },
 ];
 
-export default function HomeScreen({ onOpenCoupon, onToast }: Props) {
+export default function HomeScreen({ onOpenCoupon, onToast, onClaimToast }: Props) {
   const state = useAppStore();
   const { region, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
@@ -58,7 +59,7 @@ export default function HomeScreen({ onOpenCoupon, onToast }: Props) {
 
   const handleClaim = (coupon: Coupon) => {
     couponActions.claim(coupon);
-    onToast(`${coupon.storeName} 쿠폰을 받았어요. 쿠폰함에서 확인하세요.`);
+    onClaimToast(`${coupon.storeName} 쿠폰을 받았어요.`);
   };
 
   return (

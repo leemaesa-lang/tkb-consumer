@@ -25,6 +25,7 @@ export default function App() {
   const [detailCouponId, setDetailCouponId] = useState<string | null>(null);
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastAction, setToastAction] = useState<{ label: string; onClick: () => void } | null>(null);
   const toastTimer = useRef<number | null>(null);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
@@ -33,8 +34,27 @@ export default function App() {
 
   const showToast = (message: string) => {
     setToast(message);
+    setToastAction(null);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
+  };
+
+  const showClaimToast = (message: string) => {
+    setToast(message);
+    setToastAction({
+      label: '쿠폰함 보기',
+      onClick: () => {
+        setDetailCouponId(null);
+        setTab('wallet');
+        setToast(null);
+        setToastAction(null);
+      },
+    });
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null);
+      setToastAction(null);
+    }, 4000);
   };
 
   useEffect(() => {
@@ -72,6 +92,7 @@ export default function App() {
             <HomeScreen
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
               onToast={showToast}
+              onClaimToast={showClaimToast}
             />
           ) : null}
 
@@ -128,7 +149,7 @@ export default function App() {
           onToggleLike={couponActions.toggleLike}
           onClaim={(coupon: Coupon) => {
             couponActions.claim(coupon);
-            showToast(`${coupon.storeName} 쿠폰을 받았어요. 쿠폰함에서 확인하세요.`);
+            showClaimToast(`${coupon.storeName} 쿠폰을 받았어요.`);
           }}
           onReserve={(coupon) => setReserveCouponId(coupon.id)}
           onToast={showToast}
@@ -142,7 +163,16 @@ export default function App() {
 
         {toast ? (
           <div className="animate-pop absolute bottom-[96px] left-1/2 z-[60] w-[calc(100%-40px)] max-w-[350px] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-center text-[15px] font-extrabold leading-relaxed text-white shadow-sheet" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
-            {toast}
+            <span className="block">{toast}</span>
+            {toastAction ? (
+              <button
+                type="button"
+                onClick={toastAction.onClick}
+                className="mt-2 inline-flex h-10 items-center justify-center rounded-xl bg-white px-4 text-[15px] font-extrabold text-ink"
+              >
+                {toastAction.label}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

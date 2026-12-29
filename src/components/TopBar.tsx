@@ -50,12 +50,12 @@ export default function TopBar({
           <span className="px-2 text-[19px] font-extrabold text-ink">내 정보</span>
         )}
 
-        <div className="ml-auto flex shrink-0 items-center">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onSearchClick}
             aria-label="검색"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink active:bg-gray-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink active:bg-gray-100"
           >
             <Search size={21} />
           </button>
@@ -63,11 +63,11 @@ export default function TopBar({
             type="button"
             onClick={onNoticeClick}
             aria-label={`알림 ${unreadCount}개`}
-            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-ink active:bg-gray-100"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink active:bg-gray-100"
           >
             <Bell size={21} />
             {unreadCount > 0 ? (
-              <span className="absolute right-0.5 top-0.5 flex h-6 min-w-6 items-center justify-center rounded-xl bg-brand px-1 text-[13px] font-extrabold leading-none text-white">
+              <span className="pointer-events-none absolute right-0 top-0 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1 text-[13px] font-extrabold leading-none text-white ring-2 ring-white">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             ) : null}

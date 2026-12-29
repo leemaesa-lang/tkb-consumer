@@ -32,7 +32,7 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
           <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
         </button>
         {coupon.discountRate > 0 ? (
-          <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-ink px-1.5 py-1 text-[13px] font-extrabold leading-none text-white">
+          <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-ink px-2 py-1.5 text-[17px] font-extrabold leading-none text-white">
             {coupon.discountRate}%
           </span>
         ) : null}
@@ -50,12 +50,12 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
       <div className="flex h-full min-w-0 flex-1 flex-col">
         <button type="button" onClick={() => onOpen(coupon)} className="min-w-0 text-left">
           <span className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold leading-[22px] text-ink">{coupon.storeName}</span>
-            <span className="shrink-0 rounded-lg bg-canvas px-1.5 py-1 text-[13px] font-extrabold leading-none text-sub">
+            <span className="min-w-0 flex-1 truncate text-[16px] font-extrabold leading-[22px] text-ink">{coupon.storeName}</span>
+            <span className="shrink-0 rounded-lg bg-canvas px-2 py-1.5 text-[13px] font-extrabold leading-none text-sub">
               {ddayLabel(coupon.dday)}
             </span>
           </span>
-          <span className="mt-1 block truncate text-[16px] font-semibold leading-[20px] text-ink">{coupon.benefit}</span>
+          <span className="mt-1 block truncate text-[18px] font-extrabold leading-[24px] text-ink">{coupon.benefit}</span>
         </button>
 
         <div className="mt-auto flex h-10 items-center justify-between gap-2">
@@ -66,8 +66,8 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
             </p>
           ) : (
             <p className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap leading-none">
-              <span className="text-[15px] font-semibold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
-              <span className="text-[19px] font-extrabold leading-none text-ink">{formatWon(coupon.salePrice)}</span>
+              <span className="text-[15px] font-extrabold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
+              <span className="text-[20px] font-extrabold leading-none text-ink">{formatWon(coupon.salePrice)}</span>
             </p>
           )}
 
