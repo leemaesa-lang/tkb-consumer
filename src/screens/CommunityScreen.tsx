@@ -22,7 +22,7 @@ import {
   Users,
 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
-import { MARKET_CATEGORIES, MEETING_TOPICS } from '../data/mockData';
+import { MARKET_CATEGORIES, MEETING_FEED_FILTERS, MEETING_TOPICS } from '../data/mockData';
 import { useAppStore } from '../hooks/useAppStore';
 import { communityActions } from '../services/actions';
 import type { MarketItem, Meeting } from '../data/types';
@@ -54,7 +54,7 @@ interface Props {
 
 type TopTab = '모임' | '장터';
 type MeetingTab = '홈' | '참여' | '내 모임' | '채팅';
-type MeetingSort = '최신순' | '거리순' | '인기순';
+type MeetingSort = '최신순' | '인기순' | '거리순';
 type ChatTab = '모임' | '중고거래' | '완료';
 
 export default function CommunityScreen({ onReturnToWallet }: Props) {
@@ -73,7 +73,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
   const [topTab, setTopTab] = useState<TopTab>('모임');
   const [meetingTab, setMeetingTab] = useState<MeetingTab>('홈');
-  const [topic, setTopic] = useState('전체');
+  const [feedFilter, setFeedFilter] = useState('동네모임');
   const [meetingSort, setMeetingSort] = useState<MeetingSort>('최신순');
   const [marketCategory, setMarketCategory] = useState('전체');
   const [selectedItem, setSelectedItem] = useState<MarketItem | null>(null);
@@ -110,14 +110,33 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
   const meetings = useMemo(() => {
     let list = MEETINGS.filter((m) => m.regionLabel.includes('산본'));
-    if (topic !== '전체') list = list.filter((m) => m.topic === topic);
-    if (meetingTab === '참여') list = list.filter((m) => !joinedIds.includes(m.id));
+    if (meetingTab === '홈') {
+      if (feedFilter === '밥·술 번개') list = list.filter((m) => m.topic === '맛집');
+      else if (feedFilter === '운동·취미') list = list.filter((m) => ['운동·산책', '취미', '공부'].includes(m.topic));
+      else if (feedFilter === '육아·가족') list = list.filter((m) => m.topic === '육아' || `${m.title} ${m.description ?? ''}`.includes('육아') || `${m.title} ${m.description ?? ''}`.includes('가족'));
+      else if (feedFilter === '동네생활') list = list.filter((m) => !m.partnerPlace);
+    }
+    if (meetingTab === '참여') list = list.filter((m) => meetingEvents.some((e) => e.meetingId === m.id));
     if (meetingTab === '내 모임') list = list.filter((m) => joinedIds.includes(m.id));
     if (meetingSort === '최신순') list = [...list].sort((a, b) => b.createdOrder - a.createdOrder);
     if (meetingSort === '거리순') list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
     if (meetingSort === '인기순') list = [...list].sort((a, b) => b.memberCount - a.memberCount);
     return list;
-  }, [MEETINGS, topic, meetingTab, joinedIds, meetingSort]);
+  }, [MEETINGS, feedFilter, meetingTab, joinedIds, meetingSort, meetingEvents]);
+
+  const myMeetings = useMemo(
+    () => MEETINGS.filter((m) => m.regionLabel.includes('산본') && joinedIds.includes(m.id)),
+    [MEETINGS, joinedIds],
+  );
+
+  const participationEvents = useMemo(() => {
+    if (meetingTab !== '참여') return [];
+    return meetingEvents
+      .map((event) => ({ event, meeting: MEETINGS.find((m) => m.id === event.meetingId) ?? null }))
+      .filter((x) => x.meeting && x.meeting.regionLabel.includes('산본'));
+  }, [meetingTab, meetingEvents, MEETINGS]);
+
+  const chatUnreadTotal = CHATS.reduce((sum, c) => sum + (c.unread ?? 0), 0);
 
   const marketItems = useMemo(() => {
     return MARKET_ITEMS.filter((item) => {
@@ -203,25 +222,29 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
       {topTab === '모임' ? (
         <>
-          <div className="no-scrollbar flex gap-3 overflow-x-auto border-b border-line bg-white px-4 py-3" aria-label="추천 모임">
-            {MEETINGS.filter((m) => m.regionLabel.includes('산본')).map((meeting) => (
-              <button
-                key={meeting.id}
-                type="button"
-                onClick={() => {
-                  setMeetingTab('홈');
-                  setTopic(meeting.topic);
-                  setSelectedMeetingId(meeting.id);
-                }}
-                className="w-[112px] shrink-0 text-left"
-              >
-                <span className="relative flex h-[112px] w-[112px] items-center justify-center overflow-hidden rounded-[14px] bg-soft">
-                  <MeetingIcon topic={meeting.topic} />
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-xl bg-brand" />
-                </span>
-                <span className="mt-1.5 block truncate text-center text-[14px] font-semibold leading-normal text-ink">{meeting.title}</span>
-              </button>
-            ))}
+          <div className="border-b border-line bg-white px-4 pb-3 pt-3">
+            <p className="flex items-baseline gap-1.5 text-[17px] font-extrabold leading-normal text-ink">
+              내 모임
+              {myMeetings.length > 0 ? <span className="text-[15px] font-extrabold text-brand">{myMeetings.length}</span> : null}
+            </p>
+            {myMeetings.length > 0 ? (
+              <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="가입한 모임">
+                {myMeetings.map((meeting) => (
+                  <button
+                    key={meeting.id}
+                    type="button"
+                    onClick={() => setSelectedMeetingId(meeting.id)}
+                    aria-label={meeting.title}
+                    className="h-[112px] w-[112px] shrink-0"
+                  >
+                    <span className="relative flex h-[112px] w-[112px] items-center justify-center overflow-hidden rounded-[14px] bg-soft">
+                      <MeetingIcon topic={meeting.topic} />
+                      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-xl bg-brand" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="border-b border-line bg-white px-4">
@@ -233,25 +256,30 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   role="tab"
                   aria-selected={meetingTab === item}
                   onClick={() => setMeetingTab(item)}
-                  className={`flex flex-1 items-center justify-center rounded-lg px-1 py-1.5 text-[15px] leading-[1.35] ${
-                    meetingTab === item ? 'bg-white font-extrabold text-ink shadow-sm' : 'font-semibold text-sub'
+                  className={`relative flex min-h-[40px] flex-1 items-center justify-center rounded-lg px-1 py-1.5 text-[14px] leading-[1.35] ${
+                    meetingTab === item ? 'bg-[#1F2937] font-extrabold text-white' : 'font-semibold text-sub'
                   }`}
                 >
                   {item}
+                  {item === '채팅' && chatUnreadTotal > 0 ? (
+                    <span className="absolute -right-0.5 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[11px] font-extrabold leading-none text-white">
+                      {chatUnreadTotal > 99 ? '99+' : chatUnreadTotal}
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
             {meetingTab !== '채팅' ? (
               <>
-                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2 pt-1" aria-label="모임 카테고리">
-                  {MEETING_TOPICS.map((item) => (
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2 pt-1" aria-label="모임 분류">
+                  {MEETING_FEED_FILTERS.map((item) => (
                     <button
                       key={item}
                       type="button"
-                      onClick={() => setTopic(item)}
-                      aria-pressed={topic === item}
-                      className={`flex min-h-9 shrink-0 items-center justify-center rounded-full border px-3 py-1.5 text-[14px] leading-[1.2] ${
-                        topic === item ? 'border-[#111827] bg-[#111827] font-bold text-white' : 'border-line bg-white font-semibold text-sub'
+                      onClick={() => setFeedFilter(item)}
+                      aria-pressed={feedFilter === item}
+                      className={`flex min-h-9 shrink-0 items-center justify-center border-b-2 px-2 py-1.5 text-[14px] leading-[1.2] ${
+                        feedFilter === item ? 'border-brand font-extrabold text-ink' : 'border-transparent font-semibold text-sub'
                       }`}
                     >
                       {item}
@@ -259,7 +287,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   ))}
                 </div>
                 <div className="flex gap-1.5 pb-2 pt-1" aria-label="모임 정렬">
-                  {(['최신순', '거리순', '인기순'] as MeetingSort[]).map((item) => (
+                  {(['최신순', '인기순', '거리순'] as MeetingSort[]).map((item) => (
                     <button
                       key={item}
                       type="button"
@@ -339,16 +367,64 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             <p className="bg-white px-4 py-16 text-center text-[16px] font-extrabold text-sub">해당 모임이 없어요.</p>
           ) : (
             <section className="bg-white">
+              {meetingTab === '참여' && participationEvents.length > 0 ? (
+                <div className="border-b border-line bg-white px-4 py-3">
+                  <h3 className="text-[17px] font-extrabold text-ink">모임 일정</h3>
+                  <ul className="mt-2 space-y-2">
+                    {participationEvents.map(({ event, meeting }) => {
+                      const joined = joinedIds.includes(meeting!.id);
+                      return (
+                        <li key={event.id} className="rounded-2xl bg-soft px-4 py-3">
+                          <button type="button" onClick={() => setSelectedMeetingId(meeting!.id)} className="flex w-full items-center gap-3 text-left">
+                            <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-white"><MeetingIcon topic={meeting!.topic} /></span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[16px] font-extrabold text-ink">{meeting!.title}</span>
+                              <span className="block truncate text-[15px] font-extrabold text-gray-800">{event.title}</span>
+                              <span className="block truncate text-[14px] font-semibold text-sub">{event.date} {event.time} · {event.place} · {event.attendeeCount}/{event.capacity}명</span>
+                              {meeting!.partnerPlace ? (
+                                <span className="block truncate text-[14px] font-extrabold text-brand">제휴 장소 · {meeting!.partnerStore ?? meeting!.place}</span>
+                              ) : null}
+                            </span>
+                          </button>
+                          {joined ? (
+                            <button
+                              type="button"
+                              onClick={() => communityActions.toggleEventAttending(event.id)}
+                              className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[15px] font-extrabold ${event.attending ? 'bg-white text-sub' : 'bg-brand text-white'}`}
+                            >
+                              {event.attending ? '참석 취소' : '참석하기'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => toggleJoin(meeting!)}
+                              className="mt-2 flex h-10 w-full items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
+                            >
+                              가입 및 참석하기
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
               <ul className="bg-white">
                 {meetings.map((meeting) => {
                   const joined = joinedIds.includes(meeting.id);
                   return (
                     <li key={meeting.id} className="border-b border-line bg-white px-4 py-3">
                       <button type="button" onClick={() => setSelectedMeetingId(meeting.id)} className="flex w-full gap-3 text-left">
-                        <span className="flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-xl bg-soft"><MeetingIcon topic={meeting.topic} /></span>
+                        <span className="flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-[10px] bg-soft"><MeetingIcon topic={meeting.topic} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5 text-[14px] font-semibold leading-normal text-sub">
                             <span>{meeting.topic}</span>
+                            {meeting.genderLimit && meeting.genderLimit !== '전체' ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{meeting.genderLimit} 대상</span>
+                              </>
+                            ) : null}
                             <span aria-hidden="true">·</span>
                             <span className="inline-flex items-center gap-1">
                               <Users size={12} /> {meeting.memberCount}/{meeting.maxMembers}명
@@ -356,21 +432,34 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           </span>
                           <span className="mt-1 block truncate text-[17px] font-extrabold leading-normal text-ink">{meeting.title}</span>
                           <span className="mt-1 block truncate text-[14px] leading-normal text-sub">
-                            {meeting.nextDate} · {meeting.place} · {meeting.regionLabel}
+                            {meeting.nextDate.startsWith('일정') ? meeting.nextDate : `예정 일정 · ${meeting.nextDate}`} · {meeting.place} · {meeting.regionLabel}
                           </span>
                         </span>
                       </button>
                       <div className="mt-2 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleJoin(meeting)}
-                          aria-pressed={joined}
-                          className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
-                            joined ? 'bg-soft text-sub' : 'bg-brand text-white'
-                          }`}
-                        >
-                          {joined ? '참여 중 · 탈퇴하기' : '참여하기'}
-                        </button>
+                        {meetingTab === '참여' ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleJoin(meeting)}
+                            aria-pressed={joined}
+                            className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
+                              joined ? 'bg-soft text-sub' : 'bg-brand text-white'
+                            }`}
+                          >
+                            {joined ? '참여 취소' : '참여하기'}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => toggleJoin(meeting)}
+                            aria-pressed={joined}
+                            className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
+                              joined ? 'bg-soft text-sub' : 'bg-brand text-white'
+                            }`}
+                          >
+                            {joined ? '참여 중 · 탈퇴하기' : '참여하기'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedMeetingId(meeting.id)}
@@ -386,14 +475,16 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             </section>
           )}
 
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            aria-label="모임 만들기"
-            className="sticky bottom-4 ml-auto mr-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
-          >
-            <Plus size={26} />
-          </button>
+          {meetingTab === '홈' ? (
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              aria-label="모임 만들기"
+              className="sticky bottom-4 ml-auto mr-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
+            >
+              <Plus size={26} />
+            </button>
+          ) : null}
         </>
       ) : (
         <>
@@ -821,7 +912,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             communityActions.createMeeting(meeting);
             setCreateOpen(false);
             setMeetingTab('내 모임');
-            setTopic('전체');
+            setFeedFilter('동네모임');
           }}
         />
       </BottomSheet>
@@ -1180,70 +1271,306 @@ function MeetingForm({
   initial?: Meeting | null;
   submitLabel: string;
 }) {
+  const isEdit = Boolean(initial);
+  const [step, setStep] = useState(1);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [topic, setTopic] = useState(initial?.topic ?? '취미');
-  const [place, setPlace] = useState(initial?.place ?? '');
+  const [customTopic, setCustomTopic] = useState('');
+  const [regionLabel, setRegionLabel] = useState(initial?.regionLabel ?? '산본동');
   const [description, setDescription] = useState(initial?.description ?? '');
-  const valid = Boolean(title.trim());
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [representativeIndex, setRepresentativeIndex] = useState(0);
+  const [autoIntro, setAutoIntro] = useState(false);
+  const [genderLimit, setGenderLimit] = useState<Meeting['genderLimit']>(initial?.genderLimit ?? '전체');
+  const [unlimitedMembers, setUnlimitedMembers] = useState(false);
+  const [maxMembersText, setMaxMembersText] = useState(String(initial?.maxMembers ?? 20));
+  const [partnerPlace, setPartnerPlace] = useState(Boolean(initial?.partnerPlace));
+  const [partnerStore, setPartnerStore] = useState(initial?.partnerStore ?? '');
+
+  const finalTopic = topic === '기타' ? customTopic.trim() || '기타' : topic;
+  const introLength = description.replace(/\s/g, '').length;
+  const maxMembers = Number(maxMembersText.replace(/[^0-9]/g, '')) || 0;
+  const step1Valid = Boolean(title.trim().length >= 2 && finalTopic.trim() && regionLabel);
+  const step2Valid = Boolean(introLength >= 10 && description.trim().length <= 200);
+  const step3Valid = Boolean(unlimitedMembers || maxMembers >= 1);
+
+  const finish = () => {
+    onDone({
+      id: initial?.id ?? `m-new-${Date.now()}`,
+      title: title.trim(),
+      topic: finalTopic,
+      regionLabel,
+      memberCount: initial?.memberCount ?? 1,
+      maxMembers: unlimitedMembers ? 999 : maxMembers,
+      nextDate: initial?.nextDate ?? '일정 협의 중',
+      place: partnerPlace && partnerStore.trim() ? partnerStore.trim() : initial?.place ?? '산본동',
+      distanceKm: initial?.distanceKm ?? 0.5,
+      createdOrder: initial?.createdOrder ?? 999,
+      joined: true,
+      host: initial?.host ?? true,
+      description: description.trim(),
+      genderLimit,
+      partnerPlace,
+      partnerStore: partnerPlace ? partnerStore.trim() || undefined : undefined,
+    });
+  };
+
+  const navButton = (label: string, disabled: boolean, onClick: () => void) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${disabled ? 'bg-gray-300' : 'bg-brand'}`}
+    >
+      {label}
+    </button>
+  );
+
+  if (isEdit) {
+    return (
+      <div className="px-5 pb-6">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
+          className="h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+        />
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          placeholder="모임 소개를 입력하세요."
+          className="mt-3 w-full resize-none rounded-2xl border border-gray-200 p-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+        />
+        <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto">
+          {MEETING_TOPICS.slice(1).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setTopic(item)}
+              aria-pressed={topic === item}
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === item ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
+            >
+              {item}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setTopic('기타')}
+            aria-pressed={topic === '기타'}
+            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === '기타' ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
+          >
+            기타
+          </button>
+        </div>
+        {topic === '기타' ? (
+          <input
+            value={customTopic}
+            onChange={(e) => setCustomTopic(e.target.value)}
+            placeholder="주제를 직접 입력하세요."
+            className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+        ) : null}
+        {navButton(submitLabel, !title.trim(), finish)}
+      </div>
+    );
+  }
 
   return (
     <div className="px-5 pb-6">
-      <input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
-        className="h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-      />
-      <input
-        value={place}
-        onChange={(e) => setPlace(e.target.value)}
-        placeholder="모임 장소 (예: 산본도서관 2층)"
-        className="mt-3 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-      />
-      <textarea
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        rows={3}
-        placeholder="모임 소개를 입력하세요."
-        className="mt-3 w-full resize-none rounded-2xl border border-gray-200 p-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-      />
-      <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto">
-        {MEETING_TOPICS.slice(1).map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setTopic(item)}
-            aria-pressed={topic === item}
-            className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === item ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
-          >
-            {item}
+      <p className="text-[15px] font-extrabold text-sub">단계 {step} / 3</p>
+
+      {step === 1 ? (
+        <>
+          <p className="mt-3 text-[15px] font-extrabold text-ink">주제</p>
+          <div className="no-scrollbar mt-2 flex gap-1 overflow-x-auto">
+            {MEETING_TOPICS.slice(1).map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setTopic(item)}
+                aria-pressed={topic === item}
+                className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === item ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
+              >
+                {item}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setTopic('기타')}
+              aria-pressed={topic === '기타'}
+              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${topic === '기타' ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
+            >
+              기타
+            </button>
+          </div>
+          {topic === '기타' ? (
+            <input
+              value={customTopic}
+              onChange={(e) => setCustomTopic(e.target.value)}
+              placeholder="주제를 직접 입력하세요."
+              className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            />
+          ) : null}
+          <p className="mt-4 text-[15px] font-extrabold text-ink">모임 이름</p>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
+            className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+          <p className="mt-1 text-[13px] font-semibold text-sub">이름은 2자 이상 입력해 주세요.</p>
+          <p className="mt-4 text-[15px] font-extrabold text-ink">활동 지역</p>
+          <div className="mt-2 flex gap-1.5">
+            {['산본동', '산본1동', '산본2동'].map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setRegionLabel(label)}
+                aria-pressed={regionLabel === label}
+                className={`flex h-10 flex-1 items-center justify-center rounded-full px-2 text-[15px] leading-none ${regionLabel === label ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {navButton('다음', !step1Valid, () => setStep(2))}
+        </>
+      ) : null}
+
+      {step === 2 ? (
+        <>
+          <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[15px] font-extrabold text-gray-800">
+            <input
+              type="checkbox"
+              checked={autoIntro}
+              onChange={(e) => {
+                setAutoIntro(e.target.checked);
+                if (e.target.checked && !description.trim()) {
+                  setDescription(`${title.trim() || '산본동'} 모임입니다. 함께 만나 이야기 나누고 일정에 맞춰 참여해요.`);
+                }
+              }}
+              className="h-5 w-5 accent-[#FF6F0F]"
+            />
+            소개 자동작성
+          </label>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value.slice(0, 200))}
+            rows={4}
+            placeholder="모임 소개를 입력하세요."
+            className="mt-2 w-full resize-none rounded-2xl border border-gray-200 p-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+          <p className="mt-1 text-[13px] font-semibold text-sub">공백 제외 10자 이상, 최대 200자까지 입력할 수 있어요. 지금 {description.trim().length}자예요.</p>
+          <p className="mt-4 text-[15px] font-extrabold text-ink">사진 (최대 6장)</p>
+          <div className="mt-2 flex gap-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  if (photos[i]) {
+                    setPhotos((prev) => prev.filter((_, idx) => idx !== i));
+                    if (representativeIndex === i) setRepresentativeIndex(0);
+                    return;
+                  }
+                  if (photos.length >= 6) return;
+                  setPhotos((prev) => [...prev, `${i + 1}번째 사진`]);
+                }}
+                className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[13px] font-extrabold text-sub"
+                aria-label={photos[i] ? `사진 ${i + 1} 삭제` : `사진 ${i + 1} 추가`}
+              >
+                {photos[i] ? '사진' : <Camera size={20} className="text-sub" />}
+              </button>
+            ))}
+          </div>
+          {photos.length > 0 ? (
+            <>
+              <p className="mt-3 text-[14px] font-extrabold text-sub">대표 사진</p>
+              <div className="mt-1.5 flex gap-1.5">
+                {photos.map((photo, i) => (
+                  <button
+                    key={`${photo}-${i}`}
+                    type="button"
+                    onClick={() => setRepresentativeIndex(i)}
+                    aria-pressed={representativeIndex === i}
+                    className={`flex h-9 flex-1 items-center justify-center rounded-lg px-1 text-[13px] font-extrabold leading-none ${representativeIndex === i ? 'bg-ink text-white' : 'bg-soft text-sub'}`}
+                  >
+                    {i + 1}번
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+          {navButton('다음', !step2Valid, () => setStep(3))}
+          <button type="button" onClick={() => setStep(1)} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
+            이전
           </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        disabled={!valid}
-        onClick={() =>
-          onDone({
-            id: initial?.id ?? `m-new-${Date.now()}`,
-            title: title.trim(),
-            topic,
-            regionLabel: initial?.regionLabel ?? '산본동',
-            memberCount: initial?.memberCount ?? 1,
-            maxMembers: initial?.maxMembers ?? 20,
-            nextDate: initial?.nextDate ?? '일정 협의 중',
-            place: place.trim() || '산본동',
-            distanceKm: initial?.distanceKm ?? 0.5,
-            createdOrder: initial?.createdOrder ?? 999,
-            joined: true,
-            host: initial?.host ?? true,
-            description: description.trim() || '산본동 모임입니다.',
-          })
-        }
-        className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
-      >
-        {submitLabel}
-      </button>
+        </>
+      ) : null}
+
+      {step === 3 ? (
+        <>
+          <p className="mt-3 text-[15px] font-extrabold text-ink">참여 대상</p>
+          <div className="mt-2 flex gap-1.5">
+            {(['전체', '남성', '여성'] as const).map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setGenderLimit(label)}
+                aria-pressed={genderLimit === label}
+                className={`flex h-10 flex-1 items-center justify-center rounded-full px-2 text-[15px] leading-none ${genderLimit === label ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[15px] font-extrabold text-gray-800">
+            <input
+              type="checkbox"
+              checked={unlimitedMembers}
+              onChange={(e) => setUnlimitedMembers(e.target.checked)}
+              className="h-5 w-5 accent-[#FF6F0F]"
+            />
+            정원 제한 없음
+          </label>
+          {!unlimitedMembers ? (
+            <>
+              <input
+                value={maxMembersText}
+                onChange={(e) => setMaxMembersText(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
+                inputMode="numeric"
+                placeholder="모집 정원"
+                aria-label="모집 정원"
+                className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+              />
+              <p className="mt-1 text-[13px] font-semibold text-sub">정원을 입력해 주세요.</p>
+            </>
+          ) : null}
+          <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[15px] font-extrabold text-gray-800">
+            <input
+              type="checkbox"
+              checked={partnerPlace}
+              onChange={(e) => setPartnerPlace(e.target.checked)}
+              className="h-5 w-5 accent-[#FF6F0F]"
+            />
+            제휴 매장 장소
+          </label>
+          {partnerPlace ? (
+            <input
+              value={partnerStore}
+              onChange={(e) => setPartnerStore(e.target.value)}
+              placeholder="제휴 매장명을 입력하세요."
+              className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            />
+          ) : null}
+          <p className="mt-2 text-[14px] leading-relaxed font-semibold text-sub">고정 일정은 여기서 정하지 않고 모임 방에서 정해요.</p>
+          {navButton(submitLabel, !step3Valid, finish)}
+          <button type="button" onClick={() => setStep(2)} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
+            이전
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }

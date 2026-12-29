@@ -124,6 +124,9 @@ export interface Meeting {
   distanceKm: number;
   createdOrder: number;
   joined: boolean;
+  genderLimit?: '전체' | '남성' | '여성';
+  partnerPlace?: boolean;
+  partnerStore?: string;
 }
 
 export interface MarketItem {

@@ -168,9 +168,10 @@ export const INITIAL_NOTICES: NoticeItem[] = [
 
 export const MEETINGS: Meeting[] = [
   { id: 'm1', title: '산본 수리산 아침 산책', topic: '운동·산책', regionLabel: '산본2동', memberCount: 18, maxMembers: 30, nextDate: '내일 07:00', place: '수리산역 2번 출구 앞', distanceKm: 0.8, createdOrder: 2, joined: false, description: '수리산 둘레를 함께 걷는 아침 모임입니다. 가벼운 운동복과 편한 신발을 준비해 주세요.' },
-  { id: 'm2', title: '산본 로데오 맛집 탐방', topic: '맛집', regionLabel: '산본1동', memberCount: 12, maxMembers: 20, nextDate: '토요일 12:00', place: '산본역 광장', distanceKm: 0.4, createdOrder: 4, joined: false, description: '주말 러닝을 함께 준비하는 모임입니다. 초보자도 부담 없이 참여할 수 있습니다.' },
+  { id: 'm2', title: '산본 로데오 맛집 탐방', topic: '맛집', regionLabel: '산본1동', memberCount: 12, maxMembers: 20, nextDate: '토요일 12:00', place: '수리산 커피랩', distanceKm: 0.4, createdOrder: 4, joined: false, partnerPlace: true, partnerStore: '수리산 커피랩', description: '산본역 인근 맛집을 함께 탐방하는 모임입니다. 제휴 매장에서 만나 메뉴를 나눠 먹어요.' },
   { id: 'm3', title: '산본동 독서 모임', topic: '취미', regionLabel: '산본동', memberCount: 9, maxMembers: 15, nextDate: '일요일 14:00', place: '산본도서관 2층', distanceKm: 0.6, createdOrder: 1, joined: true, host: true, description: '산본동에서 책을 함께 읽는 모임입니다. 매주 목요일 저녁에 만납니다.' },
   { id: 'm4', title: '산본 주말 러닝 클럽', topic: '운동·산책', regionLabel: '산본동', memberCount: 24, maxMembers: 40, nextDate: '일요일 08:00', place: '산본천 산책로 입구', distanceKm: 1.1, createdOrder: 3, joined: false },
+  { id: 'm5', title: '산본동 육아맘 모임', topic: '육아', regionLabel: '산본1동', memberCount: 7, maxMembers: 12, nextDate: '수요일 10:00', place: '산본도서관 어린이실 앞', distanceKm: 0.5, createdOrder: 5, joined: false, description: '산본동 육아맘들이 모여 육아 이야기를 나누는 가족 모임입니다. 유모차 산책도 함께해요.' },
 ];
 
 export const MARKET_ITEMS: MarketItem[] = [
@@ -189,3 +190,4 @@ export const CHATS: ChatRoom[] = [
 export const POPULAR_KEYWORDS = ['산본역 맛집', '수리산 커피', '떡볶이', '소금빵', '헤어 커트', '주말 알바'];
 export const MARKET_CATEGORIES = ['전체', '육아·생활', '가구', '가전', '스포츠', '기타'];
 export const MEETING_TOPICS = ['전체', '운동·산책', '맛집', '취미', '육아', '공부'];
+export const MEETING_FEED_FILTERS = ['동네모임', '밥·술 번개', '운동·취미', '육아·가족', '동네생활'];
