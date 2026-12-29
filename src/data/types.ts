@@ -84,6 +84,8 @@ export interface Meeting {
   maxMembers: number;
   nextDate: string;
   place: string;
+  distanceKm: number;
+  createdOrder: number;
   joined: boolean;
 }
 

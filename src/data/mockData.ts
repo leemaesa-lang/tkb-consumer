@@ -167,10 +167,10 @@ export const INITIAL_NOTICES: NoticeItem[] = [
 ];
 
 export const MEETINGS: Meeting[] = [
-  { id: 'm1', title: '산본 수리산 아침 산책', topic: '운동·산책', regionLabel: '산본2동', memberCount: 18, maxMembers: 30, nextDate: '내일 07:00', place: '수리산역 2번 출구 앞', joined: false },
-  { id: 'm2', title: '산본 로데오 맛집 탐방', topic: '맛집', regionLabel: '산본1동', memberCount: 12, maxMembers: 20, nextDate: '토요일 12:00', place: '산본역 광장', joined: false },
-  { id: 'm3', title: '산본동 독서 모임', topic: '취미', regionLabel: '산본동', memberCount: 9, maxMembers: 15, nextDate: '일요일 14:00', place: '산본도서관 2층', joined: true },
-  { id: 'm4', title: '산본 주말 러닝 클럽', topic: '운동·산책', regionLabel: '산본동', memberCount: 24, maxMembers: 40, nextDate: '일요일 08:00', place: '산본천 산책로 입구', joined: false },
+  { id: 'm1', title: '산본 수리산 아침 산책', topic: '운동·산책', regionLabel: '산본2동', memberCount: 18, maxMembers: 30, nextDate: '내일 07:00', place: '수리산역 2번 출구 앞', distanceKm: 0.8, createdOrder: 2, joined: false },
+  { id: 'm2', title: '산본 로데오 맛집 탐방', topic: '맛집', regionLabel: '산본1동', memberCount: 12, maxMembers: 20, nextDate: '토요일 12:00', place: '산본역 광장', distanceKm: 0.4, createdOrder: 4, joined: false },
+  { id: 'm3', title: '산본동 독서 모임', topic: '취미', regionLabel: '산본동', memberCount: 9, maxMembers: 15, nextDate: '일요일 14:00', place: '산본도서관 2층', distanceKm: 0.6, createdOrder: 1, joined: true },
+  { id: 'm4', title: '산본 주말 러닝 클럽', topic: '운동·산책', regionLabel: '산본동', memberCount: 24, maxMembers: 40, nextDate: '일요일 08:00', place: '산본천 산책로 입구', distanceKm: 1.1, createdOrder: 3, joined: false },
 ];
 
 export const MARKET_ITEMS: MarketItem[] = [

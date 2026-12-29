@@ -33,6 +33,7 @@ interface Props {
 
 type TopTab = '모임' | '장터';
 type MeetingTab = '홈' | '참여' | '내 모임' | '채팅';
+type MeetingSort = '최신순' | '거리순' | '인기순';
 type ChatTab = '모임' | '중고거래' | '완료';
 
 export default function CommunityScreen({ onToast }: Props) {
@@ -40,7 +41,7 @@ export default function CommunityScreen({ onToast }: Props) {
   const [meetingTab, setMeetingTab] = useState<MeetingTab>('홈');
   const [topic, setTopic] = useState('전체');
   const [joinedIds, setJoinedIds] = useState<Set<string>>(() => new Set(MEETINGS.filter((m) => m.joined).map((m) => m.id)));
-  const [sortPopular, setSortPopular] = useState(true);
+  const [meetingSort, setMeetingSort] = useState<MeetingSort>('최신순');
   const [marketCategory, setMarketCategory] = useState('전체');
   const [selectedItem, setSelectedItem] = useState<MarketItem | null>(null);
   const [sellOpen, setSellOpen] = useState(false);
@@ -57,9 +58,11 @@ export default function CommunityScreen({ onToast }: Props) {
     if (topic !== '전체') list = list.filter((m) => m.topic === topic);
     if (meetingTab === '참여') list = list.filter((m) => !joinedIds.has(m.id));
     if (meetingTab === '내 모임') list = list.filter((m) => joinedIds.has(m.id));
-    if (sortPopular) list = [...list].sort((a, b) => b.memberCount - a.memberCount);
+    if (meetingSort === '최신순') list = [...list].sort((a, b) => b.createdOrder - a.createdOrder);
+    if (meetingSort === '거리순') list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
+    if (meetingSort === '인기순') list = [...list].sort((a, b) => b.memberCount - a.memberCount);
     return list;
-  }, [topic, meetingTab, joinedIds, sortPopular]);
+  }, [topic, meetingTab, joinedIds, meetingSort]);
 
   const marketItems = useMemo(() => {
     return MARKET_ITEMS.filter((item) => {
@@ -97,18 +100,19 @@ export default function CommunityScreen({ onToast }: Props) {
 
   return (
     <div className="relative pb-24">
-      <div className="sticky top-0 z-20 border-b border-line bg-white">
-        <div className="flex px-4">
+      <div className="sticky top-0 z-20 border-b border-line bg-white px-4 py-3">
+        <div className="flex gap-2">
           {(['모임', '장터'] as TopTab[]).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setTopTab(item)}
               aria-pressed={topTab === item}
-              className={`relative flex h-[52px] flex-1 items-center justify-center text-[16px] leading-none ${topTab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
+              className={`flex h-11 flex-1 items-center justify-center rounded-full text-[15px] leading-none ${
+                topTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-medium text-faint'
+              }`}
             >
               {item === '모임' ? '동네 모임' : '동네 장터'}
-              {topTab === item ? <span className="absolute inset-x-8 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
@@ -116,26 +120,56 @@ export default function CommunityScreen({ onToast }: Props) {
 
       {topTab === '모임' ? (
         <>
+          <div className="no-scrollbar flex gap-3 overflow-x-auto border-b border-line bg-white px-4 py-3" aria-label="추천 모임">
+            {MEETINGS.filter((m) => m.regionLabel.includes('산본')).map((meeting) => (
+              <button
+                key={meeting.id}
+                type="button"
+                onClick={() => {
+                  setMeetingTab('홈');
+                  setTopic(meeting.topic);
+                }}
+                className="w-[72px] shrink-0 text-left"
+              >
+                <span className="relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-canvas">
+                  <MeetingIcon topic={meeting.topic} />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand" />
+                </span>
+                <span className="mt-1.5 block truncate text-center text-[12px] font-semibold leading-tight text-ink">{meeting.title}</span>
+              </button>
+            ))}
+          </div>
+
           <div className="border-b border-line bg-white px-4">
-            <div className="flex gap-1">
-              {(['홈', '참여', '내 모임', '채팅'] as MeetingTab[]).map((item) => (
+            <div className="flex gap-2 py-2.5" role="tablist" aria-label="모임 보기">
+              {(['홈', '참여', '내 모임'] as MeetingTab[]).map((item) => (
                 <button
                   key={item}
                   type="button"
+                  role="tab"
+                  aria-selected={meetingTab === item}
                   onClick={() => setMeetingTab(item)}
-                  aria-pressed={meetingTab === item}
-                  className={`relative flex h-11 flex-1 items-center justify-center text-[14px] leading-none ${
-                    meetingTab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                  className={`flex h-10 flex-1 items-center justify-center rounded-lg text-[14px] leading-none ${
+                    meetingTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-medium text-sub'
                   }`}
                 >
                   {item}
-                  {meetingTab === item ? <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setMeetingTab('채팅')}
+                aria-pressed={meetingTab === '채팅'}
+                className={`flex h-10 items-center justify-center px-2 text-[13px] font-bold leading-none ${
+                  meetingTab === '채팅' ? 'text-[#111111]' : 'text-faint'
+                }`}
+              >
+                채팅
+              </button>
             </div>
             {meetingTab !== '채팅' ? (
               <>
-                <div className="no-scrollbar flex gap-1 overflow-x-auto">
+                <div className="no-scrollbar flex gap-1 overflow-x-auto" aria-label="모임 카테고리">
                   {MEETING_TOPICS.map((item) => (
                     <button
                       key={item}
@@ -151,11 +185,21 @@ export default function CommunityScreen({ onToast }: Props) {
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center justify-between pb-1">
-                  
-                  <button type="button" onClick={() => setSortPopular((v) => !v)} className="flex h-10 items-center text-[13px] font-bold text-sub">
-                    {sortPopular ? '인기순' : '최신순'}로 보기
-                  </button>
+                <div className="flex gap-1 pb-1" aria-label="모임 정렬">
+                  {(['최신순', '거리순', '인기순'] as MeetingSort[]).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setMeetingSort(item)}
+                      aria-pressed={meetingSort === item}
+                      className={`relative flex h-10 items-center px-2.5 text-[13px] leading-none ${
+                        meetingSort === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                      }`}
+                    >
+                      {item}
+                      {meetingSort === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
+                    </button>
+                  ))}
                 </div>
               </>
             ) : null}
@@ -217,26 +261,31 @@ export default function CommunityScreen({ onToast }: Props) {
                   return (
                     <li key={meeting.id} className="border-b border-line bg-white px-4 py-3">
                       <div className="flex gap-3">
-                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-canvas"><MeetingIcon topic={meeting.topic} /></span>
+                        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-canvas"><MeetingIcon topic={meeting.topic} /></span>
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-[15px] font-bold text-ink">{meeting.title}</h3>
-                          <p className="mt-0.5 text-[12px] text-sub">
-                            {meeting.topic} · {meeting.regionLabel} · {meeting.nextDate}
+                          <p className="flex items-center gap-1.5 text-[12px] font-semibold leading-tight text-faint">
+                            <span>{meeting.topic}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Users size={12} /> {meeting.memberCount + (joined && !meeting.joined ? 1 : 0)}/{meeting.maxMembers}명
+                            </span>
                           </p>
-                          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-faint">
-                            <Users size={13} /> {meeting.memberCount + (joined && !meeting.joined ? 1 : 0)}명 참여 중 · {meeting.place}
+                          <h3 className="mt-1 truncate text-[15px] font-bold leading-snug text-ink">{meeting.title}</h3>
+                          <p className="mt-1 truncate text-[12px] leading-tight text-sub">
+                            {meeting.nextDate} · {meeting.place} · {meeting.regionLabel}
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => toggleJoin(meeting.id, meeting.title)}
+                            aria-pressed={joined}
+                            className={`mt-2 inline-flex h-8 items-center px-1 text-[13px] font-bold leading-none ${
+                              joined ? 'text-faint' : 'text-brand'
+                            }`}
+                          >
+                            {joined ? '참여 중' : '참여하기'}
+                          </button>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => toggleJoin(meeting.id, meeting.title)}
-                        className={`mt-3 flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-bold ${
-                          joined ? 'bg-canvas text-sub' : 'bg-brand text-white'
-                        }`}
-                      >
-                        {joined ? '참여 중 · 나가기' : '참여하기'}
-                      </button>
                     </li>
                   );
                 })}
