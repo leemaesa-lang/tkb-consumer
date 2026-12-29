@@ -65,6 +65,7 @@ export interface AppState {
   likedIds: string[];
   appliedIds: string[];
   jobAppliedIds: string[];
+  cancelledJobIds: string[];
   experiences: Experience[];
   meetings: Meeting[];
   joinedMeetingIds: string[];
@@ -101,6 +102,7 @@ export function createInitialState(): AppState {
     likedIds: ['c2'],
     appliedIds: [],
     jobAppliedIds: [],
+    cancelledJobIds: [],
     experiences: EXPERIENCES,
     meetings: MEETINGS,
     joinedMeetingIds: MEETINGS.filter((m) => m.joined).map((m) => m.id),
@@ -201,16 +203,19 @@ export class MockStore {
     this.setState({ likedIds });
   }
 
-  claimCoupon(coupon: Coupon) {
-    if (this.state.wallet.some((c) => c.id === coupon.id)) return;
-    if (coupon.status === 'ended') return;
-    if (typeof coupon.stock === 'number' && coupon.stock <= 0) return;
+  /** 발급 성공 시 true. 이미 보유했거나 마감·품절이면 새 보유 건을 만들지 않고 false를 반환한다. */
+  claimCoupon(coupon: Coupon): boolean {
+    if (this.state.wallet.some((c) => c.id === coupon.id)) return false;
+    const current = this.state.coupons.find((c) => c.id === coupon.id) ?? coupon;
+    if (current.status === 'ended') return false;
+    if (typeof current.stock === 'number' && current.stock <= 0) return false;
     this.setState({
-      wallet: [{ ...coupon, expiresAt: '2027-01-31', pinVerified: false }, ...this.state.wallet],
+      wallet: [{ ...current, expiresAt: '2027-01-31', pinVerified: false }, ...this.state.wallet],
       coupons: this.state.coupons.map((c) =>
         c.id === coupon.id && typeof c.stock === 'number' ? { ...c, stock: Math.max(0, c.stock - 1) } : c,
       ),
     });
+    return true;
   }
 
   cancelWalletCoupon(id: string, kind: WalletHistoryKind = '회수됨') {
@@ -355,11 +360,17 @@ export class MockStore {
 
   applyJob(id: string) {
     if (this.state.jobAppliedIds.includes(id)) return;
+    // 취소한 지원 기록이 남으면 같은 공고에 다시 지원할 수 없다.
+    if (this.state.cancelledJobIds.includes(id)) return;
     this.setState({ jobAppliedIds: [...this.state.jobAppliedIds, id] });
   }
 
   cancelJob(id: string) {
-    this.setState({ jobAppliedIds: this.state.jobAppliedIds.filter((v) => v !== id) });
+    if (!this.state.jobAppliedIds.includes(id)) return;
+    this.setState({
+      jobAppliedIds: this.state.jobAppliedIds.filter((v) => v !== id),
+      cancelledJobIds: [...this.state.cancelledJobIds, id],
+    });
   }
 
   toggleJoinMeeting(id: string) {

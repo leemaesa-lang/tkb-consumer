@@ -40,6 +40,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
     appliedIds,
     reservations,
     jobAppliedIds,
+    cancelledJobIds,
     coupons,
   } = state;
   const [internalTab, setInternalTab] = useState<Tab>('사용가능');
@@ -61,8 +62,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
   );
 
   const appliedJobs = useMemo(
-    () => coupons.filter((c) => c.isJob && jobAppliedIds.includes(c.id)),
-    [coupons, jobAppliedIds],
+    () => coupons.filter((c) => c.isJob && (jobAppliedIds.includes(c.id) || cancelledJobIds.includes(c.id))),
+    [coupons, jobAppliedIds, cancelledJobIds],
   );
 
   const likedCoupons = useMemo(
@@ -151,13 +152,17 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           </p>
           <p className="mt-1">
             <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
-              <ShieldCheck size={14} /> {jobAppliedIds.includes(coupon.id) ? '지원 완료' : '지원 대기 중'}
+              <ShieldCheck size={14} /> {cancelledJobIds.includes(coupon.id) ? '지원 취소됨' : jobAppliedIds.includes(coupon.id) ? '검토 중' : '지원 대기 중'}
             </span>
           </p>
         </div>
       </div>
       <div className="mt-3">
-        {jobAppliedIds.includes(coupon.id) ? (
+        {cancelledJobIds.includes(coupon.id) ? (
+          <span className="flex h-11 w-full items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
+            지원 취소됨
+          </span>
+        ) : jobAppliedIds.includes(coupon.id) ? (
           <button
             type="button"
             onClick={() => {
@@ -228,8 +233,9 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             <button
               type="button"
               onClick={() => {
-                couponActions.claim(coupon);
-                setTab('사용가능');
+                if (couponActions.claim(coupon)) {
+                  setTab('사용가능');
+                }
               }}
               className="flex h-11 items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
             >
@@ -473,9 +479,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                     type="button"
                     onClick={() => {
                       couponActions.cancelOwned(coupon.id, '회수됨');
-                      setTab('완료');
                     }}
-                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
+                    className="flex h-11 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub"
                   >
                     <Trash2 size={16} /> 보유취소
                   </button>

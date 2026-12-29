@@ -8,6 +8,7 @@ interface Props {
   liked: boolean;
   owned: boolean;
   jobApplied?: boolean;
+  jobCancelled?: boolean;
   onToggleLike: (id: string) => void;
   onOpen: (coupon: Coupon) => void;
   onClaim: (coupon: Coupon) => void;
@@ -15,7 +16,7 @@ interface Props {
   onCancelJob?: (coupon: Coupon) => void;
 }
 
-export default function CouponCard({ coupon, liked, owned, jobApplied = false, onToggleLike, onOpen, onClaim, onApplyJob, onCancelJob }: Props) {
+export default function CouponCard({ coupon, liked, owned, jobApplied = false, jobCancelled = false, onToggleLike, onOpen, onClaim, onApplyJob, onCancelJob }: Props) {
   const ended = coupon.status === 'ended' || coupon.stock === 0;
   const distanceLabel = coupon.distanceKm < 1 ? `${Math.round(coupon.distanceKm * 1000)}m` : `${coupon.distanceKm.toFixed(1)}km`;
 
@@ -81,7 +82,11 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
             마감
           </span>
         ) : coupon.isJob ? (
-          jobApplied ? (
+          jobCancelled ? (
+            <span className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-soft px-3 text-[15px] font-extrabold text-sub">
+              지원 취소됨
+            </span>
+          ) : jobApplied ? (
             <button
               type="button"
               onClick={() => onCancelJob?.(coupon)}

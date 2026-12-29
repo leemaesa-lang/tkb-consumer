@@ -40,6 +40,12 @@ export default function App() {
     setTab('wallet');
   };
 
+  // 하단 쿠폰함을 직접 누르면 항상 사용가능 탭이 열린다.
+  const handleMainTab = (next: MainTab) => {
+    if (next === 'wallet') setWalletTab('사용가능');
+    setTab(next);
+  };
+
   const handleLocation = () => {
     regionActions.setRegion(DEFAULT_REGION);
     if (tab === 'profile') setTab('home');
@@ -67,7 +73,6 @@ export default function App() {
           {tab === 'home' ? (
             <HomeScreen
               onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
-              onGoWallet={goWallet}
             />
           ) : null}
 
@@ -109,7 +114,7 @@ export default function App() {
           {tab === 'profile' ? <ProfileScreen /> : null}
         </main>
 
-        <BottomNav active={tab} onChange={setTab} />
+        <BottomNav active={tab} onChange={handleMainTab} />
 
         <RegionPanel
           open={regionOpen}
@@ -144,14 +149,19 @@ export default function App() {
           recommended={detailCoupon ? state.recommendedCouponIds.includes(detailCoupon.id) : false}
           onToggleRecommend={couponActions.toggleRecommend}
           jobApplied={detailCoupon ? state.jobAppliedIds.includes(detailCoupon.id) : false}
+          jobCancelled={detailCoupon ? state.cancelledJobIds.includes(detailCoupon.id) : false}
           onClose={() => { setDetailCouponId(null); setDetailScrollToReview(false); }}
           onToggleLike={couponActions.toggleLike}
-          onClaim={(coupon: Coupon) => {
-            couponActions.claim(coupon);
-            goWallet();
-          }}
+          onClaim={(coupon: Coupon) => couponActions.claim(coupon)}
+          onGoWallet={goWallet}
           onApplyJob={(coupon: Coupon) => couponActions.applyJob(coupon.id)}
           onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
+          onGoJobHistory={() => {
+            setDetailCouponId(null);
+            setDetailScrollToReview(false);
+            setWalletTab('지원알바');
+            setTab('wallet');
+          }}
           onReserve={(coupon) => setReserveCouponId(coupon.id)}
         />
 

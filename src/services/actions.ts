@@ -52,8 +52,8 @@ export const couponActions = {
   toggleLike(id: string) {
     appStore.toggleLike(id);
   },
-  claim(coupon: Coupon) {
-    appStore.claimCoupon(coupon);
+  claim(coupon: Coupon): boolean {
+    return appStore.claimCoupon(coupon);
   },
   cancelOwned(id: string, kind: WalletHistoryKind = '반환') {
     appStore.cancelWalletCoupon(id, kind);

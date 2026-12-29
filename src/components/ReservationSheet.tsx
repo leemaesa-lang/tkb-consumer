@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import type { Coupon, WalletCoupon } from '../data/types';
 import BottomSheet from './BottomSheet';
@@ -67,6 +67,16 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
     for (let t = open; t < close; t += 30) list.push(toLabel(t));
     return list;
   }, [coupon]);
+
+  // 다른 쿠폰으로 열 때마다 지난 입력이 남지 않게 비운다.
+  useEffect(() => {
+    setDate('');
+    setTime('');
+    setPeopleText('2');
+    setPhone('');
+    setAgreed(false);
+    setMonthOffset(0);
+  }, [coupon?.id]);
 
   if (!coupon) return null;
 

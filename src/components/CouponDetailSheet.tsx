@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
@@ -12,11 +12,13 @@ interface Props {
   liked: boolean;
   owned: boolean;
   jobApplied?: boolean;
+  jobCancelled?: boolean;
   onClose: () => void;
   onToggleLike: (id: string) => void;
-  onClaim: (coupon: Coupon) => void;
+  onClaim: (coupon: Coupon) => boolean;
   onApplyJob?: (coupon: Coupon) => void;
   onCancelJob?: (coupon: Coupon) => void;
+  onGoJobHistory?: () => void;
   onReserve: (coupon: Coupon) => void;
   onGoWallet?: () => void;
   recommended?: boolean;
@@ -28,13 +30,18 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
+export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, jobCancelled = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onGoJobHistory, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
   const reviewRef = useRef<HTMLElement | null>(null);
+  const [claimError, setClaimError] = useState('');
   useEffect(() => {
     if (scrollToReview) {
       reviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [scrollToReview, coupon?.id]);
+
+  useEffect(() => {
+    setClaimError('');
+  }, [coupon?.id]);
 
   if (!coupon) return null;
 
@@ -49,7 +56,6 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
     } catch {
       // 공유가 취소되면 화면은 그대로 둔다.
     }
-    onGoWallet?.();
   };
 
   const copyAddress = async () => {
@@ -57,7 +63,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
       await navigator.clipboard.writeText(coupon.address);
 
     } catch {
-      onGoWallet?.();
+      // 주소복사가 안 되면 화면은 그대로 둔다.
     }
   };
 
@@ -179,6 +185,14 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
           </ul>
         </section>
 
+        {claimError ? (
+          <p className="mt-3 text-[15px] leading-relaxed font-extrabold text-brand">{claimError}</p>
+        ) : null}
+
+        {coupon.isJob && jobApplied ? (
+          <p className="mt-3 text-[15px] leading-relaxed font-extrabold text-brand">지원이 접수됐어요. 내 지원 내역에서 상태를 확인할 수 있어요.</p>
+        ) : null}
+
         <div className="sticky bottom-0 -mx-5 mt-5 flex gap-2 bg-white px-5 pb-2 pt-3">
           <button
             type="button"
@@ -200,14 +214,27 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
           {coupon.status === 'ended' ? (
             <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 text-[17px] font-extrabold text-sub">마감</span>
           ) : coupon.isJob ? (
-            jobApplied ? (
-              <button
-                type="button"
-                onClick={() => onCancelJob?.(coupon)}
-                className="flex h-12 flex-1 items-center justify-center rounded-xl bg-soft text-[17px] font-extrabold text-sub"
-              >
-                지원취소
-              </button>
+            jobCancelled ? (
+              <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-soft text-[17px] font-extrabold text-sub">
+                지원 취소됨
+              </span>
+            ) : jobApplied ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onGoJobHistory?.()}
+                  className="flex h-12 flex-1 items-center justify-center rounded-xl bg-brand px-2 text-center text-[15px] leading-[1.25] font-extrabold text-white"
+                >
+                  내 지원 내역 확인
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onCancelJob?.(coupon)}
+                  className="flex h-12 w-[96px] shrink-0 items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub"
+                >
+                  지원취소
+                </button>
+              </>
             ) : (
               <button
                 type="button"
@@ -218,13 +245,21 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
               </button>
             )
           ) : owned ? (
-            <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-emerald-50 text-[17px] font-extrabold text-emerald-700">보유중</span>
+            <button
+              type="button"
+              onClick={() => onGoWallet?.()}
+              className="flex h-12 flex-1 items-center justify-center rounded-xl bg-brand px-2 text-center text-[15px] leading-[1.25] font-extrabold text-white"
+            >
+              쿠폰 받기 완료 · 쿠폰함 가기
+            </button>
           ) : (
             <button
               type="button"
               onClick={() => {
-                onClaim(coupon);
-                onClose();
+                const ok = onClaim(coupon);
+                if (!ok) {
+                  setClaimError('지금은 쿠폰을 받을 수 없어요. 마감되었거나 이미 받은 쿠폰인지 확인해 주세요.');
+                }
               }}
               className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
             >
