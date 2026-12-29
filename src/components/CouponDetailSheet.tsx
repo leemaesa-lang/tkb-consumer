@@ -1,0 +1,172 @@
+import { CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp } from 'lucide-react';
+import type { Coupon } from '../data/types';
+import { formatWon } from '../utils/format';
+import BottomSheet from './BottomSheet';
+
+interface Props {
+  coupon: Coupon | null;
+  liked: boolean;
+  owned: boolean;
+  onClose: () => void;
+  onToggleLike: (id: string) => void;
+  onClaim: (coupon: Coupon) => void;
+  onReserve: (coupon: Coupon) => void;
+  onToast: (message: string) => void;
+}
+
+const REVIEWS = [
+  { name: '산본주민', rating: 5, text: '가성비 좋아요. 산본1동에서 자주 이용합니다.' },
+  { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
+];
+
+export default function CouponDetailSheet({ coupon, liked, owned, onClose, onToggleLike, onClaim, onReserve, onToast }: Props) {
+  if (!coupon) return null;
+
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(coupon.address);
+      onToast('주소가 복사됐어요.');
+    } catch {
+      onToast(coupon.address);
+    }
+  };
+
+  return (
+    <BottomSheet open onClose={onClose}>
+      <div className="relative flex h-[176px] items-center justify-center" style={{ backgroundColor: coupon.thumbBg }}>
+        <span className="text-[84px] leading-none">{coupon.thumbEmoji}</span>
+        {coupon.discountRate > 0 ? (
+          <span className="absolute left-4 top-4 rounded-full bg-brand px-3 py-1.5 text-[13px] font-extrabold text-white">
+            {coupon.discountRate}% 할인
+          </span>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => onToggleLike(coupon.id)}
+          aria-label="찜하기"
+          className="absolute bottom-3 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow"
+        >
+          <Star size={22} className={liked ? 'fill-amber-400 text-amber-400' : 'text-gray-400'} />
+        </button>
+      </div>
+
+      <div className="px-5 pb-4 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[20px] font-extrabold text-ink">{coupon.storeName}</h2>
+            <p className="mt-1 text-[13px] text-gray-500">
+              {coupon.regionLabel} · {coupon.distanceKm.toFixed(1)}km · ★ {coupon.rating.toFixed(1)} · 리뷰 {coupon.reviewCount}개
+            </p>
+          </div>
+          {coupon.isJob ? (
+            <p className="shrink-0 text-right text-[15px] font-extrabold text-brand">
+              {coupon.jobPay}
+              <span className="block text-[12px] font-semibold text-gray-500">{coupon.jobTime}</span>
+            </p>
+          ) : (
+            <p className="shrink-0 text-right">
+              <span className="block text-[13px] text-gray-400 line-through">{formatWon(coupon.originalPrice)}</span>
+              <span className="text-[19px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
+            </p>
+          )}
+        </div>
+
+        <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[15px] font-bold text-ink">{coupon.benefit}</p>
+        <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{coupon.description}</p>
+        <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[13px] leading-relaxed text-gray-500">{coupon.notice}</p>
+
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          <a
+            href={`tel:${coupon.phone}`}
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+          >
+            <Phone size={19} className="text-brand" /> 전화
+          </a>
+          <a
+            href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+          >
+            <MapPin size={19} className="text-brand" /> 매장 위치
+          </a>
+          <button
+            type="button"
+            onClick={copyAddress}
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+          >
+            <Copy size={19} className="text-brand" /> 주소복사
+          </button>
+          <button
+            type="button"
+            onClick={() => onToast('카카오톡 선물하기는 실제 API 연결 후 열립니다.')}
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+          >
+            <MessageCircle size={19} className="text-brand" /> 카톡선물하기
+          </button>
+        </div>
+
+        <div className="mt-4 flex items-center gap-2 text-[13px] text-gray-500">
+          <MapPin size={15} className="shrink-0 text-gray-400" />
+          <span className="truncate">{coupon.address}</span>
+        </div>
+
+        <section className="mt-6">
+          <h3 className="text-[16px] font-bold text-ink">리뷰 요약</h3>
+          <div className="mt-2 flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
+            <span className="text-[28px] font-extrabold text-ink">{coupon.rating.toFixed(1)}</span>
+            <div>
+              <p className="text-[14px] font-semibold text-gray-700">★ {coupon.rating.toFixed(1)} / 5.0</p>
+              <p className="text-[13px] text-gray-500">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-3">
+            {REVIEWS.map((review) => (
+              <li key={review.name} className="border-b border-gray-100 pb-3 last:border-0">
+                <p className="text-[13px] font-bold text-ink">
+                  {review.name} <span className="ml-1 text-amber-500">★ {review.rating}</span>
+                </p>
+                <p className="mt-1 text-[14px] leading-relaxed text-gray-600">{review.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="sticky bottom-0 -mx-5 mt-5 flex gap-2 bg-white px-5 pb-2 pt-3">
+          <button
+            type="button"
+            onClick={() => onToast('추천해 주셔서 감사합니다.')}
+            className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-gray-200 text-[14px] font-bold text-gray-700"
+          >
+            <ThumbsUp size={17} /> 추천
+          </button>
+          {!coupon.isJob ? (
+            <button
+              type="button"
+              onClick={() => onReserve(coupon)}
+              className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand/40 bg-brand-light text-[14px] font-bold text-brand"
+            >
+              <CalendarCheck size={17} /> 예약
+            </button>
+          ) : null}
+          {coupon.status === 'ended' ? (
+            <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-gray-100 text-[15px] font-bold text-gray-400">마감</span>
+          ) : owned ? (
+            <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-emerald-50 text-[15px] font-bold text-emerald-600">보유중</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onClaim(coupon);
+                onClose();
+              }}
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-bold text-white"
+            >
+              <Gift size={18} /> 쿠폰받기
+            </button>
+          )}
+        </div>
+      </div>
+    </BottomSheet>
+  );
+}

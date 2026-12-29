@@ -1,0 +1,469 @@
+import { useMemo, useState } from 'react';
+import { Camera, MessageCircle, Plus, Send, Users } from 'lucide-react';
+import BottomSheet from '../components/BottomSheet';
+import { CHATS, MARKET_CATEGORIES, MARKET_ITEMS, MEETINGS, MEETING_TOPICS } from '../data/mockData';
+import type { MarketItem } from '../data/types';
+import { formatWon } from '../utils/format';
+
+interface Props {
+  onToast: (message: string) => void;
+}
+
+type TopTab = '모임' | '장터';
+type MeetingTab = '홈' | '참여' | '내 모임' | '채팅';
+type ChatTab = '모임' | '중고거래' | '완료';
+
+export default function CommunityScreen({ onToast }: Props) {
+  const [topTab, setTopTab] = useState<TopTab>('모임');
+  const [meetingTab, setMeetingTab] = useState<MeetingTab>('홈');
+  const [topic, setTopic] = useState('전체');
+  const [joinedIds, setJoinedIds] = useState<Set<string>>(() => new Set(MEETINGS.filter((m) => m.joined).map((m) => m.id)));
+  const [sortPopular, setSortPopular] = useState(true);
+  const [marketCategory, setMarketCategory] = useState('전체');
+  const [selectedItem, setSelectedItem] = useState<MarketItem | null>(null);
+  const [sellOpen, setSellOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [chatTab, setChatTab] = useState<ChatTab>('모임');
+  const [chatInput, setChatInput] = useState('');
+  const [activeChatTitle, setActiveChatTitle] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<Array<{ from: 'me' | 'other'; text: string }>>([
+    { from: 'other', text: '안녕하세요! 이번 모임 일정 확인했어요.' },
+  ]);
+
+  const meetings = useMemo(() => {
+    let list = MEETINGS.filter((m) => m.regionLabel.includes('산본'));
+    if (topic !== '전체') list = list.filter((m) => m.topic === topic);
+    if (meetingTab === '참여') list = list.filter((m) => !joinedIds.has(m.id));
+    if (meetingTab === '내 모임') list = list.filter((m) => joinedIds.has(m.id));
+    if (sortPopular) list = [...list].sort((a, b) => b.memberCount - a.memberCount);
+    return list;
+  }, [topic, meetingTab, joinedIds, sortPopular]);
+
+  const marketItems = useMemo(() => {
+    return MARKET_ITEMS.filter((item) => {
+      if (!item.regionLabel.includes('산본')) return false;
+      if (marketCategory !== '전체' && item.category !== marketCategory) return false;
+      return true;
+    });
+  }, [marketCategory]);
+
+  const chats = useMemo(() => CHATS.filter((c) => c.type === chatTab), [chatTab]);
+
+  const toggleJoin = (id: string, title: string) => {
+    setJoinedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        onToast(`${title}에서 나갔어요.`);
+      } else {
+        next.add(id);
+        onToast(`${title}에 참여했어요.`);
+      }
+      return next;
+    });
+  };
+
+  const sendChat = () => {
+    const text = chatInput.trim();
+    if (!text) return;
+    setChatMessages((prev) => [...prev, { from: 'me', text }]);
+    setChatInput('');
+    window.setTimeout(() => {
+      setChatMessages((prev) => [...prev, { from: 'other', text: '네, 확인했습니다! 감사합니다.' }]);
+    }, 500);
+  };
+
+  return (
+    <div className="relative pb-24">
+      <div className="sticky top-0 z-20 border-b border-gray-100 bg-white">
+        <div className="flex px-4">
+          {(['모임', '장터'] as TopTab[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setTopTab(item)}
+              className={`relative flex h-[52px] flex-1 items-center justify-center text-[16px] font-extrabold ${topTab === item ? 'text-ink' : 'text-gray-400'}`}
+            >
+              {item === '모임' ? '동네 모임' : '동네 장터'}
+              {topTab === item ? <span className="absolute bottom-0 h-[3px] w-10 rounded-full bg-brand" /> : null}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {topTab === '모임' ? (
+        <>
+          <div className="bg-white px-4 pb-2 pt-3">
+            <div className="flex gap-1">
+              {(['홈', '참여', '내 모임', '채팅'] as MeetingTab[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setMeetingTab(item)}
+                  className={`flex h-10 flex-1 items-center justify-center rounded-full text-[14px] font-bold ${
+                    meetingTab === item ? 'bg-ink text-white' : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+            {meetingTab !== '채팅' ? (
+              <>
+                <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+                  {MEETING_TOPICS.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setTopic(item)}
+                      className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold ${
+                        topic === item ? 'bg-brand-light text-brand ring-1 ring-brand/40' : 'bg-gray-50 text-gray-600 ring-1 ring-gray-200'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-[12px] text-gray-400">산본동 모임만 노출됩니다.</span>
+                  <button type="button" onClick={() => setSortPopular((v) => !v)} className="flex h-10 items-center text-[13px] font-bold text-brand">
+                    {sortPopular ? '인기순' : '최신순'}로 보기
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {meetingTab === '채팅' ? (
+            <section className="px-4 pt-3">
+              <div className="flex gap-2">
+                {(['모임', '중고거래', '완료'] as ChatTab[]).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setChatTab(item)}
+                    className={`flex h-10 flex-1 items-center justify-center rounded-full text-[14px] font-bold ${
+                      chatTab === item ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              {chats.length === 0 ? (
+                <p className="py-14 text-center text-[14px] text-gray-400">채팅이 없어요.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {chats.map((chat) => (
+                    <li key={chat.id}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveChatTitle(chat.title)}
+                        className="flex w-full items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3.5 text-left shadow-card"
+                      >
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-light text-[22px]">{chat.emoji}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[15px] font-bold text-ink">{chat.title}</span>
+                            <span className="shrink-0 text-[11px] text-gray-400">{chat.time}</span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-[13px] text-gray-500">{chat.lastMessage}</span>
+                        </span>
+                        {chat.unread > 0 ? (
+                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{chat.unread}</span>
+                        ) : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : meetings.length === 0 ? (
+            <p className="py-16 text-center text-[14px] text-gray-400">해당 모임이 없어요.</p>
+          ) : (
+            <section className="px-4 pt-3">
+              <ul className="space-y-3">
+                {meetings.map((meeting) => {
+                  const joined = joinedIds.has(meeting.id);
+                  return (
+                    <li key={meeting.id} className="rounded-[20px] border border-gray-100 bg-white p-4 shadow-card">
+                      <div className="flex gap-3">
+                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-light text-[26px]">{meeting.emoji}</span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-[15px] font-bold text-ink">{meeting.title}</h3>
+                          <p className="mt-0.5 text-[12px] text-gray-500">
+                            {meeting.topic} · {meeting.regionLabel} · {meeting.nextDate}
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-gray-400">
+                            <Users size={13} /> {meeting.memberCount + (joined && !meeting.joined ? 1 : 0)}명 참여 중 · {meeting.place}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleJoin(meeting.id, meeting.title)}
+                        className={`mt-3 flex h-11 w-full items-center justify-center rounded-full text-[14px] font-bold ${
+                          joined ? 'bg-gray-100 text-gray-600' : 'bg-brand text-white'
+                        }`}
+                      >
+                        {joined ? '참여 중 · 나가기' : '참여하기'}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            aria-label="모임 만들기"
+            className="absolute bottom-4 right-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
+          >
+            <Plus size={26} />
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="bg-white px-4 pb-3 pt-3">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto">
+              {MARKET_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setMarketCategory(cat)}
+                  className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold ${
+                    marketCategory === cat ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSellOpen(true)}
+              className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[14px] font-bold text-white"
+            >
+              <Camera size={17} /> 판매하기
+            </button>
+          </div>
+
+          <section className="px-4 pt-3">
+            {marketItems.length === 0 ? (
+              <p className="py-14 text-center text-[14px] text-gray-400">등록된 상품이 없어요.</p>
+            ) : (
+              <ul className="grid grid-cols-2 gap-3">
+                {marketItems.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItem(item)}
+                      className="w-full overflow-hidden rounded-[20px] border border-gray-100 bg-white text-left shadow-card"
+                    >
+                      <span className="relative flex h-[110px] items-center justify-center text-[48px]" style={{ backgroundColor: item.bg }}>
+                        {item.emoji}
+                        <span className={`absolute left-2 top-2 rounded-full px-2 py-1 text-[10px] font-bold text-white ${item.status === '판매완료' ? 'bg-gray-500' : item.status === '예약중' ? 'bg-amber-500' : 'bg-brand'}`}>
+                          {item.status}
+                        </span>
+                      </span>
+                      <span className="block p-3">
+                        <span className="block truncate text-[14px] font-bold text-ink">{item.title}</span>
+                        <span className="mt-0.5 block text-[12px] text-gray-400">
+                          {item.regionLabel} · {item.timeAgo}
+                        </span>
+                        <span className="mt-1 block text-[15px] font-extrabold text-ink">{formatWon(item.price)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      <BottomSheet open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)}>
+        {selectedItem ? (
+          <div className="pb-6">
+            <div className="flex h-[220px] items-center justify-center text-[96px]" style={{ backgroundColor: selectedItem.bg }}>
+              {selectedItem.emoji}
+            </div>
+            <div className="px-5 pt-4">
+              <p className="text-[12px] font-bold text-brand">
+                {selectedItem.category} · {selectedItem.regionLabel} · {selectedItem.timeAgo}
+              </p>
+              <h3 className="mt-1 text-[20px] font-extrabold text-ink">{selectedItem.title}</h3>
+              <p className="mt-1 text-[19px] font-extrabold text-ink">{formatWon(selectedItem.price)}</p>
+              <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{selectedItem.description}</p>
+              <p className="mt-2 text-[13px] text-gray-400">판매자 · {selectedItem.seller}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedItem(null);
+                  setTopTab('모임');
+                  setMeetingTab('채팅');
+                  setChatTab('중고거래');
+                  setActiveChatTitle(`${selectedItem.title} 판매자님`);
+                }}
+                className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white"
+              >
+                <MessageCircle size={18} /> 채팅하기
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </BottomSheet>
+
+      <BottomSheet open={sellOpen} onClose={() => setSellOpen(false)} title="판매하기">
+        <SellForm onDone={() => { setSellOpen(false); onToast('판매 글이 등록됐어요. (목업)'); }} onToast={onToast} />
+      </BottomSheet>
+
+      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="모임 만들기">
+        <CreateMeetingForm
+          onDone={() => {
+            setCreateOpen(false);
+            onToast('모임이 만들어졌어요. (목업)');
+          }}
+        />
+      </BottomSheet>
+
+      <BottomSheet open={Boolean(activeChatTitle)} onClose={() => setActiveChatTitle(null)} title={activeChatTitle ?? '채팅'}>
+        <div className="flex min-h-[320px] flex-col px-4 pb-4">
+          <div className="smooth-scroll flex-1 space-y-2 overflow-y-auto py-3">
+            {chatMessages.map((msg, idx) => (
+              <div key={idx} className={`flex ${msg.from === 'me' ? 'justify-end' : 'justify-start'}`}>
+                <span className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${msg.from === 'me' ? 'rounded-br-md bg-brand text-white' : 'rounded-bl-md bg-gray-100 text-gray-800'}`}>
+                  {msg.text}
+                </span>
+              </div>
+            ))}
+          </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendChat();
+            }}
+          >
+            <input
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="메시지를 입력하세요"
+              className="h-12 flex-1 rounded-full border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            />
+            <button type="submit" aria-label="전송" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+              <Send size={19} />
+            </button>
+          </form>
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}
+
+function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: string) => void }) {
+  const [title, setTitle] = useState('');
+  const [price, setPrice] = useState('');
+  const [category, setCategory] = useState('기타');
+  const [photos, setPhotos] = useState<string[]>([]);
+
+  const valid = Boolean(title.trim() && price.trim());
+
+  return (
+    <div className="px-5 pb-6">
+      <p className="text-[13px] text-gray-500">사진은 최대 6장까지 등록할 수 있습니다. (목업에서는 이모지로 표시)</p>
+      <div className="mt-3 flex gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => {
+              if (photos.length >= 6) {
+                onToast('사진은 최대 6장까지 등록할 수 있어요.');
+                return;
+              }
+              setPhotos((prev) => [...prev, `📷${i + 1}`]);
+            }}
+            className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[18px]"
+            aria-label={`사진 ${i + 1} 추가`}
+          >
+            {photos[i] ?? <Camera size={20} className="text-gray-400" />}
+          </button>
+        ))}
+      </div>
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="상품명을 입력하세요 (산본동 직거래)"
+        className="mt-3 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+      />
+      <input
+        value={price}
+        onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))}
+        inputMode="numeric"
+        placeholder="가격 (원)"
+        className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+      />
+      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+        {MARKET_CATEGORIES.slice(1).map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setCategory(cat)}
+            className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold ${category === cat ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'}`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        disabled={!valid}
+        onClick={onDone}
+        className={`mt-5 flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
+      >
+        등록하기
+      </button>
+    </div>
+  );
+}
+
+function CreateMeetingForm({ onDone }: { onDone: () => void }) {
+  const [title, setTitle] = useState('');
+  const [topic, setTopic] = useState('취미');
+  const valid = Boolean(title.trim());
+
+  return (
+    <div className="px-5 pb-6">
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
+        className="h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+      />
+      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+        {MEETING_TOPICS.slice(1).map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setTopic(item)}
+            className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold ${topic === item ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'}`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-[13px] text-gray-400">모임 위치는 산본동 권역으로 자동 등록됩니다.</p>
+      <button
+        type="button"
+        disabled={!valid}
+        onClick={onDone}
+        className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
+      >
+        만들기
+      </button>
+    </div>
+  );
+}

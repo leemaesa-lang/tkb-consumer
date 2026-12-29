@@ -1,0 +1,312 @@
+import { useState } from 'react';
+import { BellRing, Camera, ChevronRight, Crown, Headset, MapPin, ScrollText, UserRound } from 'lucide-react';
+import BottomSheet from '../components/BottomSheet';
+import Modal from '../components/Modal';
+import { REGIONS } from '../data/mockData';
+import type { Region } from '../data/types';
+
+interface Props {
+  nickname: string;
+  favoriteRegions: string[];
+  onNicknameChange: (value: string) => void;
+  onToggleFavoriteRegion: (label: string) => void;
+  onToast: (message: string) => void;
+}
+
+export default function ProfileScreen({ nickname, favoriteRegions, onNicknameChange, onToggleFavoriteRegion, onToast }: Props) {
+  const [editOpen, setEditOpen] = useState(false);
+  const [draftNickname, setDraftNickname] = useState(nickname);
+  const [membershipOpen, setMembershipOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [alarmOpen, setAlarmOpen] = useState(false);
+  const [inquiry, setInquiry] = useState('');
+  const [alarmSettings, setAlarmSettings] = useState({ coupon: true, experience: true, community: false, marketing: false });
+  const [avatarEmoji, setAvatarEmoji] = useState('😀');
+
+  const openEdit = () => {
+    setDraftNickname(nickname);
+    setEditOpen(true);
+  };
+
+  const saveProfile = () => {
+    onNicknameChange(draftNickname.trim() || nickname);
+    setEditOpen(false);
+    onToast('프로필이 수정됐어요.');
+  };
+
+  return (
+    <div className="pb-8">
+      <section className="bg-white px-4 pb-4 pt-4">
+        <div className="flex items-center gap-3 rounded-[24px] bg-gray-50 p-4">
+          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-brand-light text-[26px]">{avatarEmoji}</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[17px] font-extrabold text-ink">{nickname}님</p>
+            <p className="text-[13px] text-gray-500">산본동 · 정회원 준비 중</p>
+          </div>
+          <button
+            type="button"
+            onClick={openEdit}
+            className="flex h-11 shrink-0 items-center rounded-full bg-white px-4 text-[14px] font-bold text-gray-700 shadow-sm ring-1 ring-gray-200"
+          >
+            프로필 수정
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMembershipOpen(true)}
+          className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-ink p-4 text-left text-white"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand">
+            <Crown size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold">정회원 멤버십</span>
+            <span className="block truncate text-[13px] text-white/70">마감 특가 우선 알림 · 체험단 우선 선정 혜택</span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-white/60" />
+        </button>
+      </section>
+
+      <section className="mt-2 bg-white">
+        <MenuRow icon={<UserRound size={20} />} label="프로필 수정" onClick={openEdit} />
+        <MenuRow icon={<BellRing size={20} />} label="알림 상세 설정" onClick={() => setAlarmOpen(true)} />
+        <MenuRow icon={<Headset size={20} />} label="고객센터 · 문의" onClick={() => setSupportOpen(true)} />
+        <MenuRow icon={<ScrollText size={20} />} label="약관 · 정책" onClick={() => setTermsOpen(true)} />
+      </section>
+
+      <p className="px-5 pt-4 text-center text-[12px] leading-relaxed text-gray-400">
+        소비자앱 목업 · 산본동 권역 전용
+        <br />
+        쿠폰 생성 메뉴는 소비자앱에 포함되지 않습니다.
+      </p>
+
+      <BottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="프로필 수정">
+        <div className="px-5 pb-6">
+          <div className="flex flex-col items-center">
+            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-brand-light text-[38px]">{avatarEmoji}</span>
+            <div className="mt-2 flex gap-2">
+              {['😀', '😎', '🌿', '☕'].map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => setAvatarEmoji(emoji)}
+                  aria-label={`아바타 ${emoji}`}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full text-[20px] ${avatarEmoji === emoji ? 'bg-brand-light ring-2 ring-brand' : 'bg-gray-100'}`}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => onToast('사진 업로드는 실제 API 연결 후 열립니다.')}
+              className="mt-2 flex h-10 items-center gap-1.5 text-[13px] font-semibold text-gray-500"
+            >
+              <Camera size={16} /> 사진 바꾸기
+            </button>
+          </div>
+
+          <label className="mt-4 block text-[14px] font-bold text-ink">닉네임</label>
+          <input
+            value={draftNickname}
+            onChange={(e) => setDraftNickname(e.target.value.slice(0, 12))}
+            className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            placeholder="닉네임을 입력하세요"
+          />
+
+          <label className="mt-5 block text-[14px] font-bold text-ink">
+            관심 지역 <span className="font-medium text-gray-400">(최대 10곳 · 산본동 권역)</span>
+          </label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {REGIONS.map((region: Region) => {
+              const active = favoriteRegions.includes(region.label);
+              return (
+                <button
+                  key={region.id}
+                  type="button"
+                  onClick={() => onToggleFavoriteRegion(region.label)}
+                  className={`flex h-11 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold ${
+                    active ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  <MapPin size={15} /> {region.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[12px] text-gray-400">선택한 지역: {favoriteRegions.length > 0 ? favoriteRegions.join(', ') : '없음'} (최대 10곳)</p>
+
+          <button type="button" onClick={saveProfile} className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white">
+            저장하기
+          </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={membershipOpen} onClose={() => setMembershipOpen(false)} title="정회원 멤버십 안내">
+        <div className="px-5 pb-6">
+          <div className="rounded-[24px] bg-ink p-5 text-white">
+            <p className="flex items-center gap-2 text-[18px] font-extrabold">
+              <Crown size={22} className="text-brand" /> 정회원 멤버십
+            </p>
+            <p className="mt-2 text-[14px] leading-relaxed text-white/75">
+              마감 특가 우선 알림, 체험단 우선 선정, 산본동 신규 쿠폰 먼저 받기 혜택을 제공합니다.
+            </p>
+            <p className="mt-3 text-[24px] font-extrabold">
+              월 2,900원 <span className="text-[13px] font-medium text-white/60">/ 목업 가격</span>
+            </p>
+          </div>
+          <ul className="mt-4 space-y-2.5 text-[14px] leading-relaxed text-gray-600">
+            <li>• 오늘 마감 특가 알림을 가장 먼저 받습니다.</li>
+            <li>• 산본동 체험단 지원 시 우선 검토 대상이 됩니다.</li>
+            <li>• 멤버십 전용 쿠폰을 추가로 받을 수 있습니다.</li>
+          </ul>
+          <button
+            type="button"
+            onClick={() => onToast('결제는 실제 서비스 연결 후 활성화됩니다. (UI 목업)')}
+            className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white"
+          >
+            멤버십 시작하기 (결제 비활성)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMembershipOpen(false);
+              onToast('나중에 다시 안내해 드릴게요.');
+            }}
+            className="mt-1 flex h-11 w-full items-center justify-center text-[14px] font-medium text-gray-400"
+          >
+            나중에 하기
+          </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={supportOpen} onClose={() => setSupportOpen(false)} title="고객센터 · 문의">
+        <div className="px-5 pb-6">
+          <div className="rounded-2xl bg-gray-50 p-4 text-[14px] leading-relaxed text-gray-600">
+            <p className="font-bold text-ink">자주 묻는 질문</p>
+            <p className="mt-2">• 쿠폰 PIN번호를 잊어버렸어요</p>
+            <p>• 매장 주소를 변경하고 싶어요</p>
+            <p>• 기타 문의는 아래에서 남겨주세요.</p>
+          </div>
+          <textarea
+            value={inquiry}
+            onChange={(e) => setInquiry(e.target.value)}
+            rows={4}
+            placeholder="문의 내용을 입력해 주세요. (기타 문의)"
+            className="mt-3 w-full resize-none rounded-2xl border border-gray-200 p-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+          <button
+            type="button"
+            disabled={!inquiry.trim()}
+            onClick={() => {
+              setInquiry('');
+              setSupportOpen(false);
+              onToast('문의가 접수됐어요. (목업)');
+            }}
+            className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white ${inquiry.trim() ? 'bg-brand' : 'bg-gray-300'}`}
+          >
+            문의 접수하기
+          </button>
+          <p className="mt-3 text-center text-[13px] text-gray-400">고객센터 1544-0000 · 평일 10:00–17:00 (목업)</p>
+        </div>
+      </BottomSheet>
+
+      <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="약관 · 정책">
+        <div className="text-[14px] leading-relaxed text-gray-600">
+          <p className="font-bold text-ink">이용약관 (요약 목업)</p>
+          <p className="mt-2">
+            본 앱은 산본동 권역의 쿠폰, 체험단, 동네 모임, 동네 장터 정보를 제공합니다. 쿠폰 사용 시 매장 안내와 유효기간을 확인해 주세요.
+          </p>
+          <p className="mt-4 font-bold text-ink">개인정보처리방침 (요약 목업)</p>
+          <p className="mt-2">
+            예약·체험단 지원을 위해 입력한 전화번호는 해당 매장 안내 목적으로만 사용되며, PIN 입력값은 저장하지 않습니다.
+          </p>
+          <p className="mt-4 font-bold text-ink">쿠폰 안내</p>
+          <p className="mt-2">주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.</p>
+        </div>
+      </Modal>
+
+      <Modal open={alarmOpen} onClose={() => setAlarmOpen(false)} title="알림 상세 설정">
+        <div className="space-y-1">
+          <AlarmRow
+            label="쿠폰 알림"
+            desc="산본동 신규 쿠폰과 마감 특가"
+            checked={alarmSettings.coupon}
+            onChange={(v) => setAlarmSettings((s) => ({ ...s, coupon: v }))}
+          />
+          <AlarmRow
+            label="체험단 알림"
+            desc="모집 시작과 마감 임박 안내"
+            checked={alarmSettings.experience}
+            onChange={(v) => setAlarmSettings((s) => ({ ...s, experience: v }))}
+          />
+          <AlarmRow
+            label="커뮤니티 알림"
+            desc="모임 공지와 채팅 메시지"
+            checked={alarmSettings.community}
+            onChange={(v) => setAlarmSettings((s) => ({ ...s, community: v }))}
+          />
+          <AlarmRow
+            label="마케팅 알림"
+            desc="멤버십과 이벤트 안내"
+            checked={alarmSettings.marketing}
+            onChange={(v) => setAlarmSettings((s) => ({ ...s, marketing: v }))}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setAlarmOpen(false);
+              onToast('알림 설정이 저장됐어요. (목업)');
+            }}
+            className="mt-3 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white"
+          >
+            저장하기
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-gray-100 px-5 text-left last:border-0 active:bg-gray-50">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">{icon}</span>
+      <span className="flex-1 text-[15px] font-semibold text-ink">{label}</span>
+      <ChevronRight size={19} className="text-gray-300" />
+    </button>
+  );
+}
+
+function AlarmRow({
+  label,
+  desc,
+  checked,
+  onChange,
+}: {
+  label: string;
+  desc: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-bold text-ink">{label}</p>
+        <p className="text-[13px] text-gray-500">{desc}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={`relative h-8 w-[52px] shrink-0 rounded-full transition ${checked ? 'bg-brand' : 'bg-gray-300'}`}
+      >
+        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? 'left-[24px]' : 'left-1'}`} />
+      </button>
+    </div>
+  );
+}
