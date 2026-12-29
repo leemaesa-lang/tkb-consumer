@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Navigation, Phone, Star, ThumbsUp, X } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
@@ -7,7 +7,6 @@ import { ThumbImage } from './CategoryIcon';
 
 interface Props {
   coupon: Coupon | null;
-  scrollToReview?: boolean;
   reviews?: Array<{ couponId: string; text: string; rating: number }>;
   liked: boolean;
   owned: boolean;
@@ -30,17 +29,10 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, jobCancelled = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onGoJobHistory, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
-  const reviewRef = useRef<HTMLElement | null>(null);
+export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, jobApplied = false, jobCancelled = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onGoJobHistory, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
   const [claimError, setClaimError] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
   const [copyMessage, setCopyMessage] = useState('');
-  useEffect(() => {
-    if (scrollToReview) {
-      reviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [scrollToReview, coupon?.id]);
-
   useEffect(() => {
     setClaimError('');
     setLocationOpen(false);
@@ -156,7 +148,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
           <span className="truncate">{coupon.address}</span>
         </div>
 
-        <section ref={reviewRef} className="mt-6 scroll-mt-4">
+        <section className="mt-6">
           <h3 className="text-[18px] font-extrabold text-ink">리뷰 요약</h3>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
             <span className="text-[28px] font-extrabold text-ink">{coupon.rating.toFixed(1)}</span>

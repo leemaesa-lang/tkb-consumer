@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, MapPin, Navigation, X } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
@@ -16,12 +16,15 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
   const [copyMessage, setCopyMessage] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
   const [claimError, setClaimError] = useState('');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setIndex(0);
     setCopyMessage('');
     setLocationOpen(false);
     setClaimError('');
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (coupon) window.scrollTo(0, 0);
   }, [coupon?.id]);
 
   if (!coupon) return null;
@@ -71,7 +74,7 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
           ) : null}
         </div>
 
-        <div className="min-h-0 overflow-y-auto px-4 py-4">
+        <div ref={scrollRef} className="min-h-0 overflow-y-auto px-4 py-4">
           <p className="flex items-start gap-1.5 text-[15px] font-semibold leading-relaxed text-white/90">
             <MapPin size={16} className="mt-0.5 shrink-0 text-white/80" />
             <span>{coupon.address}</span>

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 interface Props {
@@ -11,6 +11,16 @@ interface Props {
 }
 
 export default function BottomSheet({ open, onClose, title, children, maxHeight = '86dvh', widthClass = 'max-w-[430px]' }: Props) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // 상세·시트가 열리면 이전 스크롤 위치를 이어받지 않고 무조건 최상단에서 시작한다.
+  useEffect(() => {
+    if (!open) return;
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [open, children]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,7 +67,7 @@ export default function BottomSheet({ open, onClose, title, children, maxHeight 
             <X size={22} />
           </button>
         )}
-        <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div ref={scrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto">{children}</div>
       </section>
     </div>
   );

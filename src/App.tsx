@@ -23,7 +23,6 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [detailCouponId, setDetailCouponId] = useState<string | null>(null);
-  const [detailScrollToReview, setDetailScrollToReview] = useState(false);
   const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
 
@@ -35,7 +34,6 @@ export default function App() {
 
   const goWallet = () => {
     setDetailCouponId(null);
-    setDetailScrollToReview(false);
     setWalletTab('사용가능');
     setTab('wallet');
   };
@@ -74,7 +72,7 @@ export default function App() {
         <main className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {tab === 'home' ? (
             <HomeScreen
-              onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
+              onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
               onGoWallet={goWallet}
             />
           ) : null}
@@ -87,8 +85,8 @@ export default function App() {
                 communityActions.openChat(roomId, { kind: '쿠폰함', tab: '사용가능' });
                 setTab('community');
               }}
-              onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
-              onOpenReview={(coupon) => { setDetailScrollToReview(true); setDetailCouponId(coupon.id); }}
+              onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
+              onOpenReview={(coupon) => setDetailCouponId(coupon.id)}
               onExperienceChat={(exp) => {
                 const roomId = communityActions.ensureExperienceChat(exp);
                 communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
@@ -136,7 +134,6 @@ export default function App() {
           onSubmit={handleSearchSubmit}
           onClearRecent={searchActions.clearRecent}
           onOpenCoupon={(coupon) => {
-            setDetailScrollToReview(false);
             setDetailCouponId(coupon.id);
             setTab('home');
           }}
@@ -151,7 +148,6 @@ export default function App() {
 
         <CouponDetailSheet
           coupon={detailCoupon}
-          scrollToReview={detailScrollToReview}
           reviews={state.couponReviews.filter((r) => r.couponId === detailCoupon?.id)}
           liked={detailCoupon ? state.likedIds.includes(detailCoupon.id) : false}
           owned={detailCoupon ? state.wallet.some((c) => c.id === detailCoupon.id) : false}
@@ -159,7 +155,7 @@ export default function App() {
           onToggleRecommend={couponActions.toggleRecommend}
           jobApplied={detailCoupon ? state.jobAppliedIds.includes(detailCoupon.id) : false}
           jobCancelled={detailCoupon ? state.cancelledJobIds.includes(detailCoupon.id) : false}
-          onClose={() => { setDetailCouponId(null); setDetailScrollToReview(false); }}
+          onClose={() => setDetailCouponId(null)}
           onToggleLike={couponActions.toggleLike}
           onClaim={(coupon: Coupon) => {
             const ok = couponActions.claim(coupon);
@@ -171,7 +167,6 @@ export default function App() {
           onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
           onGoJobHistory={() => {
             setDetailCouponId(null);
-            setDetailScrollToReview(false);
             setWalletTab('지원알바');
             setTab('wallet');
           }}

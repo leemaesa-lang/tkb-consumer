@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Clock, Search, Trash2, TrendingUp, X } from 'lucide-react';
 import { POPULAR_KEYWORDS } from '../data/mockData';
 import type { Coupon } from '../data/types';
@@ -17,6 +18,14 @@ interface Props {
 
 export default function SearchOverlay({ open, query, recent, onClose, onQueryChange, onSubmit, onClearRecent, onOpenCoupon }: Props) {
   const state = useAppStore();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [open]);
+
   if (!open) return null;
 
   const submit = (value: string) => {
@@ -72,7 +81,7 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
         </button>
       </form>
 
-      <div className="smooth-scroll absolute inset-x-0 bottom-0 top-[116px] overflow-y-auto bg-white px-5 pb-6 pt-2">
+      <div ref={scrollRef} className="smooth-scroll absolute inset-x-0 bottom-0 top-[116px] overflow-y-auto bg-white px-5 pb-6 pt-2">
         {q ? (
           <section className="mt-4">
             <h3 className="text-[17px] font-extrabold text-ink">검색 결과</h3>

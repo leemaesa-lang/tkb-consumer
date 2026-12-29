@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 interface Props {
@@ -9,6 +9,14 @@ interface Props {
 }
 
 export default function Modal({ open, onClose, title, children }: Props) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [open, children]);
+
   if (!open) return null;
 
   return (
@@ -28,7 +36,7 @@ export default function Modal({ open, onClose, title, children }: Props) {
             </button>
           </header>
         ) : null}
-        <div className="smooth-scroll max-h-[82dvh] overflow-y-auto px-5 pb-5">{children}</div>
+        <div ref={scrollRef} className="smooth-scroll max-h-[82dvh] overflow-y-auto px-5 pb-5">{children}</div>
       </section>
     </div>
   );
