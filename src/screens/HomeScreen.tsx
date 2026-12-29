@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
-import { CATEGORIES } from '../data/mockData';
+import { CATEGORIES, REGIONS } from '../data/mockData';
+import { distanceMeters } from '../services/location';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { couponActions, filterActions, regionActions, searchActions } from '../services/actions';
@@ -22,7 +23,7 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
 
 export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Props) {
   const state = useAppStore();
-  const { region, regionSelection, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
+  const { region, regionSelection, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds, gpsPosition } = state;
   const [showDealFab, setShowDealFab] = useState(true);
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
@@ -49,7 +50,18 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
       }
     }
     if (sort === 'distance') {
-      list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
+      if (gpsPosition) {
+        const regionById = new Map(REGIONS.map((r) => [r.id, r]));
+        list = [...list].sort((a, b) => {
+          const ra = regionById.get(a.regionId);
+          const rb = regionById.get(b.regionId);
+          const da = ra ? distanceMeters(gpsPosition.lat, gpsPosition.lng, ra.lat, ra.lng) : a.distanceKm * 1000;
+          const db = rb ? distanceMeters(gpsPosition.lat, gpsPosition.lng, rb.lat, rb.lng) : b.distanceKm * 1000;
+          return da - db;
+        });
+      } else {
+        list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
+      }
     } else if (sort === 'discount') {
       list = [...list].sort((a, b) => b.discountRate - a.discountRate);
     } else if (sort === 'popular') {

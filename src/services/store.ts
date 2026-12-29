@@ -56,6 +56,12 @@ export interface AppState {
   region: Region;
   regionSelection: RegionSelection;
   communityRegionSelection: RegionSelection;
+  /** 쿠폰·커뮤니티가 함께 쓰는 하나의 공통 지역 코드(10자리) */
+  commonRegionCode: string;
+  /** 사용자가 직접 고른 지역이 있으면 GPS 자동 갱신이 덮어쓰지 않는다 */
+  manualRegionSelected: boolean;
+  /** 거리순 정렬에만 쓰는 메모리 GPS 좌표(저장·전송하지 않음) */
+  gpsPosition: { lat: number; lng: number; accuracy: number } | null;
   experienceRegionId: RegionId | null;
   regionNotice: string;
   categoryId: string;
@@ -100,6 +106,9 @@ export function createInitialState(): AppState {
     region: DEFAULT_REGION,
     regionSelection: { regionIds: ['sanbon'], wholeGu: false },
     communityRegionSelection: { regionIds: ['sanbon'], wholeGu: false },
+    commonRegionCode: DEFAULT_REGION.code,
+    manualRegionSelected: false,
+    gpsPosition: null,
     experienceRegionId: null,
     regionNotice: '',
     categoryId: 'all',
@@ -174,11 +183,41 @@ export class MockStore {
 
   setRegionSelection(selection: RegionSelection) {
     const first = REGIONS.find((r) => r.id === selection.regionIds[0]) ?? DEFAULT_REGION;
-    this.setState({ regionSelection: selection, region: first });
+    this.setState({
+      regionSelection: selection,
+      communityRegionSelection: selection,
+      region: first,
+      commonRegionCode: first.code,
+      manualRegionSelected: true,
+    });
   }
 
   setCommunityRegionSelection(selection: RegionSelection) {
-    this.setState({ communityRegionSelection: selection });
+    const first = REGIONS.find((r) => r.id === selection.regionIds[0]);
+    this.setState({
+      communityRegionSelection: selection,
+      regionSelection: selection,
+      ...(first ? { region: first, commonRegionCode: first.code } : {}),
+      manualRegionSelected: true,
+    });
+  }
+
+  /**
+   * GPS 판정 결과를 쿠폰·커뮤니티 공통 지역으로 함께 적용한다.
+   * 사용자가 직접 고른 지역이 있으면 덮어쓰지 않는다(수동 선택 우선).
+   * 원시 좌표는 거리순 정렬에만 쓰고 저장소에 두지 않는다.
+   */
+  applyGpsRegion(region: Region, position: { lat: number; lng: number; accuracy: number }): boolean {
+    if (this.state.manualRegionSelected) return false;
+    const selection: RegionSelection = { regionIds: [region.id], wholeGu: false };
+    this.setState({
+      regionSelection: selection,
+      communityRegionSelection: selection,
+      region,
+      commonRegionCode: region.code,
+      gpsPosition: position,
+    });
+    return true;
   }
 
   setExperienceRegion(regionId: RegionId | null) {

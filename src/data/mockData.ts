@@ -11,9 +11,24 @@ import type {
 } from './types';
 
 export const REGIONS: Region[] = [
-  { id: 'sanbon', label: '산본동', detail: '산본1동 · 산본2동', lat: 37.3615, lng: 126.933 },
-  { id: 'sanbon1', label: '산본1동', detail: '산본역 인근', lat: 37.3585, lng: 126.9305 },
-  { id: 'sanbon2', label: '산본2동', detail: '수리산역 인근', lat: 37.3645, lng: 126.9355 },
+  {
+    id: 'sanbon', label: '산본동', detail: '산본1동 · 산본2동', code: '4117110100', sido: '경기도', sigungu: '군포시', dong: '산본동', lat: 37.3615, lng: 126.933,
+    boundary: [[
+      [37.3535, 126.9255], [37.3535, 126.9405], [37.3695, 126.9405], [37.3695, 126.9255],
+    ]],
+  },
+  {
+    id: 'sanbon1', label: '산본1동', detail: '산본역 인근', code: '4117110200', sido: '경기도', sigungu: '군포시', dong: '산본1동', lat: 37.3585, lng: 126.9305,
+    boundary: [[
+      [37.3535, 126.9255], [37.3535, 126.933], [37.3615, 126.933], [37.3615, 126.9255],
+    ]],
+  },
+  {
+    id: 'sanbon2', label: '산본2동', detail: '수리산역 인근', code: '4117110300', sido: '경기도', sigungu: '군포시', dong: '산본2동', lat: 37.3645, lng: 126.9355,
+    boundary: [[
+      [37.3615, 126.933], [37.3615, 126.9405], [37.3695, 126.9405], [37.3695, 126.933],
+    ]],
+  },
 ];
 
 export const DEFAULT_REGION: Region = REGIONS[0];

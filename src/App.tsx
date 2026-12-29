@@ -17,6 +17,7 @@ import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { appStore } from './services/store';
 import { getCurrentRegion } from './services/location';
 import { refreshActions } from './services/actions';
 
@@ -71,14 +72,14 @@ export default function App() {
   };
 
   const handleLocation = () => {
-    // GPS로 기기 위치를 읽어 가장 가까운 산본 권역 동으로 바로 적용한다.
-    // 위치를 읽을 수 없으면 기존 선택을 유지하고 안내만 표시한다.
+    // GPS 좌표를 행정동 경계로 판정해 쿠폰·커뮤니티 공통 지역으로 함께 적용한다.
+    // 권한 거부·오차 초과·경계 걸침이면 기존 지역을 그대로 유지한다.
     if (locating) return;
     setLocating(true);
     void getCurrentRegion()
-      .then((region) => {
-        if (region) {
-          regionActions.setRegionSelection({ regionIds: [region.id], wholeGu: false });
+      .then((found) => {
+        if (found) {
+          appStore.applyGpsRegion(found.region, found.position);
           regionActions.setNotice('');
         } else {
           regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');

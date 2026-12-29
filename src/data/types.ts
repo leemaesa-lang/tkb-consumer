@@ -7,9 +7,19 @@ export interface Region {
   id: RegionId;
   label: string;
   detail: string;
-  /** GPS로 가장 가까운 동을 고를 때 쓰는 동네 중심 좌표 */
+  /** 10자리 행정구역 코드 */
+  code: string;
+  /** 시·도 이름 */
+  sido: string;
+  /** 시·군·구 이름 */
+  sigungu: string;
+  /** 동 이름 */
+  dong: string;
+  /** 동네 중심 좌표(거리 근사·폴백 판정용) */
   lat: number;
   lng: number;
+  /** 내장 행정동 경계 다각형 [위도, 경도][] 목록 */
+  boundary?: Array<Array<[number, number]>>;
 }
 
 /** 탐색 지역 선택: 같은 구 최대 3동 또는 구 전체. 비어 있으면 선택 없음. */
