@@ -67,12 +67,12 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
             <p className="mt-3 text-[15px] font-bold text-gray-600">
               {tab === '체험단' ? '지원한 체험단이 아직 없어요.' : tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
             </p>
-            <p className="mt-1 text-[13px] text-gray-400">홈에서 산본동 쿠폰을 받아보세요.</p>
+            <p className="mt-1 text-[13px] text-faint">홈에서 산본동 쿠폰을 받아보세요.</p>
           </div>
         ) : (
           <ul className="space-y-3">
             {filtered.map((coupon) => (
-              <li key={coupon.id} className="rounded-[20px] border border-gray-100 bg-white p-4 shadow-card">
+              <li key={coupon.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
                 <div className="flex gap-3">
                   <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-2xl text-[34px]" style={{ backgroundColor: coupon.thumbBg }}>
                     {coupon.thumbEmoji}
@@ -82,8 +82,8 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                       <h3 className="truncate text-[15px] font-bold text-ink">{coupon.storeName}</h3>
                       {likedIds.has(coupon.id) ? <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" /> : null}
                     </div>
-                    <p className="truncate text-[13px] text-gray-500">{coupon.benefit}</p>
-                    <p className="mt-0.5 text-[12px] text-gray-400">
+                    <p className="truncate text-[13px] text-sub">{coupon.benefit}</p>
+                    <p className="mt-0.5 text-[12px] text-faint">
                       {coupon.regionLabel} · 유효기간 {coupon.expiresAt}
                     </p>
                     <p className="mt-1">
@@ -157,7 +157,7 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
               if (e.key === 'Enter') confirmPin();
             }}
           />
-          <p className="mt-2 text-[12px] leading-relaxed text-gray-400">
+          <p className="mt-2 text-[12px] leading-relaxed text-faint">
             입력한 PIN은 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
           </p>
           <button type="button" onClick={confirmPin} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white">

@@ -23,7 +23,7 @@ export default function RegionPanel({ open, region, onClose, onSelect }: Props) 
         <p className="rounded-2xl bg-brand-light px-4 py-3 text-[13px] leading-relaxed text-gray-700">
           이 앱은 <b>산본동 권역</b> 전용입니다. 산본1동·산본2동 매장만 노출됩니다.
         </p>
-        <ul className="mt-3 divide-y divide-gray-100">
+        <ul className="mt-3 divide-y divide-line">
           {REGIONS.map((item) => {
             const active = item.id === region.id;
             return (
@@ -38,7 +38,7 @@ export default function RegionPanel({ open, region, onClose, onSelect }: Props) 
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-bold text-ink">{item.label}</span>
-                    <span className="block truncate text-[13px] text-gray-500">{item.detail}</span>
+                    <span className="block truncate text-[13px] text-sub">{item.detail}</span>
                   </span>
                   {active ? <Check size={22} className="shrink-0 text-brand" /> : null}
                 </button>

@@ -37,7 +37,7 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
           <X size={22} />
         </button>
         <div className="relative flex-1">
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input
             autoFocus
             value={query}
@@ -50,7 +50,7 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
               type="button"
               aria-label="검색어 지우기"
               onClick={() => onQueryChange('')}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-gray-500 active:bg-gray-200"
+              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-sub active:bg-gray-200"
             >
               <X size={18} />
             </button>
@@ -83,18 +83,18 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
         <section className="mt-7">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-ink">
-              <Clock size={17} className="text-gray-500" /> 최근 검색어
+              <Clock size={17} className="text-sub" /> 최근 검색어
             </h3>
             {recent.length > 0 ? (
-              <button type="button" onClick={onClearRecent} className="flex h-10 items-center gap-1 text-[13px] font-medium text-gray-500">
+              <button type="button" onClick={onClearRecent} className="flex h-10 items-center gap-1 text-[13px] font-medium text-sub">
                 <Trash2 size={15} /> 전체 삭제
               </button>
             ) : null}
           </div>
           {recent.length === 0 ? (
-            <p className="mt-3 text-[14px] text-gray-400">최근 검색어가 없습니다.</p>
+            <p className="mt-3 text-[14px] text-faint">최근 검색어가 없습니다.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-gray-100">
+            <ul className="mt-2 divide-y divide-line">
               {recent.map((kw) => (
                 <li key={kw}>
                   <button type="button" onClick={() => submit(kw)} className="flex h-12 w-full items-center text-left text-[15px] active:bg-gray-50">

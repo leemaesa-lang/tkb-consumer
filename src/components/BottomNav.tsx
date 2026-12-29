@@ -17,7 +17,7 @@ const ITEMS: Array<{ id: MainTab; label: string; Icon: typeof Home }> = [
 export default function BottomNav({ active, onChange }: Props) {
   return (
     <nav
-      className="z-30 shrink-0 border-t border-gray-100 bg-white"
+      className="z-30 shrink-0 border-t border-line bg-white"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label="주요 메뉴"
     >
@@ -30,7 +30,7 @@ export default function BottomNav({ active, onChange }: Props) {
               type="button"
               onClick={() => onChange(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-brand' : 'text-gray-400'}`}
+              className={`flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-brand' : 'text-faint'}`}
             >
               <Icon size={24} strokeWidth={isActive ? 2.4 : 2} />
               <span className={`text-[12px] leading-none ${isActive ? 'font-extrabold' : 'font-medium'}`}>{label}</span>

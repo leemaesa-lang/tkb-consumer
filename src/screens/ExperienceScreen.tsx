@@ -120,7 +120,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
               type="button"
               onClick={() => setSub(chip)}
               className={`flex h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold ${
-                sub === chip ? 'bg-ink text-white' : 'bg-gray-50 text-gray-500 ring-1 ring-gray-200'
+                sub === chip ? 'bg-ink text-white' : 'bg-gray-50 text-sub ring-1 ring-gray-200'
               }`}
             >
               {chip}
@@ -134,11 +134,11 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
           <h2 className="text-[17px] font-extrabold text-ink">
             산본동 체험단 <span className="text-brand">{filtered.length}</span>
           </h2>
-          <span className="text-[12px] text-gray-400">마감 임박순</span>
+          <span className="text-[12px] text-faint">마감 임박순</span>
         </div>
 
         {filtered.length === 0 ? (
-          <p className="py-16 text-center text-[14px] text-gray-400">해당 조건의 체험단이 없어요.</p>
+          <p className="py-16 text-center text-[14px] text-faint">해당 조건의 체험단이 없어요.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {filtered.map((exp) => {
@@ -148,7 +148,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                   <button
                     type="button"
                     onClick={() => openDetail(exp)}
-                    className="flex w-full gap-3 rounded-[20px] border border-gray-100 bg-white p-3 text-left shadow-card"
+                    className="flex w-full gap-3 rounded-2xl border border-line bg-white p-3 text-left shadow-card"
                   >
                     <span className="flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-[16px] text-[40px]" style={{ backgroundColor: exp.thumbBg }}>
                       {exp.thumbEmoji}
@@ -159,8 +159,8 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                         <span className="shrink-0 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-500">{ddayLabel(exp.dday)}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[14px] font-semibold text-gray-800">{exp.title}</span>
-                      <span className="mt-0.5 block truncate text-[13px] text-gray-500">{exp.benefit}</span>
-                      <span className="mt-1.5 flex items-center gap-2 text-[12px] text-gray-400">
+                      <span className="mt-0.5 block truncate text-[13px] text-sub">{exp.benefit}</span>
+                      <span className="mt-1.5 flex items-center gap-2 text-[12px] text-faint">
                         <span>{exp.regionLabel}</span>
                         <span className="inline-flex items-center gap-1">
                           <Users size={13} /> 모집 {exp.recruitCount}명 · 지원 {exp.applicantCount}명
@@ -188,7 +188,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
             <div className="flex flex-col items-center px-6 pb-8 pt-10 text-center">
               <CheckCircle2 size={64} className="text-brand" />
               <h3 className="mt-4 text-[20px] font-extrabold text-ink">신청이 완료됐어요!</h3>
-              <p className="mt-2 text-[14px] leading-relaxed text-gray-500">
+              <p className="mt-2 text-[14px] leading-relaxed text-sub">
                 {selected.storeName} 체험단 ({channel}) · {date} {time}
                 <br />
                 선정 시 입력하신 전화번호로 안내드릴게요.
@@ -199,15 +199,15 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
             </div>
           ) : step === 1 && !channel ? (
             <div className="px-5 pb-6 pt-2">
-              <div className="flex h-[176px] items-center justify-center rounded-[20px]" style={{ backgroundColor: selected.thumbBg }}>
+              <div className="flex h-[176px] items-center justify-center rounded-2xl" style={{ backgroundColor: selected.thumbBg }}>
                 <span className="text-[72px]">{selected.thumbEmoji}</span>
               </div>
               <h3 className="mt-4 text-[20px] font-extrabold text-ink">{selected.title}</h3>
-              <p className="mt-1 text-[13px] text-gray-500">
+              <p className="mt-1 text-[13px] text-sub">
                 {selected.regionLabel} · ★ {selected.rating.toFixed(1)} ({selected.reviewCount}) · {ddayLabel(selected.dday)}
               </p>
               <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{selected.description}</p>
-              <div className="mt-3 flex items-center gap-2 text-[13px] text-gray-500">
+              <div className="mt-3 flex items-center gap-2 text-[13px] text-sub">
                 <Users size={15} /> 모집 {selected.recruitCount}명 · 현재 지원 {selected.applicantCount}명
               </div>
               <button
@@ -229,7 +229,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                 >
                   <ChevronLeft size={22} />
                 </button>
-                <span className="text-[13px] font-bold text-gray-400">{step} / 3단계</span>
+                <span className="text-[13px] font-bold text-faint">{step} / 3단계</span>
                 <span className="h-11 w-11" />
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100">
@@ -239,7 +239,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
               {step === 1 ? (
                 <div className="mt-5">
                   <h3 className="text-[18px] font-extrabold text-ink">운영 채널을 선택해 주세요</h3>
-                  <p className="mt-1 text-[13px] text-gray-500">{selected.title} · {selected.storeName}</p>
+                  <p className="mt-1 text-[13px] text-sub">{selected.title} · {selected.storeName}</p>
                   <div className="mt-4 space-y-2">
                     {selected.channels.map((ch) => (
                       <button
@@ -302,7 +302,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                     rows={3}
                     className="mt-3 w-full resize-none rounded-2xl border border-gray-200 p-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                   />
-                  <p className="mt-1 text-right text-[12px] text-gray-400">{message.length} / 80자</p>
+                  <p className="mt-1 text-right text-[12px] text-faint">{message.length} / 80자</p>
                   <input
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -311,7 +311,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                     className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                   />
                   <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-gray-600">
-                    <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF6B1A]" />
+                    <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF6F0F]" />
                     체험단 선정 안내를 위해 전화번호를 제공하는 데 동의합니다.
                   </label>
                 </div>
@@ -329,7 +329,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                 {step === 3 ? '신청하기' : '다음'}
               </button>
               {step === 1 ? (
-                <button type="button" onClick={() => onToast('채널을 선택하면 다음 단계로 넘어갑니다.')} className="mt-2 h-10 w-full text-[13px] font-medium text-gray-400">
+                <button type="button" onClick={() => onToast('채널을 선택하면 다음 단계로 넘어갑니다.')} className="mt-2 h-10 w-full text-[13px] font-medium text-faint">
                   채널을 먼저 선택해 주세요
                 </button>
               ) : null}

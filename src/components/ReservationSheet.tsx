@@ -127,7 +127,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
             type="checkbox"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF6B1A]"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF6F0F]"
           />
           예약 확인을 위해 매장에 전화번호를 제공하는 데 동의합니다.
         </label>

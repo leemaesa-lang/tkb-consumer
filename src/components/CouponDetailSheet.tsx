@@ -46,7 +46,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
           aria-label="찜하기"
           className="absolute bottom-3 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow"
         >
-          <Star size={22} className={liked ? 'fill-amber-400 text-amber-400' : 'text-gray-400'} />
+          <Star size={22} className={liked ? 'fill-amber-400 text-amber-400' : 'text-faint'} />
         </button>
       </div>
 
@@ -54,18 +54,18 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-[20px] font-extrabold text-ink">{coupon.storeName}</h2>
-            <p className="mt-1 text-[13px] text-gray-500">
+            <p className="mt-1 text-[13px] text-sub">
               {coupon.regionLabel} · {coupon.distanceKm.toFixed(1)}km · ★ {coupon.rating.toFixed(1)} · 리뷰 {coupon.reviewCount}개
             </p>
           </div>
           {coupon.isJob ? (
             <p className="shrink-0 text-right text-[15px] font-extrabold text-brand">
               {coupon.jobPay}
-              <span className="block text-[12px] font-semibold text-gray-500">{coupon.jobTime}</span>
+              <span className="block text-[12px] font-semibold text-sub">{coupon.jobTime}</span>
             </p>
           ) : (
             <p className="shrink-0 text-right">
-              <span className="block text-[13px] text-gray-400 line-through">{formatWon(coupon.originalPrice)}</span>
+              <span className="block text-[13px] text-faint line-through">{formatWon(coupon.originalPrice)}</span>
               <span className="text-[19px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
             </p>
           )}
@@ -73,7 +73,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
 
         <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[15px] font-bold text-ink">{coupon.benefit}</p>
         <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{coupon.description}</p>
-        <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[13px] leading-relaxed text-gray-500">{coupon.notice}</p>
+        <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[13px] leading-relaxed text-sub">{coupon.notice}</p>
 
         <div className="mt-4 grid grid-cols-4 gap-2">
           <a
@@ -106,8 +106,8 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
           </button>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 text-[13px] text-gray-500">
-          <MapPin size={15} className="shrink-0 text-gray-400" />
+        <div className="mt-4 flex items-center gap-2 text-[13px] text-sub">
+          <MapPin size={15} className="shrink-0 text-faint" />
           <span className="truncate">{coupon.address}</span>
         </div>
 
@@ -117,12 +117,12 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
             <span className="text-[28px] font-extrabold text-ink">{coupon.rating.toFixed(1)}</span>
             <div>
               <p className="text-[14px] font-semibold text-gray-700">★ {coupon.rating.toFixed(1)} / 5.0</p>
-              <p className="text-[13px] text-gray-500">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
+              <p className="text-[13px] text-sub">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
             </div>
           </div>
           <ul className="mt-3 space-y-3">
             {REVIEWS.map((review) => (
-              <li key={review.name} className="border-b border-gray-100 pb-3 last:border-0">
+              <li key={review.name} className="border-b border-line pb-3 last:border-0">
                 <p className="text-[13px] font-bold text-ink">
                   {review.name} <span className="ml-1 text-amber-500">★ {review.rating}</span>
                 </p>
@@ -150,7 +150,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
             </button>
           ) : null}
           {coupon.status === 'ended' ? (
-            <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-gray-100 text-[15px] font-bold text-gray-400">마감</span>
+            <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-gray-100 text-[15px] font-bold text-faint">마감</span>
           ) : owned ? (
             <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-emerald-50 text-[15px] font-bold text-emerald-600">보유중</span>
           ) : (

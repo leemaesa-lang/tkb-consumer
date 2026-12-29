@@ -22,7 +22,7 @@ export default function TopBar({
 }: Props) {
   return (
     <header
-      className="z-30 shrink-0 border-b border-gray-100 bg-white"
+      className="z-30 shrink-0 border-b border-line bg-white"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="flex h-[58px] items-center gap-1 px-3">

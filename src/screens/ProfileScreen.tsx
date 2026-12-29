@@ -38,11 +38,11 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
   return (
     <div className="pb-8">
       <section className="bg-white px-4 pb-4 pt-4">
-        <div className="flex items-center gap-3 rounded-[24px] bg-gray-50 p-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
           <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-brand-light text-[26px]">{avatarEmoji}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[17px] font-extrabold text-ink">{nickname}님</p>
-            <p className="text-[13px] text-gray-500">산본동 · 정회원 준비 중</p>
+            <p className="text-[13px] text-sub">산본동 · 정회원 준비 중</p>
           </div>
           <button
             type="button"
@@ -56,7 +56,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
         <button
           type="button"
           onClick={() => setMembershipOpen(true)}
-          className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-ink p-4 text-left text-white"
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-ink p-4 text-left text-white"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand">
             <Crown size={22} />
@@ -76,7 +76,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
         <MenuRow icon={<ScrollText size={20} />} label="약관 · 정책" onClick={() => setTermsOpen(true)} />
       </section>
 
-      <p className="px-5 pt-4 text-center text-[12px] leading-relaxed text-gray-400">
+      <p className="px-5 pt-4 text-center text-[12px] leading-relaxed text-faint">
         소비자앱 목업 · 산본동 권역 전용
         <br />
         쿠폰 생성 메뉴는 소비자앱에 포함되지 않습니다.
@@ -102,7 +102,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
             <button
               type="button"
               onClick={() => onToast('사진 업로드는 실제 API 연결 후 열립니다.')}
-              className="mt-2 flex h-10 items-center gap-1.5 text-[13px] font-semibold text-gray-500"
+              className="mt-2 flex h-10 items-center gap-1.5 text-[13px] font-semibold text-sub"
             >
               <Camera size={16} /> 사진 바꾸기
             </button>
@@ -117,7 +117,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
           />
 
           <label className="mt-5 block text-[14px] font-bold text-ink">
-            관심 지역 <span className="font-medium text-gray-400">(최대 10곳 · 산본동 권역)</span>
+            관심 지역 <span className="font-medium text-faint">(최대 10곳 · 산본동 권역)</span>
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
             {REGIONS.map((region: Region) => {
@@ -136,7 +136,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
               );
             })}
           </div>
-          <p className="mt-2 text-[12px] text-gray-400">선택한 지역: {favoriteRegions.length > 0 ? favoriteRegions.join(', ') : '없음'} (최대 10곳)</p>
+          <p className="mt-2 text-[12px] text-faint">선택한 지역: {favoriteRegions.length > 0 ? favoriteRegions.join(', ') : '없음'} (최대 10곳)</p>
 
           <button type="button" onClick={saveProfile} className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white">
             저장하기
@@ -146,7 +146,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
 
       <BottomSheet open={membershipOpen} onClose={() => setMembershipOpen(false)} title="정회원 멤버십 안내">
         <div className="px-5 pb-6">
-          <div className="rounded-[24px] bg-ink p-5 text-white">
+          <div className="rounded-2xl bg-ink p-5 text-white">
             <p className="flex items-center gap-2 text-[18px] font-extrabold">
               <Crown size={22} className="text-brand" /> 정회원 멤버십
             </p>
@@ -175,7 +175,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
               setMembershipOpen(false);
               onToast('나중에 다시 안내해 드릴게요.');
             }}
-            className="mt-1 flex h-11 w-full items-center justify-center text-[14px] font-medium text-gray-400"
+            className="mt-1 flex h-11 w-full items-center justify-center text-[14px] font-medium text-faint"
           >
             나중에 하기
           </button>
@@ -209,7 +209,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
           >
             문의 접수하기
           </button>
-          <p className="mt-3 text-center text-[13px] text-gray-400">고객센터 1544-0000 · 평일 10:00–17:00 (목업)</p>
+          <p className="mt-3 text-center text-[13px] text-faint">고객센터 1544-0000 · 평일 10:00–17:00 (목업)</p>
         </div>
       </BottomSheet>
 
@@ -272,7 +272,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
 
 function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-gray-100 px-5 text-left last:border-0 active:bg-gray-50">
+    <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-line px-5 text-left last:border-0 active:bg-gray-50">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">{icon}</span>
       <span className="flex-1 text-[15px] font-semibold text-ink">{label}</span>
       <ChevronRight size={19} className="text-gray-300" />
@@ -295,7 +295,7 @@ function AlarmRow({
     <div className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold text-ink">{label}</p>
-        <p className="text-[13px] text-gray-500">{desc}</p>
+        <p className="text-[13px] text-sub">{desc}</p>
       </div>
       <button
         type="button"

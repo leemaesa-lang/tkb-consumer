@@ -32,7 +32,7 @@ export default function BottomSheet({ open, onClose, title, children, maxHeight 
               type="button"
               onClick={onClose}
               aria-label="닫기"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-gray-500 active:bg-gray-100"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-sub active:bg-gray-100"
             >
               <X size={22} />
             </button>

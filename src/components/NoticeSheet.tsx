@@ -28,17 +28,17 @@ export default function NoticeSheet({ open, notices, onClose, onMarkAllRead }: P
         {notices.length === 0 ? (
           <div className="flex flex-col items-center py-14 text-center">
             <Bell size={40} className="text-gray-300" />
-            <p className="mt-3 text-[15px] font-semibold text-gray-500">새 알림이 없습니다.</p>
+            <p className="mt-3 text-[15px] font-semibold text-sub">새 알림이 없습니다.</p>
           </div>
         ) : (
           <ul className="space-y-2">
             {notices.map((notice) => (
-              <li key={notice.id} className="rounded-2xl border border-gray-100 p-4">
+              <li key={notice.id} className="rounded-2xl border border-line p-4">
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-brand-light px-2 py-0.5 text-[11px] font-bold text-brand">
                     {KIND_LABEL[notice.kind]}
                   </span>
-                  <span className="text-[12px] text-gray-400">{notice.time}</span>
+                  <span className="text-[12px] text-faint">{notice.time}</span>
                   {!notice.read ? <span className="ml-auto h-2 w-2 rounded-full bg-brand" aria-label="읽지 않음" /> : null}
                 </div>
                 <p className="mt-2 text-[15px] font-bold text-ink">{notice.title}</p>

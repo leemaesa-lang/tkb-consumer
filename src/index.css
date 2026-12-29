@@ -21,8 +21,8 @@ body,
 
 body {
   margin: 0;
-  background: #e9edf2;
-  color: #191f28;
+  background: #f1f2f4;
+  color: #212529;
   font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;

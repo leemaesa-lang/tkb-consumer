@@ -5,11 +5,15 @@ export default {
     extend: {
       colors: {
         brand: {
-          DEFAULT: '#FF6B1A',
-          dark: '#E85A0C',
-          light: '#FFF1E8',
+          DEFAULT: '#FF6F0F',
+          dark: '#E85D04',
+          light: '#FFF4EC',
         },
-        ink: '#191F28',
+        ink: '#212529',
+        sub: '#6B7280',
+        faint: '#868E96',
+        line: '#ECEEF0',
+        canvas: '#F8F9FA',
       },
       fontFamily: {
         sans: [
@@ -22,9 +26,9 @@ export default {
         ],
       },
       boxShadow: {
-        card: '0 2px 10px rgba(25,31,40,0.07)',
-        sheet: '0 -8px 32px rgba(0,0,0,0.18)',
-        fab: '0 8px 20px rgba(255,107,26,0.42)',
+        card: '0 1px 2px rgba(33,37,41,0.04)',
+        sheet: '0 -6px 24px rgba(33,37,41,0.12)',
+        fab: '0 4px 12px rgba(255,111,15,0.25)',
       },
     },
   },

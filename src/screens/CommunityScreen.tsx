@@ -75,14 +75,14 @@ export default function CommunityScreen({ onToast }: Props) {
 
   return (
     <div className="relative pb-24">
-      <div className="sticky top-0 z-20 border-b border-gray-100 bg-white">
+      <div className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="flex px-4">
           {(['모임', '장터'] as TopTab[]).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setTopTab(item)}
-              className={`relative flex h-[52px] flex-1 items-center justify-center text-[16px] font-extrabold ${topTab === item ? 'text-ink' : 'text-gray-400'}`}
+              className={`relative flex h-[52px] flex-1 items-center justify-center text-[16px] font-extrabold ${topTab === item ? 'text-ink' : 'text-faint'}`}
             >
               {item === '모임' ? '동네 모임' : '동네 장터'}
               {topTab === item ? <span className="absolute bottom-0 h-[3px] w-10 rounded-full bg-brand" /> : null}
@@ -125,7 +125,7 @@ export default function CommunityScreen({ onToast }: Props) {
                   ))}
                 </div>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[12px] text-gray-400">산본동 모임만 노출됩니다.</span>
+                  <span className="text-[12px] text-faint">산본동 모임만 노출됩니다.</span>
                   <button type="button" onClick={() => setSortPopular((v) => !v)} className="flex h-10 items-center text-[13px] font-bold text-brand">
                     {sortPopular ? '인기순' : '최신순'}로 보기
                   </button>
@@ -151,7 +151,7 @@ export default function CommunityScreen({ onToast }: Props) {
                 ))}
               </div>
               {chats.length === 0 ? (
-                <p className="py-14 text-center text-[14px] text-gray-400">채팅이 없어요.</p>
+                <p className="py-14 text-center text-[14px] text-faint">채팅이 없어요.</p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {chats.map((chat) => (
@@ -159,15 +159,15 @@ export default function CommunityScreen({ onToast }: Props) {
                       <button
                         type="button"
                         onClick={() => setActiveChatTitle(chat.title)}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3.5 text-left shadow-card"
+                        className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-3.5 text-left shadow-card"
                       >
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-light text-[22px]">{chat.emoji}</span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate text-[15px] font-bold text-ink">{chat.title}</span>
-                            <span className="shrink-0 text-[11px] text-gray-400">{chat.time}</span>
+                            <span className="shrink-0 text-[11px] text-faint">{chat.time}</span>
                           </span>
-                          <span className="mt-0.5 block truncate text-[13px] text-gray-500">{chat.lastMessage}</span>
+                          <span className="mt-0.5 block truncate text-[13px] text-sub">{chat.lastMessage}</span>
                         </span>
                         {chat.unread > 0 ? (
                           <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{chat.unread}</span>
@@ -179,22 +179,22 @@ export default function CommunityScreen({ onToast }: Props) {
               )}
             </section>
           ) : meetings.length === 0 ? (
-            <p className="py-16 text-center text-[14px] text-gray-400">해당 모임이 없어요.</p>
+            <p className="py-16 text-center text-[14px] text-faint">해당 모임이 없어요.</p>
           ) : (
             <section className="px-4 pt-3">
               <ul className="space-y-3">
                 {meetings.map((meeting) => {
                   const joined = joinedIds.has(meeting.id);
                   return (
-                    <li key={meeting.id} className="rounded-[20px] border border-gray-100 bg-white p-4 shadow-card">
+                    <li key={meeting.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
                       <div className="flex gap-3">
                         <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-light text-[26px]">{meeting.emoji}</span>
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-[15px] font-bold text-ink">{meeting.title}</h3>
-                          <p className="mt-0.5 text-[12px] text-gray-500">
+                          <p className="mt-0.5 text-[12px] text-sub">
                             {meeting.topic} · {meeting.regionLabel} · {meeting.nextDate}
                           </p>
-                          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-gray-400">
+                          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-faint">
                             <Users size={13} /> {meeting.memberCount + (joined && !meeting.joined ? 1 : 0)}명 참여 중 · {meeting.place}
                           </p>
                         </div>
@@ -252,7 +252,7 @@ export default function CommunityScreen({ onToast }: Props) {
 
           <section className="px-4 pt-3">
             {marketItems.length === 0 ? (
-              <p className="py-14 text-center text-[14px] text-gray-400">등록된 상품이 없어요.</p>
+              <p className="py-14 text-center text-[14px] text-faint">등록된 상품이 없어요.</p>
             ) : (
               <ul className="grid grid-cols-2 gap-3">
                 {marketItems.map((item) => (
@@ -260,7 +260,7 @@ export default function CommunityScreen({ onToast }: Props) {
                     <button
                       type="button"
                       onClick={() => setSelectedItem(item)}
-                      className="w-full overflow-hidden rounded-[20px] border border-gray-100 bg-white text-left shadow-card"
+                      className="w-full overflow-hidden rounded-2xl border border-line bg-white text-left shadow-card"
                     >
                       <span className="relative flex h-[110px] items-center justify-center text-[48px]" style={{ backgroundColor: item.bg }}>
                         {item.emoji}
@@ -270,7 +270,7 @@ export default function CommunityScreen({ onToast }: Props) {
                       </span>
                       <span className="block p-3">
                         <span className="block truncate text-[14px] font-bold text-ink">{item.title}</span>
-                        <span className="mt-0.5 block text-[12px] text-gray-400">
+                        <span className="mt-0.5 block text-[12px] text-faint">
                           {item.regionLabel} · {item.timeAgo}
                         </span>
                         <span className="mt-1 block text-[15px] font-extrabold text-ink">{formatWon(item.price)}</span>
@@ -297,7 +297,7 @@ export default function CommunityScreen({ onToast }: Props) {
               <h3 className="mt-1 text-[20px] font-extrabold text-ink">{selectedItem.title}</h3>
               <p className="mt-1 text-[19px] font-extrabold text-ink">{formatWon(selectedItem.price)}</p>
               <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{selectedItem.description}</p>
-              <p className="mt-2 text-[13px] text-gray-400">판매자 · {selectedItem.seller}</p>
+              <p className="mt-2 text-[13px] text-faint">판매자 · {selectedItem.seller}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -373,7 +373,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
 
   return (
     <div className="px-5 pb-6">
-      <p className="text-[13px] text-gray-500">사진은 최대 6장까지 등록할 수 있습니다. (목업에서는 이모지로 표시)</p>
+      <p className="text-[13px] text-sub">사진은 최대 6장까지 등록할 수 있습니다. (목업에서는 이모지로 표시)</p>
       <div className="mt-3 flex gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
           <button
@@ -389,7 +389,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
             className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[18px]"
             aria-label={`사진 ${i + 1} 추가`}
           >
-            {photos[i] ?? <Camera size={20} className="text-gray-400" />}
+            {photos[i] ?? <Camera size={20} className="text-faint" />}
           </button>
         ))}
       </div>
@@ -455,7 +455,7 @@ function CreateMeetingForm({ onDone }: { onDone: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-3 text-[13px] text-gray-400">모임 위치는 산본동 권역으로 자동 등록됩니다.</p>
+      <p className="mt-3 text-[13px] text-faint">모임 위치는 산본동 권역으로 자동 등록됩니다.</p>
       <button
         type="button"
         disabled={!valid}

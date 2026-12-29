@@ -117,7 +117,7 @@ export default function HomeScreen({
         </div>
       </section>
 
-      <div className="sticky top-0 z-20 border-y border-gray-100 bg-white/95 backdrop-blur">
+      <div className="sticky top-0 z-20 border-y border-line bg-white/95 backdrop-blur">
         <div className="no-scrollbar flex gap-1 overflow-x-auto px-3 py-2">
           {SORTS.map((item) => (
             <button
@@ -125,7 +125,7 @@ export default function HomeScreen({
               type="button"
               onClick={() => setSort(item.id)}
               className={`flex h-10 shrink-0 items-center rounded-full px-3.5 text-[14px] font-bold ${
-                sort === item.id ? 'text-brand' : 'text-gray-500'
+                sort === item.id ? 'text-brand' : 'text-sub'
               }`}
             >
               {item.label}
@@ -140,7 +140,7 @@ export default function HomeScreen({
           <h2 className="text-[17px] font-extrabold text-ink">
             {region.label} 쿠폰 <span className="text-brand">{filtered.length}</span>
           </h2>
-          <span className="text-[12px] font-medium text-gray-400">산본1동 · 산본2동만 노출</span>
+          <span className="text-[12px] font-medium text-faint">산본1동 · 산본2동만 노출</span>
         </div>
 
         {searchKeyword ? (
@@ -158,7 +158,7 @@ export default function HomeScreen({
           <div className="flex flex-col items-center py-16 text-center">
             <SearchX size={44} className="text-gray-300" />
             <p className="mt-3 text-[15px] font-bold text-gray-600">조건에 맞는 쿠폰이 없어요.</p>
-            <p className="mt-1 text-[13px] text-gray-400">산본동 권역의 다른 카테고리를 선택해 보세요.</p>
+            <p className="mt-1 text-[13px] text-faint">산본동 권역의 다른 카테고리를 선택해 보세요.</p>
           </div>
         ) : (
           <ul className="mt-3 space-y-3">
