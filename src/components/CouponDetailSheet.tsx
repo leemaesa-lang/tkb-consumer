@@ -13,6 +13,7 @@ interface Props {
   onToggleLike: (id: string) => void;
   onClaim: (coupon: Coupon) => void;
   onApplyJob?: (coupon: Coupon) => void;
+  onCancelJob?: (coupon: Coupon) => void;
   onReserve: (coupon: Coupon) => void;
   onToast: (message: string) => void;
 }
@@ -22,7 +23,7 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onReserve, onToast }: Props) {
+export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onToast }: Props) {
   if (!coupon) return null;
 
   const copyAddress = async () => {
@@ -156,7 +157,13 @@ export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = f
             <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 text-[17px] font-extrabold text-sub">마감</span>
           ) : coupon.isJob ? (
             jobApplied ? (
-              <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub">지원완료</span>
+              <button
+                type="button"
+                onClick={() => { onCancelJob?.(coupon); onToast('알바 지원이 취소됐어요.'); }}
+                className="flex h-12 flex-1 items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub"
+              >
+                지원취소
+              </button>
             ) : (
               <button
                 type="button"

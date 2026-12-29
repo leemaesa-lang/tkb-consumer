@@ -157,6 +157,10 @@ export default function HomeScreen({ onOpenCoupon, onToast, onClaimToast }: Prop
                     couponActions.applyJob(c.id);
                     onToast('알바 지원이 접수됐어요.');
                   }}
+                  onCancelJob={(c) => {
+                    couponActions.cancelJob(c.id);
+                    onToast('알바 지원이 취소됐어요.');
+                  }}
                 />
               </li>
             ))}

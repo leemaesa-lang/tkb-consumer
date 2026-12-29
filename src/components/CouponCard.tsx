@@ -12,9 +12,10 @@ interface Props {
   onOpen: (coupon: Coupon) => void;
   onClaim: (coupon: Coupon) => void;
   onApplyJob?: (coupon: Coupon) => void;
+  onCancelJob?: (coupon: Coupon) => void;
 }
 
-export default function CouponCard({ coupon, liked, owned, jobApplied = false, onToggleLike, onOpen, onClaim, onApplyJob }: Props) {
+export default function CouponCard({ coupon, liked, owned, jobApplied = false, onToggleLike, onOpen, onClaim, onApplyJob, onCancelJob }: Props) {
   const ended = coupon.status === 'ended';
 
   return (
@@ -77,9 +78,13 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, o
             </span>
           ) : coupon.isJob ? (
             jobApplied ? (
-              <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
-                지원완료
-              </span>
+              <button
+                type="button"
+                onClick={() => onCancelJob?.(coupon)}
+                className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+              >
+                지원취소
+              </button>
             ) : (
               <button
                 type="button"

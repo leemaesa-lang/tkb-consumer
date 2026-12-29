@@ -152,6 +152,7 @@ export default function App() {
             showClaimToast(`${coupon.storeName} 쿠폰을 받았어요.`);
           }}
           onApplyJob={(coupon: Coupon) => couponActions.applyJob(coupon.id)}
+          onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
           onReserve={(coupon) => setReserveCouponId(coupon.id)}
           onToast={showToast}
         />

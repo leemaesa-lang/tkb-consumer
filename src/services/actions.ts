@@ -64,6 +64,12 @@ export const couponActions = {
   verifyPin(id: string) {
     appStore.verifyPin(id);
   },
+  reserve(id: string, label: string) {
+    appStore.setStateReserved(id, label);
+  },
+  cancelReservation(id: string) {
+    appStore.cancelReservation(id);
+  },
   applyJob(id: string) {
     appStore.applyJob(id);
   },

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import BottomSheet from './BottomSheet';
-import { appStore } from '../services/store';
+import { couponActions } from '../services/actions';
 
 interface Props {
   coupon: Coupon | null;
@@ -50,7 +50,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
 
   const confirm = () => {
     if (!valid) return;
-    appStore.setStateReserved(coupon.id, `${date} ${time}, ${people}명`);
+    couponActions.reserve(coupon.id, `${date} ${time}, ${people}명`);
     onConfirm(`${coupon.storeName} 예약이 접수됐어요. (${date} ${time}, ${people}명)`);
     setDate('');
     setTime('');

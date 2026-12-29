@@ -17,7 +17,7 @@ type Tab = (typeof TABS)[number];
 
 export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
   const state = useAppStore();
-  const { wallet, walletHistory, likedIds, experiences, appliedIds, reservations } = state;
+  const { wallet, walletHistory, likedIds, experiences, appliedIds, reservations, jobAppliedIds, coupons } = state;
   const [tab, setTab] = useState<Tab>('사용가능');
   const [pinTarget, setPinTarget] = useState<WalletCoupon | null>(null);
   const [pin, setPin] = useState('');
@@ -27,12 +27,25 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
     [experiences, appliedIds],
   );
 
-  const filtered = useMemo(() => {
+  const appliedJobs = useMemo(
+    () => coupons.filter((c) => c.isJob && jobAppliedIds.includes(c.id)),
+    [coupons, jobAppliedIds],
+  );
+  const likedJobs = useMemo(
+    () => coupons.filter((c) => c.isJob && likedIds.includes(c.id)),
+    [coupons, likedIds],
+  );
+
+  const filtered = useMemo<Array<Coupon & Partial<WalletCoupon>>>(() => {
     if (tab === '사용가능') return wallet.filter((c) => !c.isJob);
-    if (tab === '찜') return wallet.filter((c) => likedIds.includes(c.id));
-    if (tab === '지원알바') return wallet.filter((c) => c.isJob);
+    if (tab === '찜') {
+      const walletLiked: Array<Coupon & Partial<WalletCoupon>> = wallet.filter((c) => likedIds.includes(c.id));
+      const extraJobs = likedJobs.filter((c) => !wallet.some((w) => w.id === c.id));
+      return [...walletLiked, ...extraJobs];
+    }
+    if (tab === '지원알바') return appliedJobs;
     return [];
-  }, [tab, wallet, likedIds]);
+  }, [tab, wallet, likedIds, likedJobs, appliedJobs]);
 
   const confirmPin = () => {
     if (!pinTarget) return;
@@ -142,7 +155,7 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
           <div className="flex flex-col items-center px-4 py-16 text-center">
             <Ticket size={44} className="text-sub" />
             <p className="mt-3 text-[17px] font-extrabold text-gray-700">
-              해당 쿠폰이 없어요.
+              {tab === '지원알바' ? '지원한 알바가 없어요.' : tab === '찜' ? '찜한 쿠폰이 없어요.' : '해당 쿠폰이 없어요.'}
             </p>
           </div>
         ) : (
@@ -163,7 +176,11 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
                       {coupon.regionLabel} · 유효기간 {coupon.expiresAt}
                     </p>
                     <p className="mt-1">
-                      {coupon.pinVerified ? (
+                      {coupon.isJob ? (
+                        <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
+                          <ShieldCheck size={14} /> {jobAppliedIds.includes(coupon.id) ? '지원 완료' : '지원 대기 중'} · {coupon.jobPay} · {coupon.jobTime}
+                        </span>
+                      ) : coupon.pinVerified ? (
                         <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
                           <ShieldCheck size={14} /> 매장 확인 완료
                         </span>
@@ -174,13 +191,41 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
                   </div>
                 </div>
 
+                {coupon.isJob ? (
+                  <div className="mt-3">
+                    {jobAppliedIds.includes(coupon.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          couponActions.cancelJob(coupon.id);
+                          onToast('알바 지원이 취소됐어요.');
+                        }}
+                        className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                      >
+                        <Undo2 size={16} /> 지원 취소
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          couponActions.applyJob(coupon.id);
+                          onToast('알바 지원이 접수됐어요.');
+                        }}
+                        className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand text-[15px] font-extrabold text-white"
+                      >
+                        지원하기
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <>
                 <div className="mt-3 grid grid-cols-4 gap-2">
                   <button
                     type="button"
                     disabled={coupon.pinVerified}
                     onClick={() => {
                       setPin('');
-                      setPinTarget(coupon);
+                      setPinTarget(coupon as WalletCoupon);
                     }}
                     className={`flex h-11 items-center justify-center rounded-xl text-[15px] font-extrabold ${
                       coupon.pinVerified ? 'bg-canvas text-sub' : 'bg-brand text-white'
@@ -238,6 +283,8 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
                     <Check size={16} /> 사용 완료
                   </button>
                 ) : null}
+                  </>
+                )}
               </li>
             ))}
           </ul>
