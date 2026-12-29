@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, MapPin, Navigation, X } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
@@ -18,12 +18,17 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
   const [claimError, setClaimError] = useState('');
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  // 사진을 눌러 뷰어가 열리면 아래로 내려가지 않고 무조건 최상단에서 시작한다.
+  // 렌더링 직후가 아닌 화면에 그려지기 전에 초기화해 스크롤이 아래로 끌려 내려가는 현상을 막는다.
+  useLayoutEffect(() => {
     setIndex(0);
     setCopyMessage('');
     setLocationOpen(false);
     setClaimError('');
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+      scrollRef.current.scrollLeft = 0;
+    }
     if (coupon) window.scrollTo(0, 0);
   }, [coupon?.id]);
 
@@ -74,7 +79,7 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
           ) : null}
         </div>
 
-        <div ref={scrollRef} className="min-h-0 overflow-y-auto px-4 py-4">
+        <div ref={scrollRef} className="smooth-scroll min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
           <p className="flex items-start gap-1.5 text-[15px] font-semibold leading-relaxed text-white/90">
             <MapPin size={16} className="mt-0.5 shrink-0 text-white/80" />
             <span>{coupon.address}</span>

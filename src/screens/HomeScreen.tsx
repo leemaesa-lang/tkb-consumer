@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
-import CouponMediaViewer from '../components/CouponMediaViewer';
 import { CATEGORIES } from '../data/mockData';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
@@ -25,8 +24,6 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
   const state = useAppStore();
   const { region, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
-  const [mediaCouponId, setMediaCouponId] = useState<string | null>(null);
-  const mediaCoupon = mediaCouponId ? coupons.find((c) => c.id === mediaCouponId) ?? null : null;
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
 
@@ -67,15 +64,6 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
     if (couponActions.claim(coupon)) {
       onGoWallet();
     }
-  };
-
-  const handleMediaClaim = (coupon: Coupon) => {
-    const ok = couponActions.claim(coupon);
-    if (ok) {
-      setMediaCouponId(null);
-      onGoWallet();
-    }
-    return ok;
   };
 
   return (
@@ -181,7 +169,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
                   jobCancelled={cancelledJobIds.includes(coupon.id)}
                   onToggleLike={couponActions.toggleLike}
                   onOpen={onOpenCoupon}
-                  onOpenMedia={onOpenMedia ?? ((c) => setMediaCouponId(c.id))}
+                  onOpenMedia={onOpenMedia}
                   onClaim={handleClaim}
                   onApplyJob={(c) => couponActions.applyJob(c.id)}
                   onCancelJob={(c) => couponActions.cancelJob(c.id)}
@@ -191,13 +179,6 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
           </ul>
         )}
       </section>
-
-      <CouponMediaViewer
-        coupon={mediaCoupon}
-        owned={mediaCoupon ? wallet.some((c) => c.id === mediaCoupon.id) : false}
-        onClose={() => setMediaCouponId(null)}
-        onClaim={handleMediaClaim}
-      />
 
       {showDealFab ? (
         <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import BottomNav from './components/BottomNav';
 import CouponDetailSheet from './components/CouponDetailSheet';
+import CouponMediaViewer from './components/CouponMediaViewer';
 import NoticeSheet from './components/NoticeSheet';
 import RegionPanel from './components/RegionPanel';
 import ReservationSheet from './components/ReservationSheet';
@@ -23,19 +24,28 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [detailCouponId, setDetailCouponId] = useState<string | null>(null);
+  const [mediaCouponId, setMediaCouponId] = useState<string | null>(null);
   const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
+  const mediaCoupon = mediaCouponId ? (state.coupons.find((c) => c.id === mediaCouponId) ?? null) : null;
   const reserveCoupon = reserveCouponId
     ? (state.wallet.find((c) => c.id === reserveCouponId) ?? state.coupons.find((c) => c.id === reserveCouponId) ?? null)
     : null;
 
   const goWallet = () => {
     setDetailCouponId(null);
+    setMediaCouponId(null);
     setWalletTab('사용가능');
     setTab('wallet');
+  };
+
+  const handleMediaClaim = (coupon: Coupon) => {
+    const ok = couponActions.claim(coupon);
+    if (ok) goWallet();
+    return ok;
   };
 
   // 하단 메뉴를 누르면 알림·검색·상세 등 열려 있던 패널을 닫고 해당 탭으로 이동한다.
@@ -45,6 +55,7 @@ export default function App() {
     setSearchOpen(false);
     setNoticeOpen(false);
     setDetailCouponId(null);
+    setMediaCouponId(null);
     setReserveCouponId(null);
     if (next === 'wallet') {
       setWalletTab('사용가능');
@@ -84,6 +95,7 @@ export default function App() {
           {tab === 'home' ? (
             <HomeScreen
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
+              onOpenMedia={(coupon) => setMediaCouponId(coupon.id)}
               onGoWallet={goWallet}
             />
           ) : null}
@@ -182,6 +194,13 @@ export default function App() {
             setTab('wallet');
           }}
           onReserve={(coupon) => setReserveCouponId(coupon.id)}
+        />
+
+        <CouponMediaViewer
+          coupon={mediaCoupon}
+          owned={mediaCoupon ? state.wallet.some((c) => c.id === mediaCoupon.id) : false}
+          onClose={() => setMediaCouponId(null)}
+          onClaim={handleMediaClaim}
         />
 
         <ReservationSheet
