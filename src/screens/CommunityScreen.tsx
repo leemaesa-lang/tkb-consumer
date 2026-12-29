@@ -53,7 +53,7 @@ interface Props {
 }
 
 type TopTab = '모임' | '장터';
-type MeetingTab = '홈' | '참여' | '내 모임' | '채팅';
+type MeetingTab = '홈' | '참여' | '채팅';
 type MeetingSort = '최신순' | '인기순' | '거리순';
 type ChatTab = '모임' | '중고거래' | '완료';
 
@@ -118,17 +118,11 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       else if (feedFilter === '동네생활') list = list.filter((m) => !m.partnerPlace);
     }
     if (meetingTab === '참여') list = list.filter((m) => meetingEvents.some((e) => e.meetingId === m.id));
-    if (meetingTab === '내 모임') list = list.filter((m) => joinedIds.includes(m.id));
     if (meetingSort === '최신순') list = [...list].sort((a, b) => b.createdOrder - a.createdOrder);
     if (meetingSort === '거리순') list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
     if (meetingSort === '인기순') list = [...list].sort((a, b) => b.memberCount - a.memberCount);
     return list;
   }, [MEETINGS, feedFilter, meetingTab, joinedIds, meetingSort, meetingEvents]);
-
-  const myMeetings = useMemo(
-    () => MEETINGS.filter((m) => m.regionLabel.includes('산본') && joinedIds.includes(m.id)),
-    [MEETINGS, joinedIds],
-  );
 
   const participationEvents = useMemo(() => {
     if (meetingTab !== '참여') return [];
@@ -223,34 +217,9 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
       {topTab === '모임' ? (
         <>
-          <div className="border-b border-line bg-white px-4 pb-3 pt-3">
-            <p className="flex items-baseline gap-1.5 text-[17px] font-extrabold leading-normal text-ink">
-              내 모임
-              {myMeetings.length > 0 ? <span className="text-[15px] font-extrabold text-brand">{myMeetings.length}</span> : null}
-            </p>
-            {myMeetings.length > 0 ? (
-              <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1" aria-label="가입한 모임">
-                {myMeetings.map((meeting) => (
-                  <button
-                    key={meeting.id}
-                    type="button"
-                    onClick={() => setSelectedMeetingId(meeting.id)}
-                    aria-label={meeting.title}
-                    className="h-[112px] w-[112px] shrink-0"
-                  >
-                    <span className="relative flex h-[112px] w-[112px] items-center justify-center overflow-hidden rounded-[14px] bg-soft">
-                      <MeetingIcon topic={meeting.topic} />
-                      <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-xl bg-brand" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
           <div className="border-b border-line bg-white px-4">
             <div className="my-2 flex gap-0.5 rounded-xl bg-soft p-1" role="tablist" aria-label="모임 보기">
-              {(['홈', '참여', '내 모임', '채팅'] as MeetingTab[]).map((item) => (
+              {(['홈', '참여', '채팅'] as MeetingTab[]).map((item) => (
                 <button
                   key={item}
                   type="button"
@@ -684,7 +653,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             onDone={(meeting) => {
               communityActions.updateMeeting(meeting);
               setMeetingEditOpen(false);
-              setMeetingTab('내 모임');
+              setMeetingTab('홈');
             }}
           />
         ) : null}
@@ -705,7 +674,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 if (selectedMeeting) communityActions.dissolveMeeting(selectedMeeting.id);
                 setDissolveOpen(false);
                 setSelectedMeetingId(null);
-                setMeetingTab('내 모임');
+                setMeetingTab('홈');
               }}
               className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
             >
@@ -912,7 +881,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           onDone={(meeting) => {
             communityActions.createMeeting(meeting);
             setCreateOpen(false);
-            setMeetingTab('내 모임');
+            setMeetingTab('홈');
             setFeedFilter('동네모임');
           }}
         />
