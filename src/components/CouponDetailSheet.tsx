@@ -291,23 +291,22 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
               </span>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <a
-                href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={copyAddress}
                 className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
               >
-                <MapPin size={17} /> 지도 앱 열기
-              </a>
-              <a
-                href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
-                target="_blank"
-                rel="noreferrer"
+                <MapPin size={17} /> 주소 복사
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocationOpen(false)}
                 className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-brand text-[15px] font-extrabold text-white"
               >
-                <Navigation size={17} /> 길찾기
-              </a>
+                <Navigation size={17} /> 위치 확인했어요
+              </button>
             </div>
+            {copyMessage ? <p className="mt-2 text-center text-[14px] font-extrabold text-brand">{copyMessage}</p> : null}
             <button type="button" onClick={() => setLocationOpen(false)} className="mt-2 flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-extrabold text-sub">
               닫기
             </button>

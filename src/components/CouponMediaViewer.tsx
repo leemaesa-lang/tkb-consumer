@@ -36,7 +36,6 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
 
   const mediaCount = 3;
   const ended = coupon.status === 'ended' || coupon.stock === 0;
-  const mapUrl = `https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`;
   const move = (delta: number) => setIndex((current) => (current + delta + mediaCount) % mediaCount);
 
   const copyAddress = async () => {
@@ -92,12 +91,12 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
             <button type="button" onClick={() => setLocationOpen(true)} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
               <MapPin size={15} /> 매장 위치
             </button>
-            <a href={mapUrl} target="_blank" rel="noreferrer" className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
-              <MapPin size={15} /> 지도 앱 열기
-            </a>
-            <a href={mapUrl} target="_blank" rel="noreferrer" className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
-              <Navigation size={15} /> 빠른 길안내
-            </a>
+            <button type="button" onClick={copyAddress} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
+              <MapPin size={15} /> 주소 복사하기
+            </button>
+            <button type="button" onClick={() => setLocationOpen(true)} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
+              <Navigation size={15} /> 위치 안내 보기
+            </button>
           </div>
           {copyMessage ? <p className="mt-2 text-[14px] font-extrabold text-white/80">{copyMessage}</p> : null}
 
@@ -162,13 +161,14 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
               </span>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <a href={mapUrl} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-soft text-[15px] font-extrabold text-sub">
-                <MapPin size={17} /> 지도 앱 열기
-              </a>
-              <a href={mapUrl} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-brand text-[15px] font-extrabold text-white">
-                <Navigation size={17} /> 길찾기
-              </a>
+              <button type="button" onClick={copyAddress} className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-soft text-[15px] font-extrabold text-sub">
+                <MapPin size={17} /> 주소 복사
+              </button>
+              <button type="button" onClick={() => setLocationOpen(false)} className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-brand text-[15px] font-extrabold text-white">
+                <Navigation size={17} /> 위치 확인했어요
+              </button>
             </div>
+            {copyMessage ? <p className="mt-2 text-center text-[14px] font-extrabold text-brand">{copyMessage}</p> : null}
             <button type="button" onClick={() => setLocationOpen(false)} className="mt-2 flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-extrabold text-sub">
               닫기
             </button>

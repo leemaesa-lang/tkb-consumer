@@ -14,24 +14,15 @@ interface Props {
   onPickRecent?: (regionId: RegionId) => void;
 }
 
-const RECENT_KEY = 'recent-regions';
+// 최근 검색 지역은 브라우저 저장소에 두지 않고 이 패널의 메모리 상태에만 둔다.
+let recentRegionsMemory: RegionId[] = [];
 
 function loadRecent(): RegionId[] {
-  try {
-    const raw = sessionStorage.getItem(RECENT_KEY);
-    const parsed = raw ? (JSON.parse(raw) as RegionId[]) : [];
-    return parsed.filter((id) => REGIONS.some((r) => r.id === id)).slice(0, 6);
-  } catch {
-    return [];
-  }
+  return recentRegionsMemory.filter((id) => REGIONS.some((r) => r.id === id)).slice(0, 6);
 }
 
 function saveRecent(ids: RegionId[]) {
-  try {
-    sessionStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 6)));
-  } catch {
-    // 저장할 수 없으면 최근 검색 없이 진행한다.
-  }
+  recentRegionsMemory = ids.filter((id) => REGIONS.some((r) => r.id === id)).slice(0, 6);
 }
 
 export default function RegionPanel({ open, selection, single = false, onClose, onApply, onNotice, onPickRecent }: Props) {
@@ -99,11 +90,7 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
 
   const clearRecent = () => {
     setRecent([]);
-    try {
-      sessionStorage.removeItem(RECENT_KEY);
-    } catch {
-      // 무시한다.
-    }
+    saveRecent([]);
   };
 
   const apply = () => {

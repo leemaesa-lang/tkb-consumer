@@ -914,7 +914,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
         />
       </BottomSheet>
 
-      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="모임 만들기">
+      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="모임 만들기" topInset maxHeight="calc(100dvh - env(safe-area-inset-top) - 8px)">
         <MeetingForm
           submitLabel="만들기"
           defaultRegionLabel={
@@ -1491,7 +1491,7 @@ function MeetingForm({
               </button>
             ))}
           </div>
-          {navButton('다음', !step1Valid, () => setStep(2))}
+          <div className="h-20" />
         </>
       ) : null}
 
@@ -1641,10 +1641,7 @@ function MeetingForm({
           )}
           {photoNotice ? <p className="mt-2 text-[13px] font-bold text-brand">{photoNotice}</p> : null}
           <p className="mt-2 text-[13px] font-semibold text-sub">사진이 없어도 다음으로 넘어갈 수 있어요. 대표 사진을 누르면 표지 사진이 바뀌어요.</p>
-          {navButton('다음', !step2Valid, () => setStep(3))}
-          <button type="button" onClick={() => setStep(1)} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
-            이전
-          </button>
+          <div className="h-28" />
         </>
       ) : null}
 
@@ -1704,12 +1701,28 @@ function MeetingForm({
             />
           ) : null}
           <p className="mt-2 text-[14px] leading-relaxed font-semibold text-sub">고정 일정은 여기서 정하지 않고 모임 방에서 정해요.</p>
-          {navButton(submitLabel, !step3Valid, finish)}
-          <button type="button" onClick={() => setStep(2)} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
-            이전
-          </button>
+          <div className="h-28" />
         </>
       ) : null}
+      <div className="sticky bottom-0 z-10 border-t border-line bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+        {step === 1 ? navButton('다음', !step1Valid, () => setStep(2)) : null}
+        {step === 2 ? (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setStep(1)} className="flex h-[52px] flex-1 items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub">
+              이전
+            </button>
+            <div className="flex-[2]">{navButton('다음', !step2Valid, () => setStep(3))}</div>
+          </div>
+        ) : null}
+        {step === 3 ? (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setStep(2)} className="flex h-[52px] flex-1 items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub">
+              이전
+            </button>
+            <div className="flex-[2]">{navButton(submitLabel, !step3Valid, finish)}</div>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
