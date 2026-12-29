@@ -39,10 +39,12 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
       return true;
     });
 
-    if (sort === 'jobs') {
-      list = list.filter((c) => c.isJob);
-    } else {
-      list = list.filter((c) => !c.isJob);
+    if (!searchKeyword) {
+      if (sort === 'jobs') {
+        list = list.filter((c) => c.isJob);
+      } else {
+        list = list.filter((c) => !c.isJob);
+      }
     }
     if (sort === 'distance') {
       list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);

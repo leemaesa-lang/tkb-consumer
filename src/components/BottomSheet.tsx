@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 interface Props {
@@ -9,7 +9,16 @@ interface Props {
   maxHeight?: string;
 }
 
-export default function BottomSheet({ open, onClose, title, children, maxHeight = '92dvh' }: Props) {
+export default function BottomSheet({ open, onClose, title, children, maxHeight = '86dvh' }: Props) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (

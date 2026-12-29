@@ -5,7 +5,7 @@ import { CategoryLineIcon, ThumbImage } from '../components/CategoryIcon';
 import { CATEGORIES } from '../data/mockData';
 import type { Experience } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { communityActions, experienceActions } from '../services/actions';
+import { communityActions, experienceActions, filterActions } from '../services/actions';
 import { ddayLabel } from '../utils/format';
 
 interface Props {
@@ -39,11 +39,9 @@ function timeSlots(): string[] {
 
 export default function ExperienceScreen({ onOpenChat }: Props) {
   const state = useAppStore();
-  const { region, appliedIds, experiences: EXPERIENCES } = state;
-  const [categoryId, setCategoryId] = useState('all');
-  const [sub, setSub] = useState<string | null>(null);
+  const { region, categoryId, subCategory: sub, appliedIds, experiences: EXPERIENCES } = state;
   const [selected, setSelected] = useState<Experience | null>(null);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0);
   const [channel, setChannel] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -68,7 +66,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
 
   const openDetail = (exp: Experience) => {
     setSelected(exp);
-    setStep(1);
+    setStep(0);
     setChannel('');
     setDate('');
     setTime('');
@@ -80,7 +78,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
 
   const close = () => {
     setSelected(null);
-    setStep(1);
+    setStep(0);
     setDone(false);
   };
 
@@ -91,6 +89,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
   };
 
   const stepValid =
+    step === 0 ||
     (step === 1 && Boolean(channel)) ||
     (step === 2 && Boolean(date && time)) ||
     (step === 3 && Boolean(phone.trim().length >= 9 && agreed && message.trim().length > 0));
@@ -103,10 +102,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
             <button
               key={cat.id}
               type="button"
-              onClick={() => {
-                setCategoryId(cat.id);
-                setSub(null);
-              }}
+              onClick={() => filterActions.setCategory(cat.id)}
               aria-pressed={categoryId === cat.id}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 gap-1.5 px-2.5 text-[17px] leading-none ${
                 categoryId === cat.id ? 'bg-ink text-white' : 'bg-soft text-ink'
@@ -122,7 +118,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
             <button
               key={chip}
               type="button"
-              onClick={() => setSub((prev) => (prev === chip ? null : chip))}
+              onClick={() => filterActions.setSubCategory(sub === chip ? null : chip)}
               aria-pressed={sub === chip}
               className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
                 sub === chip ? 'bg-ink text-white' : 'bg-soft text-ink'
@@ -209,7 +205,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                 </button>
               </div>
             </div>
-          ) : step === 1 && !channel ? (
+          ) : step === 0 ? (
             <div className="px-5 pb-6 pt-2">
               <div className="flex h-[176px] items-center justify-center rounded-2xl" style={{ backgroundColor: selected.thumbBg }}>
                 <ThumbImage categoryId={selected.categoryId} subCategory={selected.subCategory} bg={selected.thumbBg} />

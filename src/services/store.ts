@@ -175,6 +175,7 @@ export class MockStore {
     this.setState({
       searchKeyword: keyword,
       searchInput: keyword,
+      sort: 'distance',
       recentKeywords: keyword
         ? [keyword, ...this.state.recentKeywords.filter((k) => k !== keyword)].slice(0, 8)
         : this.state.recentKeywords,

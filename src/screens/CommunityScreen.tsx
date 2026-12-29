@@ -77,6 +77,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const [meetingSort, setMeetingSort] = useState<MeetingSort>('최신순');
   const [marketCategory, setMarketCategory] = useState('전체');
   const [selectedItem, setSelectedItem] = useState<MarketItem | null>(null);
+  const selectedItemLive = selectedItem ? (state.marketItems.find((m) => m.id === selectedItem.id) ?? null) : null;
   const [photoIndex, setPhotoIndex] = useState(0);
   const [sellOpen, setSellOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MarketItem | null>(null);
@@ -103,7 +104,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const [deleteItemOpen, setDeleteItemOpen] = useState(false);
   const [deleteChatOpen, setDeleteChatOpen] = useState(false);
 
-  const selectedMeeting = MEETINGS.find((m) => m.id === selectedMeetingId) ?? null;
+  const selectedMeeting = state.meetings.find((m) => m.id === selectedMeetingId) ?? null;
   const activeChat = CHATS.find((c) => c.id === activeChatId) ?? null;
   const activeMessages = activeChat ? chatMessages.filter((m) => m.roomId === activeChat.id) : [];
 
@@ -177,7 +178,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const photosOf = (item: MarketItem) => item.photos && item.photos.length > 0 ? item.photos : ['대표 사진'];
 
   const similarItems = selectedItem
-    ? MARKET_ITEMS.filter((m) => m.id !== selectedItem.id && m.regionLabel.includes('산본')).slice(0, 4)
+    ? state.marketItems.filter((m) => m.id !== selectedItemLive!.id && m.regionLabel.includes('산본')).slice(0, 4)
     : [];
 
   return (
@@ -641,20 +642,20 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       </BottomSheet>
 
       {/* 장터 상세 */}
-      <BottomSheet open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)}>
-        {selectedItem ? (
+      <BottomSheet open={Boolean(selectedItemLive)} onClose={() => setSelectedItem(null)}>
+        {selectedItemLive ? (
           <div className="pb-6">
-            <div className="relative flex h-[220px] items-center justify-center" style={{ backgroundColor: selectedItem.bg }}>
-              <MarketIcon category={selectedItem.category} size={72} />
+            <div className="relative flex h-[220px] items-center justify-center" style={{ backgroundColor: selectedItemLive.bg }}>
+              <MarketIcon category={selectedItemLive.category} size={72} />
               <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[13px] font-extrabold text-white">
-                {photosOf(selectedItem)[photoIndex]} · {photoIndex + 1}/{photosOf(selectedItem).length}
+                {photosOf(selectedItemLive)[photoIndex]} · {photoIndex + 1}/{photosOf(selectedItemLive).length}
               </span>
-              {photosOf(selectedItem).length > 1 ? (
+              {photosOf(selectedItemLive).length > 1 ? (
                 <>
                   <button
                     type="button"
                     aria-label="이전 사진"
-                    onClick={() => setPhotoIndex((v) => (v - 1 + photosOf(selectedItem).length) % photosOf(selectedItem).length)}
+                    onClick={() => setPhotoIndex((v) => (v - 1 + photosOf(selectedItemLive).length) % photosOf(selectedItemLive).length)}
                     className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700"
                   >
                     <ChevronLeft size={18} />
@@ -662,7 +663,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   <button
                     type="button"
                     aria-label="다음 사진"
-                    onClick={() => setPhotoIndex((v) => (v + 1) % photosOf(selectedItem).length)}
+                    onClick={() => setPhotoIndex((v) => (v + 1) % photosOf(selectedItemLive).length)}
                     className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700"
                   >
                     <ChevronRight size={18} />
@@ -673,29 +674,29 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             <div className="px-5 pt-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[14px] font-extrabold text-brand">
-                  {selectedItem.category} · {selectedItem.regionLabel} · {selectedItem.timeAgo}
+                  {selectedItemLive.category} · {selectedItemLive.regionLabel} · {selectedItemLive.timeAgo}
                 </p>
                 <button
                   type="button"
-                  onClick={() => communityActions.toggleLikeItem(selectedItem.id)}
+                  onClick={() => communityActions.toggleLikeItem(selectedItemLive.id)}
                   aria-label="상품 찜하기"
-                  aria-pressed={likedItemIds.includes(selectedItem.id)}
+                  aria-pressed={likedItemIds.includes(selectedItemLive.id)}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft"
                 >
-                  <Star size={18} className={likedItemIds.includes(selectedItem.id) ? 'fill-amber-400 text-amber-400' : 'text-sub'} />
+                  <Star size={18} className={likedItemIds.includes(selectedItemLive.id) ? 'fill-amber-400 text-amber-400' : 'text-sub'} />
                 </button>
               </div>
-              <h3 className="mt-1 text-[22px] font-extrabold text-ink">{selectedItem.title}</h3>
-              <p className="mt-1 text-[22px] font-extrabold text-ink">{selectedItem.free ? '나눔' : formatWon(selectedItem.price)}</p>
+              <h3 className="mt-1 text-[22px] font-extrabold text-ink">{selectedItemLive.title}</h3>
+              <p className="mt-1 text-[22px] font-extrabold text-ink">{selectedItemLive.free ? '나눔' : formatWon(selectedItemLive.price)}</p>
               <p className="mt-1 flex items-center gap-3 text-[14px] font-semibold text-sub">
-                <span className="inline-flex items-center gap-1"><Star size={13} /> 관심 {selectedItem.likeCount ?? 0}</span>
-                <span className="inline-flex items-center gap-1"><MessageCircle size={13} /> 채팅 {selectedItem.chatCount ?? 0}</span>
-                <span>{selectedItem.status}</span>
+                <span className="inline-flex items-center gap-1"><Star size={13} /> 관심 {selectedItemLive.likeCount ?? 0}</span>
+                <span className="inline-flex items-center gap-1"><MessageCircle size={13} /> 채팅 {selectedItemLive.chatCount ?? 0}</span>
+                <span>{selectedItemLive.status}</span>
               </p>
-              <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{selectedItem.description}</p>
-              <p className="mt-2 text-[15px] font-semibold text-sub">판매자 · {selectedItem.seller}</p>
+              <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{selectedItemLive.description}</p>
+              <p className="mt-2 text-[15px] font-semibold text-sub">판매자 · {selectedItemLive.seller}</p>
 
-              {selectedItem.mine ? (
+              {selectedItemLive.mine ? (
                 <div className="mt-5">
                   <p className="text-[14px] font-extrabold text-sub">판매 상태</p>
                   <div className="mt-2 grid grid-cols-3 gap-2">
@@ -703,13 +704,13 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       <button
                         key={status}
                         type="button"
-                        aria-pressed={selectedItem.status === status}
+                        aria-pressed={selectedItemLive.status === status}
                         onClick={() => {
-                          communityActions.setMarketItemStatus(selectedItem.id, status);
-                          setSelectedItem({ ...selectedItem, status });
+                          communityActions.setMarketItemStatus(selectedItemLive.id, status);
+                          
                         }}
                         className={`flex h-11 items-center justify-center rounded-xl text-[15px] font-extrabold ${
-                          selectedItem.status === status ? 'bg-brand text-white' : 'bg-soft text-sub'
+                          selectedItemLive.status === status ? 'bg-brand text-white' : 'bg-soft text-sub'
                         }`}
                       >
                         {status}
@@ -739,10 +740,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
               ) : (
                 <button
                   type="button"
-                  disabled={selectedItem.status === '판매완료'}
-                  onClick={() => openMarketChat(selectedItem)}
+                  disabled={selectedItemLive.status === '판매완료'}
+                  onClick={() => openMarketChat(selectedItemLive)}
                   className={`mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-[17px] font-extrabold text-white ${
-                    selectedItem.status === '판매완료' ? 'bg-gray-300' : 'bg-brand'
+                    selectedItemLive.status === '판매완료' ? 'bg-gray-300' : 'bg-brand'
                   }`}
                 >
                   <MessageCircle size={18} /> 채팅하기
@@ -790,7 +791,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             <button
               type="button"
               onClick={() => {
-                if (selectedItem) communityActions.deleteMarketItem(selectedItem.id);
+                if (selectedItemLive) communityActions.deleteMarketItem(selectedItemLive.id);
                 setDeleteItemOpen(false);
                 setSelectedItem(null);
               }}

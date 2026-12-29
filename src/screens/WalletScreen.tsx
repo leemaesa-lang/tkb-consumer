@@ -86,12 +86,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
       setPinError('비밀번호 4자리를 입력해 주세요.');
       return;
     }
-    couponActions.verifyPin(pinTarget.id);
-    couponActions.completeOwned(pinTarget.id);
-    setPin('');
-    setPinError('');
-    setPinTarget(null);
-    setTab('완료');
+    // 실제 서버 검증 API가 아직 연결되지 않았다. 임의로 사용 완료로 처리하지 않는다.
+    setPinError('매장 확인 서버가 아직 연결되지 않아 사용 완료로 처리할 수 없어요.');
   };
 
   const submitReview = () => {
@@ -532,7 +528,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             onClick={confirmPin}
             className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
           >
-            매장 확인 완료
+            비밀번호 확인
           </button>
         </div>
       </BottomSheet>
