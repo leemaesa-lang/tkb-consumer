@@ -32,8 +32,8 @@ export default function BottomNav({ active, onChange }: Props) {
               aria-current={isActive ? 'page' : undefined}
               className={`flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-brand' : 'text-faint'}`}
             >
-              <Icon size={24} strokeWidth={isActive ? 2.4 : 2} />
-              <span className={`text-[12px] leading-none ${isActive ? 'font-extrabold' : 'font-medium'}`}>{label}</span>
+              <Icon size={24} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'text-[#111111]' : undefined} />
+              <span className={`text-[12px] leading-none ${isActive ? 'font-extrabold text-[#111111]' : 'font-medium'}`}>{label}</span>
             </button>
           );
         })}

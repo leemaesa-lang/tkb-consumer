@@ -136,18 +136,11 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
         ) : null}
       </section>
 
-      <section className="px-4 pt-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-[17px] font-extrabold text-ink">
-            산본동 체험단 <span className="text-brand">{filtered.length}</span>
-          </h2>
-          
-        </div>
-
+      <section className="bg-white">
         {filtered.length === 0 ? (
-          <p className="py-16 text-center text-[14px] text-faint">해당 조건의 체험단이 없어요.</p>
+          <p className="px-4 py-16 text-center text-[14px] text-faint">해당 조건의 체험단이 없어요.</p>
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="bg-white">
             {filtered.map((exp) => {
               const applied = appliedIds.has(exp.id);
               return (
@@ -155,15 +148,15 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                   <button
                     type="button"
                     onClick={() => openDetail(exp)}
-                    className="flex w-full gap-3 rounded-2xl border border-line bg-white p-3 text-left shadow-card"
+                    className="flex w-full gap-3 border-b border-line bg-white px-4 py-3 text-left"
                   >
                     <span className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-xl">
                       <ThumbImage categoryId={exp.categoryId} subCategory={exp.subCategory} bg={exp.thumbBg} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[15px] font-bold text-ink">{exp.storeName}</span>
-                        <span className="shrink-0 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-500">{ddayLabel(exp.dday)}</span>
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-ink">{exp.storeName}</span>
+                        <span className="shrink-0 rounded-md bg-canvas px-1.5 py-1 text-[10px] font-bold leading-none text-sub">{ddayLabel(exp.dday)}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[14px] font-semibold text-gray-800">{exp.title}</span>
                       <span className="mt-0.5 block truncate text-[13px] text-sub">{exp.benefit}</span>
@@ -174,8 +167,8 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                         </span>
                       </span>
                       <span
-                        className={`mt-2 inline-flex h-8 items-center rounded-full px-3 text-[12px] font-bold ${
-                          applied ? 'bg-emerald-50 text-emerald-600' : 'bg-brand-light text-brand'
+                        className={`mt-2 inline-flex h-8 items-center text-[12px] font-bold ${
+                          applied ? 'text-faint' : 'text-brand'
                         }`}
                       >
                         {applied ? '지원 완료' : '지원하기'}

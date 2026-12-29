@@ -104,10 +104,11 @@ export default function CommunityScreen({ onToast }: Props) {
               key={item}
               type="button"
               onClick={() => setTopTab(item)}
-              className={`relative flex h-[52px] flex-1 items-center justify-center text-[16px] font-extrabold ${topTab === item ? 'text-ink' : 'text-faint'}`}
+              aria-pressed={topTab === item}
+              className={`relative flex h-[52px] flex-1 items-center justify-center text-[16px] leading-none ${topTab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
             >
               {item === '모임' ? '동네 모임' : '동네 장터'}
-              {topTab === item ? <span className="absolute bottom-0 h-[3px] w-10 rounded-full bg-brand" /> : null}
+              {topTab === item ? <span className="absolute inset-x-8 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
@@ -115,40 +116,44 @@ export default function CommunityScreen({ onToast }: Props) {
 
       {topTab === '모임' ? (
         <>
-          <div className="bg-white px-4 pb-2 pt-3">
+          <div className="border-b border-line bg-white px-4">
             <div className="flex gap-1">
               {(['홈', '참여', '내 모임', '채팅'] as MeetingTab[]).map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setMeetingTab(item)}
-                  className={`flex h-10 flex-1 items-center justify-center rounded-full text-[14px] font-bold ${
-                    meetingTab === item ? 'bg-ink text-white' : 'bg-gray-100 text-gray-600'
+                  aria-pressed={meetingTab === item}
+                  className={`relative flex h-11 flex-1 items-center justify-center text-[14px] leading-none ${
+                    meetingTab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
                   }`}
                 >
                   {item}
+                  {meetingTab === item ? <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               ))}
             </div>
             {meetingTab !== '채팅' ? (
               <>
-                <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+                <div className="no-scrollbar flex gap-1 overflow-x-auto">
                   {MEETING_TOPICS.map((item) => (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setTopic(item)}
-                      className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold ${
-                        topic === item ? 'bg-brand-light text-brand ring-1 ring-brand/40' : 'bg-gray-50 text-gray-600 ring-1 ring-gray-200'
+                      aria-pressed={topic === item}
+                      className={`relative flex h-10 shrink-0 items-center px-2.5 text-[13px] leading-none ${
+                        topic === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
                       }`}
                     >
                       {item}
+                      {topic === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                     </button>
                   ))}
                 </div>
-                <div className="mt-2 flex items-center justify-between">
+                <div className="flex items-center justify-between pb-1">
                   
-                  <button type="button" onClick={() => setSortPopular((v) => !v)} className="flex h-10 items-center text-[13px] font-bold text-brand">
+                  <button type="button" onClick={() => setSortPopular((v) => !v)} className="flex h-10 items-center text-[13px] font-bold text-sub">
                     {sortPopular ? '인기순' : '최신순'}로 보기
                   </button>
                 </div>
@@ -157,33 +162,35 @@ export default function CommunityScreen({ onToast }: Props) {
           </div>
 
           {meetingTab === '채팅' ? (
-            <section className="px-4 pt-3">
-              <div className="flex gap-2">
+            <section className="border-b border-line bg-white px-4">
+              <div className="flex gap-1">
                 {(['모임', '중고거래', '완료'] as ChatTab[]).map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => setChatTab(item)}
-                    className={`flex h-10 flex-1 items-center justify-center rounded-full text-[14px] font-bold ${
-                      chatTab === item ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                    aria-pressed={chatTab === item}
+                    className={`relative flex h-11 flex-1 items-center justify-center text-[14px] leading-none ${
+                      chatTab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
                     }`}
                   >
                     {item}
+                    {chatTab === item ? <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#111111]" /> : null}
                   </button>
                 ))}
               </div>
               {chats.length === 0 ? (
                 <p className="py-14 text-center text-[14px] text-faint">채팅이 없어요.</p>
               ) : (
-                <ul className="mt-3 space-y-2">
+                <ul className="bg-white">
                   {chats.map((chat) => (
                     <li key={chat.id}>
                       <button
                         type="button"
                         onClick={() => setActiveChatTitle(chat.title)}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-3.5 text-left shadow-card"
+                        className="flex w-full items-center gap-3 border-b border-line bg-white py-3 text-left last:border-0"
                       >
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-light"><ChatIcon type={chat.type} /></span>
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canvas"><ChatIcon type={chat.type} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate text-[15px] font-bold text-ink">{chat.title}</span>
@@ -192,7 +199,7 @@ export default function CommunityScreen({ onToast }: Props) {
                           <span className="mt-0.5 block truncate text-[13px] text-sub">{chat.lastMessage}</span>
                         </span>
                         {chat.unread > 0 ? (
-                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{chat.unread}</span>
+                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-canvas px-1 text-[11px] font-bold text-sub">{chat.unread}</span>
                         ) : null}
                       </button>
                     </li>
@@ -201,16 +208,16 @@ export default function CommunityScreen({ onToast }: Props) {
               )}
             </section>
           ) : meetings.length === 0 ? (
-            <p className="py-16 text-center text-[14px] text-faint">해당 모임이 없어요.</p>
+            <p className="bg-white px-4 py-16 text-center text-[14px] text-faint">해당 모임이 없어요.</p>
           ) : (
-            <section className="px-4 pt-3">
-              <ul className="space-y-3">
+            <section className="bg-white">
+              <ul className="bg-white">
                 {meetings.map((meeting) => {
                   const joined = joinedIds.has(meeting.id);
                   return (
-                    <li key={meeting.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
+                    <li key={meeting.id} className="border-b border-line bg-white px-4 py-3">
                       <div className="flex gap-3">
-                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-light"><MeetingIcon topic={meeting.topic} /></span>
+                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-canvas"><MeetingIcon topic={meeting.topic} /></span>
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-[15px] font-bold text-ink">{meeting.title}</h3>
                           <p className="mt-0.5 text-[12px] text-sub">
@@ -224,8 +231,8 @@ export default function CommunityScreen({ onToast }: Props) {
                       <button
                         type="button"
                         onClick={() => toggleJoin(meeting.id, meeting.title)}
-                        className={`mt-3 flex h-11 w-full items-center justify-center rounded-full text-[14px] font-bold ${
-                          joined ? 'bg-gray-100 text-gray-600' : 'bg-brand text-white'
+                        className={`mt-3 flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-bold ${
+                          joined ? 'bg-canvas text-sub' : 'bg-brand text-white'
                         }`}
                       >
                         {joined ? '참여 중 · 나가기' : '참여하기'}
@@ -248,51 +255,53 @@ export default function CommunityScreen({ onToast }: Props) {
         </>
       ) : (
         <>
-          <div className="bg-white px-4 pb-3 pt-3">
-            <div className="no-scrollbar flex gap-2 overflow-x-auto">
+          <div className="border-b border-line bg-white px-4">
+            <div className="no-scrollbar flex gap-1 overflow-x-auto">
               {MARKET_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setMarketCategory(cat)}
-                  className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold ${
-                    marketCategory === cat ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                  aria-pressed={marketCategory === cat}
+                  className={`relative flex h-11 shrink-0 items-center px-2.5 text-[13px] leading-none ${
+                    marketCategory === cat ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
                   }`}
                 >
                   {cat}
+                  {marketCategory === cat ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               ))}
             </div>
             <button
               type="button"
               onClick={() => setSellOpen(true)}
-              className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[14px] font-bold text-white"
+              className="flex h-10 items-center gap-1.5 text-[13px] font-bold text-sub"
             >
-              <Camera size={17} /> 판매하기
+              <Camera size={16} /> 판매하기
             </button>
           </div>
 
-          <section className="px-4 pt-3">
+          <section className="bg-white">
             {marketItems.length === 0 ? (
-              <p className="py-14 text-center text-[14px] text-faint">등록된 상품이 없어요.</p>
+              <p className="px-4 py-14 text-center text-[14px] text-faint">등록된 상품이 없어요.</p>
             ) : (
-              <ul className="grid grid-cols-2 gap-3">
+              <ul className="bg-white">
                 {marketItems.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
                       onClick={() => setSelectedItem(item)}
-                      className="w-full overflow-hidden rounded-2xl border border-line bg-white text-left shadow-card"
+                      className="flex w-full items-center gap-3 border-b border-line bg-white px-4 py-3 text-left"
                     >
-                      <span className="relative flex h-[110px] items-center justify-center" style={{ backgroundColor: item.bg }}>
-                        <MarketIcon category={item.category} size={40} />
-                        <span className={`absolute left-2 top-2 rounded-full px-2 py-1 text-[10px] font-bold text-white ${item.status === '판매완료' ? 'bg-gray-500' : item.status === '예약중' ? 'bg-amber-500' : 'bg-brand'}`}>
+                      <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ backgroundColor: item.bg }}>
+                        <MarketIcon category={item.category} size={34} />
+                        <span className="absolute left-1.5 top-1.5 rounded-md bg-canvas px-1.5 py-0.5 text-[10px] font-bold leading-none text-sub">
                           {item.status}
                         </span>
                       </span>
-                      <span className="block p-3">
-                        <span className="block truncate text-[14px] font-bold text-ink">{item.title}</span>
-                        <span className="mt-0.5 block text-[12px] text-faint">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-bold text-ink">{item.title}</span>
+                        <span className="mt-0.5 block truncate text-[12px] text-faint">
                           {item.regionLabel} · {item.timeAgo}
                         </span>
                         <span className="mt-1 block text-[15px] font-extrabold text-ink">{formatWon(item.price)}</span>
@@ -428,15 +437,17 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
         placeholder="가격 (원)"
         className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
       />
-      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+      <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto">
         {MARKET_CATEGORIES.slice(1).map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setCategory(cat)}
-            className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold ${category === cat ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'}`}
+            aria-pressed={category === cat}
+            className={`relative flex h-10 shrink-0 items-center px-2.5 text-[13px] leading-none ${category === cat ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
           >
             {cat}
+            {category === cat ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
           </button>
         ))}
       </div>
@@ -465,15 +476,17 @@ function CreateMeetingForm({ onDone }: { onDone: () => void }) {
         placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
         className="h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
       />
-      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+      <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto">
         {MEETING_TOPICS.slice(1).map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setTopic(item)}
-            className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold ${topic === item ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'}`}
+            aria-pressed={topic === item}
+            className={`relative flex h-10 shrink-0 items-center px-2.5 text-[13px] leading-none ${topic === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
           >
             {item}
+            {topic === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
           </button>
         ))}
       </div>

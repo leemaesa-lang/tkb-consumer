@@ -37,8 +37,8 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
 
   return (
     <div className="pb-8">
-      <section className="bg-white px-4 pb-4 pt-4">
-        <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
+      <section className="border-b border-line bg-white px-4 py-3">
+        <div className="flex items-center gap-3">
           <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-brand-light text-[20px] font-extrabold text-brand">{avatarInitial}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[17px] font-extrabold text-ink">{nickname}님</p>
@@ -47,7 +47,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
           <button
             type="button"
             onClick={openEdit}
-            className="flex h-11 shrink-0 items-center rounded-full bg-white px-4 text-[14px] font-bold text-gray-700 shadow-sm ring-1 ring-gray-200"
+            className="flex h-11 shrink-0 items-center px-2 text-[14px] font-bold text-sub"
           >
             프로필 수정
           </button>
@@ -56,20 +56,20 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
         <button
           type="button"
           onClick={() => setMembershipOpen(true)}
-          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-ink p-4 text-left text-white"
+          className="mt-2 flex w-full items-center gap-3 border-t border-line py-3 text-left"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-brand">
             <Crown size={22} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-extrabold">정회원 멤버십</span>
-            <span className="block truncate text-[13px] text-white/70">마감 특가 우선 알림 · 체험단 우선 선정 혜택</span>
+            <span className="block text-[15px] font-extrabold text-ink">정회원 멤버십</span>
+            <span className="block truncate text-[13px] text-sub">마감 특가 우선 알림 · 체험단 우선 선정 혜택</span>
           </span>
-          <ChevronRight size={20} className="shrink-0 text-white/60" />
+          <ChevronRight size={20} className="shrink-0 text-faint" />
         </button>
       </section>
 
-      <section className="mt-2 bg-white">
+      <section className="bg-white">
         <MenuRow icon={<UserRound size={20} />} label="프로필 수정" onClick={openEdit} />
         <MenuRow icon={<BellRing size={20} />} label="알림 상세 설정" onClick={() => setAlarmOpen(true)} />
         <MenuRow icon={<Headset size={20} />} label="고객센터 · 문의" onClick={() => setSupportOpen(true)} />
@@ -86,16 +86,18 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
         <div className="px-5 pb-6">
           <div className="flex flex-col items-center">
             <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-brand-light text-[28px] font-extrabold text-brand">{avatarInitial}</span>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex gap-1">
               {['산', '본', '주', '민'].map((initial) => (
                 <button
                   key={initial}
                   type="button"
                   onClick={() => setAvatarInitial(initial)}
                   aria-label={`아바타 글자 ${initial}`}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full text-[16px] font-extrabold ${avatarInitial === initial ? 'bg-brand-light text-brand ring-2 ring-brand' : 'bg-gray-100 text-sub'}`}
+                  aria-pressed={avatarInitial === initial}
+                  className={`relative flex h-11 w-11 items-center justify-center text-[16px] leading-none ${avatarInitial === initial ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
                 >
                   {initial}
+                  {avatarInitial === initial ? <span className="absolute inset-x-2 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               ))}
             </div>
@@ -119,7 +121,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
           <label className="mt-5 block text-[14px] font-bold text-ink">
             관심 지역 <span className="font-medium text-faint">(최대 10곳)</span>
           </label>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-1">
             {REGIONS.map((region: Region) => {
               const active = favoriteRegions.includes(region.label);
               return (
@@ -127,11 +129,13 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
                   key={region.id}
                   type="button"
                   onClick={() => onToggleFavoriteRegion(region.label)}
-                  className={`flex h-11 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold ${
-                    active ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                  aria-pressed={active}
+                  className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[14px] leading-none ${
+                    active ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
                   }`}
                 >
                   <MapPin size={15} /> {region.label}
+                  {active ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
                 </button>
               );
             })}
@@ -272,8 +276,8 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
 
 function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-line px-5 text-left last:border-0 active:bg-gray-50">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">{icon}</span>
+    <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-line px-4 text-left last:border-0">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-sub">{icon}</span>
       <span className="flex-1 text-[15px] font-semibold text-ink">{label}</span>
       <ChevronRight size={19} className="text-gray-300" />
     </button>

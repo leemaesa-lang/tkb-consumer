@@ -44,35 +44,37 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
 
   return (
     <div className="pb-8">
-      <div className="bg-white px-4 pb-3 pt-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+      <div className="border-b border-line bg-white px-4">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto">
           {TABS.map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setTab(item)}
-              className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-bold ${
-                tab === item ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+              aria-pressed={tab === item}
+              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[14px] leading-none ${
+                tab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
               }`}
             >
               {item}
+              {tab === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
             </button>
           ))}
         </div>
       </div>
 
-      <section className="px-4 pt-4">
+      <section className="bg-white">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center py-16 text-center">
+          <div className="flex flex-col items-center px-4 py-16 text-center">
             <Ticket size={44} className="text-faint" />
             <p className="mt-3 text-[15px] font-bold text-gray-600">
               {tab === '체험단' ? '지원한 체험단이 아직 없어요.' : tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
             </p>
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className="bg-white">
             {filtered.map((coupon) => (
-              <li key={coupon.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
+              <li key={coupon.id} className="border-b border-line bg-white px-4 py-3">
                 <div className="flex gap-3">
                   <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
                     <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
@@ -88,11 +90,11 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                     </p>
                     <p className="mt-1">
                       {coupon.pinVerified ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[12px] font-bold text-emerald-600">
+                        <span className="inline-flex items-center gap-1 text-[12px] font-bold text-sub">
                           <ShieldCheck size={14} /> 매장 확인 완료
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full bg-brand-light px-2 py-1 text-[12px] font-bold text-brand">사용 대기 중</span>
+                        <span className="inline-flex text-[12px] font-bold text-faint">사용 대기 중</span>
                       )}
                     </p>
                   </div>
@@ -106,8 +108,8 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                       setPin('');
                       setPinTarget(coupon);
                     }}
-                    className={`flex h-11 items-center justify-center rounded-full text-[13px] font-bold ${
-                      coupon.pinVerified ? 'bg-emerald-50 text-emerald-600' : 'bg-brand text-white'
+                    className={`flex h-11 items-center justify-center rounded-lg text-[13px] font-bold ${
+                      coupon.pinVerified ? 'bg-canvas text-faint' : 'bg-brand text-white'
                     }`}
                   >
                     매장확인
@@ -115,21 +117,21 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                   <button
                     type="button"
                     onClick={() => onReserve(coupon)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-full bg-gray-100 text-[13px] font-bold text-gray-700"
+                    className="flex h-11 items-center justify-center gap-1 rounded-lg bg-canvas text-[13px] font-bold text-sub"
                   >
                     <CalendarCheck size={16} /> 예약
                   </button>
                   <button
                     type="button"
                     onClick={() => onChat(coupon)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-full bg-gray-100 text-[13px] font-bold text-gray-700"
+                    className="flex h-11 items-center justify-center gap-1 rounded-lg bg-canvas text-[13px] font-bold text-sub"
                   >
                     <MessageCircle size={16} /> 채팅
                   </button>
                   <button
                     type="button"
                     onClick={() => onCancel(coupon.id)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-full bg-red-50 text-[13px] font-bold text-red-500"
+                    className="flex h-11 items-center justify-center gap-1 rounded-lg bg-canvas text-[13px] font-bold text-sub"
                   >
                     <Trash2 size={16} /> 취소
                   </button>
