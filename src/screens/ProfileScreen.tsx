@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BellRing, ChevronRight, Crown, HandCoins, Headset, History, ScrollText, UserRound } from 'lucide-react';
+import { BellRing, ChevronRight, HandCoins, Headset, History, ScrollText, UserRound } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
 import ProfileEditor from '../components/ProfileEditor';
@@ -39,24 +39,10 @@ export default function ProfileScreen() {
           </span>
           <ChevronRight size={20} className="shrink-0 text-sub" />
         </button>
-
-        <button
-          type="button"
-          onClick={() => setMembershipOpen(true)}
-          className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-[15px] border border-[#F8D9B8] bg-[#FFF7ED] p-[15px] text-left"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-brand">
-            <Crown size={22} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-extrabold text-ink">{membershipActive ? '정회원 멤버십 이용 중' : '정회원 멤버십 가입'}</span>
-            <span className="block truncate text-[15px] font-semibold text-sub">혜택액 1만 원 이상 쿠폰 발급 · 마감 특가 우선 알림</span>
-          </span>
-          <ChevronRight size={20} className="shrink-0 text-sub" />
-        </button>
       </section>
 
       <section className="bg-white">
+        <MenuRow label="정회원 멤버십 가입" onClick={() => setMembershipOpen(true)} />
         <MenuRow icon={<HandCoins size={20} />} label="팅커벨 파트너 지원" onClick={() => setPartnerOpen(true)} />
         <MenuRow icon={<History size={20} />} label="내 활동 내역" onClick={() => setActivityOpen(true)} />
         <MenuRow icon={<BellRing size={20} />} label="알림 상세 설정" onClick={() => setAlarmOpen(true)} />
@@ -64,12 +50,6 @@ export default function ProfileScreen() {
         <MenuRow icon={<ScrollText size={20} />} label="약관 · 정책" onClick={() => setTermsOpen(true)} />
         <MenuRow icon={<UserRound size={20} />} label="법인사업자정보" onClick={() => setCorporateOpen(true)} />
       </section>
-
-      <p className="px-5 pt-4 text-center text-[14px] leading-relaxed text-sub">
-        소비자앱
-        <br />
-        쿠폰 생성 메뉴는 소비자앱에 포함되지 않습니다.
-      </p>
 
       {profileSaved ? <p role="status" className="mx-4 mt-3 rounded-xl bg-brand-light px-4 py-3 text-[15px] font-extrabold text-ink">프로필이 저장되었습니다.</p> : null}
 
@@ -90,9 +70,7 @@ export default function ProfileScreen() {
       <BottomSheet open={membershipOpen} onClose={() => setMembershipOpen(false)} title="정회원 멤버십 안내">
         <div className="px-5 pb-6">
           <div className="rounded-2xl bg-ink p-5 text-white">
-            <p className="flex items-center gap-2 text-[20px] font-extrabold">
-              <Crown size={22} className="text-brand" /> 정회원 멤버십
-            </p>
+            <p className="text-[20px] font-extrabold">정회원 멤버십</p>
             <p className="mt-2 text-[16px] leading-relaxed text-white/90">
               혜택액 1만 원 이상 쿠폰 발급, 마감 특가 우선 알림, 체험단 우선 검토 혜택을 제공합니다. 기본 기능은 일반회원도 이용할 수 있어요.
             </p>
@@ -254,11 +232,11 @@ export default function ProfileScreen() {
   );
 }
 
-function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+function MenuRow({ icon, label, onClick }: { icon?: React.ReactNode; label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center gap-[9px] border-t border-line px-4 py-2 text-left first:border-t-0">
-      <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-sub">{icon}</span>
-      <span className="flex-1 text-[17px] font-extrabold text-ink">{label}</span>
+      {icon ? <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-sub">{icon}</span> : null}
+      <span className={`flex-1 text-[17px] font-extrabold text-ink ${icon ? '' : 'pl-[31px]'}`}>{label}</span>
       <ChevronRight size={19} className="text-sub" />
     </button>
   );
