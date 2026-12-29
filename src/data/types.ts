@@ -127,6 +127,9 @@ export interface Meeting {
   genderLimit?: '전체' | '남성' | '여성';
   partnerPlace?: boolean;
   partnerStore?: string;
+  photos?: string[];
+  videoUrl?: string;
+  videoSeconds?: number;
 }
 
 export interface MarketItem {

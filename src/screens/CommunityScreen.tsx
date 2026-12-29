@@ -20,6 +20,7 @@ import {
   Trash2,
   Undo2,
   Users,
+  Video,
 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import { MARKET_CATEGORIES, MEETING_FEED_FILTERS, MEETING_TOPICS } from '../data/mockData';
@@ -1139,9 +1140,9 @@ function SellForm({
 
   return (
     <div className="px-5 pb-6">
-      <p className="text-[15px] font-semibold text-sub">사진은 최대 6장까지 등록할 수 있습니다.</p>
+      <p className="text-[15px] font-semibold text-sub">사진은 최대 5장까지 등록할 수 있습니다.</p>
       <div className="mt-3 flex gap-2">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <button
             key={i}
             type="button"
@@ -1150,7 +1151,7 @@ function SellForm({
                 setPhotos((prev) => prev.filter((_, idx) => idx !== i));
                 return;
               }
-              if (photos.length >= 6) {
+              if (photos.length >= 5) {
                 return;
               }
               setPhotos((prev) => [...prev, `${i + 1}번째 사진`]);
@@ -1252,6 +1253,9 @@ function MeetingForm({
   const [representativeIndex, setRepresentativeIndex] = useState(0);
   const [photoNotice, setPhotoNotice] = useState('');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoSeconds, setVideoSeconds] = useState(0);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
   const [autoIntro, setAutoIntro] = useState(false);
   const [genderLimit, setGenderLimit] = useState<Meeting['genderLimit']>(initial?.genderLimit ?? '전체');
   const [unlimitedMembers, setUnlimitedMembers] = useState(false);
@@ -1284,6 +1288,9 @@ function MeetingForm({
       genderLimit,
       partnerPlace,
       partnerStore: partnerPlace ? partnerStore.trim() || undefined : undefined,
+      photos: photos.length > 0 ? photos.slice(0, 5) : undefined,
+      videoUrl: videoUrl || undefined,
+      videoSeconds: videoUrl ? Math.round(videoSeconds) : undefined,
     });
   };
 
@@ -1434,7 +1441,7 @@ function MeetingForm({
             className="mt-2 w-full resize-none rounded-2xl border border-gray-200 p-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
           <p className="mt-1 text-[13px] font-semibold text-sub">공백 제외 10자 이상, 최대 200자까지 입력할 수 있어요. 지금 {description.trim().length}자예요.</p>
-          <p className="mt-4 text-[15px] font-extrabold text-ink">사진 (최대 6장)</p>
+          <p className="mt-4 text-[15px] font-extrabold text-ink">사진 (최대 5장)</p>
           <input
             ref={photoInputRef}
             type="file"
@@ -1446,15 +1453,15 @@ function MeetingForm({
               const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'));
               e.target.value = '';
               if (picked.length === 0) return;
-              const room = 6 - photos.length;
+              const room = 5 - photos.length;
               if (room <= 0) {
-                setPhotoNotice('사진은 최대 6장까지 올릴 수 있어요.');
+                setPhotoNotice('사진은 최대 5장까지 올릴 수 있어요.');
                 return;
               }
-              if (picked.length > room) setPhotoNotice('사진은 최대 6장까지 올릴 수 있어 남은 사진만 추가했어요.');
+              if (picked.length > room) setPhotoNotice('사진은 최대 5장까지 올릴 수 있어 남은 사진만 추가했어요.');
               else setPhotoNotice('');
               const urls = picked.slice(0, room).map((f) => URL.createObjectURL(f));
-              setPhotos((prev) => [...prev, ...urls].slice(0, 6));
+              setPhotos((prev) => [...prev, ...urls].slice(0, 5));
             }}
           />
           <div className="mt-2 grid grid-cols-4 gap-[10px]">
@@ -1483,7 +1490,7 @@ function MeetingForm({
                 </button>
               </div>
             ))}
-            {photos.length < 6 ? (
+            {photos.length < 5 ? (
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
@@ -1491,10 +1498,64 @@ function MeetingForm({
                 className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#d1d5db] bg-[#f9fafb] text-sub"
               >
                 <Camera size={22} />
-                <span className="text-[12px] font-extrabold leading-none">{photos.length}/6</span>
+                <span className="text-[12px] font-extrabold leading-none">{photos.length}/5</span>
               </button>
             ) : null}
           </div>
+          <input
+            ref={videoInputRef}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            aria-label="영상 선택"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              const url = URL.createObjectURL(file);
+              const probe = document.createElement('video');
+              probe.preload = 'metadata';
+              probe.src = url;
+              probe.onloadedmetadata = () => {
+                const secs = Math.round(probe.duration);
+                if (!Number.isFinite(secs) || secs > 30) {
+                  URL.revokeObjectURL(url);
+                  setPhotoNotice('영상은 30초까지만 올릴 수 있어요.');
+                  return;
+                }
+                setVideoUrl(url);
+                setVideoSeconds(secs);
+                setPhotoNotice('');
+              };
+              probe.onerror = () => {
+                URL.revokeObjectURL(url);
+                setPhotoNotice('영상을 읽을 수 없어요. 다시 선택해 주세요.');
+              };
+            }}
+          />
+          {videoUrl ? (
+            <div className="relative mt-3">
+              <video src={videoUrl} controls playsInline className="aspect-video w-full rounded-xl bg-black object-contain" />
+              <button
+                type="button"
+                onClick={() => { setVideoUrl(''); setVideoSeconds(0); }}
+                aria-label="영상 삭제"
+                className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-[15px] font-extrabold leading-none text-white"
+              >
+                ×
+              </button>
+              <p className="mt-1.5 text-[13px] font-semibold text-sub">영상 {videoSeconds}초 · 30초까지 올릴 수 있어요.</p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => videoInputRef.current?.click()}
+              aria-label="영상 추가"
+              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#d1d5db] bg-[#f9fafb] text-[15px] font-extrabold text-sub"
+            >
+              <Video size={20} /> 영상 추가 (30초까지)
+            </button>
+          )}
           {photoNotice ? <p className="mt-2 text-[13px] font-bold text-brand">{photoNotice}</p> : null}
           <p className="mt-2 text-[13px] font-semibold text-sub">사진이 없어도 다음으로 넘어갈 수 있어요. 대표 사진을 누르면 표지 사진이 바뀌어요.</p>
           {navButton('다음', !step2Valid, () => setStep(3))}
