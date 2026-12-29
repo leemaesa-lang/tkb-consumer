@@ -3,6 +3,7 @@ import type { Region } from '../data/types';
 
 interface Props {
   region: Region;
+  regionLabel?: string;
   hideRegion?: boolean;
   unreadCount: number;
   onRegionClick: () => void;
@@ -13,6 +14,7 @@ interface Props {
 
 export default function TopBar({
   region,
+  regionLabel,
   hideRegion = false,
   unreadCount,
   onRegionClick,
@@ -31,15 +33,14 @@ export default function TopBar({
             <button
               type="button"
               onClick={onRegionClick}
-              className="flex min-w-0 items-center gap-1 py-1.5 text-left active:opacity-70"
+              className="flex min-w-0 items-center gap-[5px] py-[5px] text-left active:opacity-70"
               aria-label="지역 선택"
             >
-              <MapPin size={20} className="shrink-0 fill-ink text-ink" />
               <span
                 className="truncate text-[18px] font-extrabold leading-[1.2] text-ink"
                 style={{ maxWidth: 'clamp(88px, 34vw, 148px)' }}
               >
-                {region.label}
+                {regionLabel}
               </span>
               <ChevronDown size={16} className="shrink-0 text-ink" />
             </button>
