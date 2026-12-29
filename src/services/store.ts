@@ -255,8 +255,7 @@ export class MockStore {
 
   /**
    * 노출 상태 다시 읽기.
-   * 로컬 메모리 스토어에서는 즉시 반영하고, 향후 서버 연동 시에도
-   * 발행 후 3~5초 이내 노출 목표(COUPON_EXPOSURE_POLICY)를 같은 함수로 처리한다.
+   * 메모리 공통 상태의 노출 버전을 바꿔 현재 화면을 즉시 다시 계산한다.
    */
   refreshExposure() {
     this.setState({ exposureVersion: this.state.exposureVersion + 1 });
