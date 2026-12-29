@@ -7,7 +7,7 @@ import { couponActions } from '../services/actions';
 interface Props {
   coupon: (Coupon & Partial<WalletCoupon>) | null;
   onClose: () => void;
-  onConfirm: (message: string) => void;
+  onConfirm: () => void;
 }
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
@@ -75,7 +75,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
   const confirm = () => {
     if (!valid) return;
     couponActions.reserve(coupon.id, `${date} ${time}, ${people}명`);
-    onConfirm(`${coupon.storeName} 예약이 접수됐어요. (${date} ${time}, ${people}명)`);
+    onConfirm();
     setDate('');
     setTime('');
     setPhone('');

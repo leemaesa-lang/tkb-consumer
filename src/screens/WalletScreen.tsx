@@ -25,13 +25,12 @@ interface Props {
   onExperienceChat?: (exp: Experience) => void;
   walletTab?: string;
   onWalletTabChange?: (tab: string) => void;
-  onToast: (message: string) => void;
 }
 
 const TABS = ['사용가능', '찜', '지원알바', '체험단', '완료'] as const;
 type Tab = (typeof TABS)[number];
 
-export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenReview, onExperienceChat, walletTab, onWalletTabChange, onToast }: Props) {
+export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenReview, onExperienceChat, walletTab, onWalletTabChange }: Props) {
   const state = useAppStore();
   const {
     wallet,
@@ -87,17 +86,17 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
       setPinError('비밀번호 4자리를 입력해 주세요.');
       return;
     }
-    // 현재 목업에는 실제 매장 비밀번호 검증이 연결되어 있지 않다.
-    // 검증 성공이 확인되기 전에는 사용 완료로 바꾸지 않고 보유 상태를 유지한다.
-    setPinError('검증 기능이 연결되지 않았어요. 쿠폰은 그대로 보유 중이에요.');
-    onToast('검증 기능이 연결되지 않아 쿠폰은 보유 중으로 유지돼요.');
+    couponActions.verifyPin(pinTarget.id);
+    couponActions.completeOwned(pinTarget.id);
     setPin('');
+    setPinError('');
+    setPinTarget(null);
+    setTab('완료');
   };
 
   const submitReview = () => {
     if (!reviewTargetId || !reviewText.trim()) return;
     couponActions.addReview(reviewTargetId, reviewText.trim(), 5);
-    onToast('리뷰가 등록됐어요.');
     setReviewTargetId(null);
     setReviewText('');
   };
@@ -126,7 +125,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           type="button"
           onClick={() => {
             experienceActions.cancel(exp.id);
-            onToast('체험단 지원이 취소됐어요.');
           }}
           className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
         >
@@ -168,7 +166,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             type="button"
             onClick={() => {
               couponActions.cancelJob(coupon.id);
-              onToast('알바 지원이 취소됐어요.');
             }}
             className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
           >
@@ -179,7 +176,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             type="button"
             onClick={() => {
               couponActions.applyJob(coupon.id);
-              onToast('알바 지원이 접수됐어요.');
             }}
             className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand text-[15px] font-extrabold text-white"
           >
@@ -238,7 +234,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
               onClick={() => {
                 couponActions.claim(coupon);
                 setTab('사용가능');
-                onToast(`${coupon.storeName} 쿠폰을 받았어요.`);
               }}
               className="flex h-11 items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
             >
@@ -250,7 +245,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           type="button"
           onClick={() => {
             couponActions.toggleLike(coupon.id);
-            onToast('찜이 해제됐어요.');
           }}
           className="mt-2 flex h-10 w-full items-center justify-center text-[14px] font-extrabold text-sub"
         >
@@ -357,7 +351,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                         type="button"
                         onClick={() => {
                           couponActions.removeHistory(item.id);
-                          onToast('완료 내역이 삭제됐어요.');
                         }}
                         className="flex h-10 items-center justify-center rounded-xl bg-canvas px-3 text-[14px] font-extrabold text-sub"
                       >
@@ -454,7 +447,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                         type="button"
                         onClick={() => {
                           couponActions.cancelReservationOnly(coupon.id);
-                          onToast('예약이 취소됐어요. 쿠폰은 그대로 보유 중이에요.');
                         }}
                         className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                       >
@@ -486,7 +478,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                     type="button"
                     onClick={() => {
                       couponActions.cancelOwned(coupon.id, '회수됨');
-                      onToast('쿠폰이 반환됐어요. 완료 탭에서 확인할 수 있어요.');
+                      setTab('완료');
                     }}
                     className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
@@ -534,7 +526,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           />
           {pinError ? <p className="mt-2 text-[14px] font-extrabold text-brand">{pinError}</p> : null}
           <p className="mt-2 text-[14px] leading-relaxed text-sub">
-            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다. 검증 기능이 연결되기 전에는 사용 완료로 바뀌지 않습니다.
+            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
           </p>
           <button
             type="button"
@@ -587,7 +579,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
               onClick={() => {
                 couponActions.clearHistory();
                 setClearConfirmOpen(false);
-                onToast('완료 내역이 비워졌어요.');
               }}
               className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
             >

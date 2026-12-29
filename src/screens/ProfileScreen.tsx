@@ -7,11 +7,7 @@ import type { Region } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { profileActions } from '../services/actions';
 
-interface Props {
-  onToast: (message: string) => void;
-}
-
-export default function ProfileScreen({ onToast }: Props) {
+export default function ProfileScreen() {
   const state = useAppStore();
   const { nickname, favoriteRegions, alarmSettings } = state;
   const [editOpen, setEditOpen] = useState(false);
@@ -30,7 +26,6 @@ export default function ProfileScreen({ onToast }: Props) {
     const label = file.name.replace(/\.[^.]+$/, '') || '내 사진';
     profileActions.setProfilePhoto(label);
     setAvatarInitial(label.slice(0, 1));
-    onToast('프로필 사진이 바뀌었어요.');
   };
 
   const openEdit = () => {
@@ -41,7 +36,6 @@ export default function ProfileScreen({ onToast }: Props) {
   const saveProfile = () => {
     profileActions.setNickname(draftNickname.trim() || nickname);
     setEditOpen(false);
-    onToast('프로필이 수정됐어요.');
   };
 
   return (
@@ -145,7 +139,7 @@ export default function ProfileScreen({ onToast }: Props) {
                 <button
                   key={region.id}
                   type="button"
-                  onClick={() => { if (!profileActions.toggleFavoriteRegion(region.label)) onToast('관심 지역은 최대 10곳까지 선택할 수 있어요.'); }}
+                  onClick={() => profileActions.toggleFavoriteRegion(region.label)}
                   aria-pressed={active}
                   className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[16px] leading-none ${
                     active ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
@@ -188,7 +182,6 @@ export default function ProfileScreen({ onToast }: Props) {
             onClick={() => {
               profileActions.startMembership();
               setMembershipOpen(false);
-              onToast('정회원 멤버십이 시작됐어요.');
             }}
             className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
           >
@@ -196,10 +189,7 @@ export default function ProfileScreen({ onToast }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMembershipOpen(false);
-              onToast('나중에 다시 안내해 드릴게요.');
-            }}
+            onClick={() => setMembershipOpen(false)}
             className="mt-1 flex h-11 w-full items-center justify-center text-[16px] font-extrabold text-sub"
           >
             나중에 하기
@@ -228,7 +218,6 @@ export default function ProfileScreen({ onToast }: Props) {
             onClick={() => {
               setInquiry('');
               setSupportOpen(false);
-              onToast('문의가 접수됐어요.');
             }}
             className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${inquiry.trim() ? 'bg-brand' : 'bg-gray-300'}`}
           >
@@ -281,10 +270,7 @@ export default function ProfileScreen({ onToast }: Props) {
           />
           <button
             type="button"
-            onClick={() => {
-              setAlarmOpen(false);
-              onToast('알림 설정이 저장됐어요.');
-            }}
+            onClick={() => setAlarmOpen(false)}
             className="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
           >
             저장하기

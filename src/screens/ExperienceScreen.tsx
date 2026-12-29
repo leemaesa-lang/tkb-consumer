@@ -9,7 +9,6 @@ import { communityActions, experienceActions } from '../services/actions';
 import { ddayLabel } from '../utils/format';
 
 interface Props {
-  onToast: (message: string) => void;
   onOpenChat?: (roomId: string) => void;
 }
 
@@ -38,7 +37,7 @@ function timeSlots(): string[] {
   return slots;
 }
 
-export default function ExperienceScreen({ onToast, onOpenChat }: Props) {
+export default function ExperienceScreen({ onOpenChat }: Props) {
   const state = useAppStore();
   const { region, appliedIds, experiences: EXPERIENCES } = state;
   const [categoryId, setCategoryId] = useState('all');
@@ -232,7 +231,6 @@ export default function ExperienceScreen({ onToast, onOpenChat }: Props) {
                     type="button"
                     onClick={() => {
                       experienceActions.cancel(selected.id);
-                      onToast('체험단 지원이 취소됐어요.');
                       close();
                     }}
                     className="flex h-[52px] w-full items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub"

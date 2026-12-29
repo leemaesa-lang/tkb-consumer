@@ -18,7 +18,7 @@ interface Props {
   onApplyJob?: (coupon: Coupon) => void;
   onCancelJob?: (coupon: Coupon) => void;
   onReserve: (coupon: Coupon) => void;
-  onToast: (message: string) => void;
+  onGoWallet?: () => void;
   recommended?: boolean;
   onToggleRecommend?: (id: string) => void;
 }
@@ -28,7 +28,7 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onToast, recommended = false, onToggleRecommend }: Props) {
+export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
   const reviewRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (scrollToReview) {
@@ -43,25 +43,21 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
     try {
       if (navigator.share) {
         await navigator.share({ title: `${coupon.storeName} 쿠폰 선물`, text });
-        return;
-      }
-      throw new Error('공유 불가');
-    } catch {
-      try {
+      } else {
         await navigator.clipboard.writeText(text);
-        onToast('선물 메시지가 복사됐어요. 원하는 곳에 붙여넣어 보내세요.');
-      } catch {
-        onToast(text);
       }
+    } catch {
+      // 공유가 취소되면 화면은 그대로 둔다.
     }
+    onGoWallet?.();
   };
 
   const copyAddress = async () => {
     try {
       await navigator.clipboard.writeText(coupon.address);
-      onToast('주소가 복사됐어요.');
+
     } catch {
-      onToast(coupon.address);
+      onGoWallet?.();
     }
   };
 
@@ -207,7 +203,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
             jobApplied ? (
               <button
                 type="button"
-                onClick={() => { onCancelJob?.(coupon); onToast('알바 지원이 취소됐어요.'); }}
+                onClick={() => onCancelJob?.(coupon)}
                 className="flex h-12 flex-1 items-center justify-center rounded-xl bg-canvas text-[17px] font-extrabold text-sub"
               >
                 지원취소
@@ -215,7 +211,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
             ) : (
               <button
                 type="button"
-                onClick={() => { onApplyJob?.(coupon); onToast('알바 지원이 접수됐어요.'); }}
+                onClick={() => onApplyJob?.(coupon)}
                 className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
               >
                 <Briefcase size={18} /> 지원하기

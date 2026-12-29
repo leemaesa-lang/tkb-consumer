@@ -8,8 +8,7 @@ import { couponActions, filterActions, searchActions } from '../services/actions
 
 interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
-  onToast: (message: string) => void;
-  onClaimToast: (message: string) => void;
+  onGoWallet: () => void;
 }
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
@@ -20,7 +19,7 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: 'jobs', label: '알바 모집' },
 ];
 
-export default function HomeScreen({ onOpenCoupon, onToast, onClaimToast }: Props) {
+export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
   const state = useAppStore();
   const { region, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
@@ -59,7 +58,7 @@ export default function HomeScreen({ onOpenCoupon, onToast, onClaimToast }: Prop
 
   const handleClaim = (coupon: Coupon) => {
     couponActions.claim(coupon);
-    onClaimToast(`${coupon.storeName} 쿠폰을 받았어요.`);
+    onGoWallet();
   };
 
   return (
@@ -153,14 +152,8 @@ export default function HomeScreen({ onOpenCoupon, onToast, onClaimToast }: Prop
                   onToggleLike={couponActions.toggleLike}
                   onOpen={onOpenCoupon}
                   onClaim={handleClaim}
-                  onApplyJob={(c) => {
-                    couponActions.applyJob(c.id);
-                    onToast('알바 지원이 접수됐어요.');
-                  }}
-                  onCancelJob={(c) => {
-                    couponActions.cancelJob(c.id);
-                    onToast('알바 지원이 취소됐어요.');
-                  }}
+                  onApplyJob={(c) => couponActions.applyJob(c.id)}
+                  onCancelJob={(c) => couponActions.cancelJob(c.id)}
                 />
               </li>
             ))}

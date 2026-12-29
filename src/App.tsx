@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import BottomNav from './components/BottomNav';
 import CouponDetailSheet from './components/CouponDetailSheet';
 import NoticeSheet from './components/NoticeSheet';
@@ -26,9 +26,6 @@ export default function App() {
   const [detailScrollToReview, setDetailScrollToReview] = useState(false);
   const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [toastAction, setToastAction] = useState<{ label: string; onClick: () => void } | null>(null);
-  const toastTimer = useRef<number | null>(null);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
@@ -36,40 +33,15 @@ export default function App() {
     ? (state.wallet.find((c) => c.id === reserveCouponId) ?? state.coupons.find((c) => c.id === reserveCouponId) ?? null)
     : null;
 
-  const showToast = (message: string) => {
-    setToast(message);
-    setToastAction(null);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
+  const goWallet = () => {
+    setDetailCouponId(null);
+    setDetailScrollToReview(false);
+    setWalletTab('사용가능');
+    setTab('wallet');
   };
-
-  const showClaimToast = (message: string) => {
-    setToast(message);
-    setToastAction({
-      label: '쿠폰함 보기',
-      onClick: () => {
-        setDetailCouponId(null);
-        setTab('wallet');
-        setToast(null);
-        setToastAction(null);
-      },
-    });
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => {
-      setToast(null);
-      setToastAction(null);
-    }, 4000);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    };
-  }, []);
 
   const handleLocation = () => {
     regionActions.setRegion(DEFAULT_REGION);
-    showToast('산본동으로 맞췄어요.');
     if (tab === 'profile') setTab('home');
   };
 
@@ -95,8 +67,7 @@ export default function App() {
           {tab === 'home' ? (
             <HomeScreen
               onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
-              onToast={showToast}
-              onClaimToast={showClaimToast}
+              onGoWallet={goWallet}
             />
           ) : null}
 
@@ -117,13 +88,11 @@ export default function App() {
               }}
               walletTab={walletTab}
               onWalletTabChange={setWalletTab}
-              onToast={showToast}
             />
           ) : null}
 
           {tab === 'experience' ? (
             <ExperienceScreen
-              onToast={showToast}
               onOpenChat={(roomId) => {
                 communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
                 setTab('community');
@@ -133,12 +102,11 @@ export default function App() {
 
           {tab === 'community' ? (
             <CommunityScreen
-              onToast={showToast}
               onReturnToWallet={(walletTabName) => { setWalletTab(walletTabName); setTab('wallet'); }}
             />
           ) : null}
 
-          {tab === 'profile' ? <ProfileScreen onToast={showToast} /> : null}
+          {tab === 'profile' ? <ProfileScreen /> : null}
         </main>
 
         <BottomNav active={tab} onChange={setTab} />
@@ -180,34 +148,18 @@ export default function App() {
           onToggleLike={couponActions.toggleLike}
           onClaim={(coupon: Coupon) => {
             couponActions.claim(coupon);
-            showClaimToast(`${coupon.storeName} 쿠폰을 받았어요.`);
+            goWallet();
           }}
           onApplyJob={(coupon: Coupon) => couponActions.applyJob(coupon.id)}
           onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
           onReserve={(coupon) => setReserveCouponId(coupon.id)}
-          onToast={showToast}
         />
 
         <ReservationSheet
           coupon={reserveCoupon}
           onClose={() => setReserveCouponId(null)}
-          onConfirm={showToast}
+          onConfirm={goWallet}
         />
-
-        {toast ? (
-          <div className="animate-pop absolute bottom-[96px] left-1/2 z-[60] w-[calc(100%-40px)] max-w-[350px] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-center text-[15px] font-extrabold leading-relaxed text-white shadow-sheet" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
-            <span className="block">{toast}</span>
-            {toastAction ? (
-              <button
-                type="button"
-                onClick={toastAction.onClick}
-                className="mt-2 inline-flex h-10 items-center justify-center rounded-xl bg-white px-4 text-[15px] font-extrabold text-ink"
-              >
-                {toastAction.label}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </div>
   );

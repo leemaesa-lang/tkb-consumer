@@ -49,7 +49,6 @@ function ChatIcon({ type }: { type: string }) {
 }
 
 interface Props {
-  onToast: (message: string) => void;
   onReturnToWallet?: (tab: string) => void;
 }
 
@@ -58,7 +57,7 @@ type MeetingTab = '홈' | '참여' | '내 모임' | '채팅';
 type MeetingSort = '최신순' | '거리순' | '인기순';
 type ChatTab = '모임' | '중고거래' | '완료';
 
-export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
+export default function CommunityScreen({ onReturnToWallet }: Props) {
   const state = useAppStore();
   const {
     meetings: MEETINGS,
@@ -96,7 +95,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
     const label = file.name.replace(/\.[^.]+$/, '') || '첨부 사진';
     communityActions.sendPhoto(activeChat.id, label);
     setChatPlusOpen(false);
-    onToast('사진이 전송됐어요.');
   };
   const [chatScheduleOpen, setChatScheduleOpen] = useState(false);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
@@ -132,12 +130,8 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
 
   const toggleJoin = (meeting: Meeting) => {
     const joined = joinedIds.includes(meeting.id);
-    if (!joined && meeting.memberCount >= meeting.maxMembers) {
-      onToast('정원이 찼어요. 가입할 수 없어요.');
-      return;
-    }
+    if (!joined && meeting.memberCount >= meeting.maxMembers) return;
     communityActions.toggleJoin(meeting.id);
-    onToast(joined ? `${meeting.title}에서 나갔어요.` : `${meeting.title}에 참여했어요.`);
   };
 
   const openMeetingChat = (meeting: Meeting) => {
@@ -146,14 +140,7 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
   };
 
   const openMarketChat = (item: MarketItem) => {
-    if (item.mine) {
-      onToast('내 상품에는 채팅을 시작할 수 없어요.');
-      return;
-    }
-    if (item.status === '판매완료') {
-      onToast('거래완료된 상품은 채팅을 시작할 수 없어요.');
-      return;
-    }
+    if (item.mine || item.status === '판매완료') return;
     const roomId = communityActions.ensureMarketChat(item);
     communityActions.openChat(roomId, { kind: '목록' });
     setSelectedItem(null);
@@ -178,7 +165,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
     const text = chatInput.trim();
     if (!text) return;
     if (activeChat.blocked) {
-      onToast('차단한 상대에게는 메시지를 보낼 수 없어요.');
       return;
     }
     communityActions.sendChat(activeChat.id, text);
@@ -552,8 +538,7 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
                             type="button"
                             onClick={() => {
                               communityActions.toggleEventAttending(event.id);
-                              onToast(event.attending ? '일정 참석이 취소됐어요.' : '일정에 참석해요.');
-                            }}
+                              }}
                             className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[15px] font-extrabold ${
                               event.attending ? 'bg-canvas text-sub' : 'bg-brand text-white'
                             }`}
@@ -618,7 +603,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
               communityActions.updateMeeting(meeting);
               setMeetingEditOpen(false);
               setMeetingTab('내 모임');
-              onToast('모임이 수정됐어요.');
             }}
           />
         ) : null}
@@ -640,7 +624,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
                 setDissolveOpen(false);
                 setSelectedMeetingId(null);
                 setMeetingTab('내 모임');
-                onToast('모임이 해제됐어요.');
               }}
               className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
             >
@@ -656,7 +639,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
             meetingId={selectedMeeting.id}
             onDone={() => {
               setEventOpen(false);
-              onToast('일정이 만들어졌어요.');
             }}
           />
         ) : null}
@@ -729,7 +711,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
                         onClick={() => {
                           communityActions.setMarketItemStatus(selectedItem.id, status);
                           setSelectedItem({ ...selectedItem, status });
-                          onToast(`판매 상태가 ${status}으로 바뀌었어요.`);
                         }}
                         className={`flex h-11 items-center justify-center rounded-xl text-[15px] font-extrabold ${
                           selectedItem.status === status ? 'bg-brand text-white' : 'bg-canvas text-sub'
@@ -816,7 +797,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
                 if (selectedItem) communityActions.deleteMarketItem(selectedItem.id);
                 setDeleteItemOpen(false);
                 setSelectedItem(null);
-                onToast('상품이 삭제됐어요.');
               }}
               className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
             >
@@ -834,16 +814,13 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
             if (editingItem) {
               communityActions.updateMarketItem(item);
               setSelectedItem(item);
-              onToast('상품이 수정됐어요.');
             } else {
               communityActions.createMarketItem(item);
               setMarketCategory('전체');
-              onToast('판매 글이 등록됐어요.');
             }
             setSellOpen(false);
             setEditingItem(null);
           }}
-          onToast={onToast}
         />
       </BottomSheet>
 
@@ -855,7 +832,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
             setCreateOpen(false);
             setMeetingTab('내 모임');
             setTopic('전체');
-            onToast('모임이 만들어졌어요.');
           }}
         />
       </BottomSheet>
@@ -902,7 +878,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
                   type="button"
                   onClick={() => {
                     communityActions.setBlocked(activeChat.id, !activeChat.blocked);
-                    onToast(activeChat.blocked ? '차단이 해제됐어요.' : '상대가 차단됐어요.');
                   }}
                   className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                 >
@@ -930,7 +905,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
                           type="button"
                           onClick={() => {
                             communityActions.setMarketItemStatus(activeChat.itemId as string, status);
-                            onToast(`상품 상태가 ${status}으로 바뀌었어요.`);
                           }}
                           className="flex h-10 items-center justify-center rounded-xl bg-canvas text-[14px] font-extrabold text-sub"
                         >
@@ -1042,7 +1016,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
             onDone={(title, when, place, capacity) => {
               communityActions.sendSchedule(activeChat.id, title, when, place, capacity);
               setChatScheduleOpen(false);
-              onToast('일정 제안이 전송됐어요.');
             }}
           />
         ) : null}
@@ -1063,7 +1036,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
             disabled={!reportReason.trim()}
             onClick={() => {
               setReportOpen(false);
-              onToast('신고가 접수됐어요.');
             }}
             className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${reportReason.trim() ? 'bg-brand' : 'bg-gray-300'}`}
           >
@@ -1086,7 +1058,6 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
               onClick={() => {
                 if (activeChat) communityActions.deleteCompletedChat(activeChat.id);
                 setDeleteChatOpen(false);
-                onToast('완료 대화가 삭제됐어요.');
               }}
               className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
             >
@@ -1101,11 +1072,9 @@ export default function CommunityScreen({ onToast, onReturnToWallet }: Props) {
 
 function SellForm({
   onDone,
-  onToast,
   initial,
 }: {
   onDone: (item: MarketItem) => void;
-  onToast: (msg: string) => void;
   initial?: MarketItem | null;
 }) {
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -1131,7 +1100,6 @@ function SellForm({
                 return;
               }
               if (photos.length >= 6) {
-                onToast('사진은 최대 6장까지 등록할 수 있어요.');
                 return;
               }
               setPhotos((prev) => [...prev, `${i + 1}번째 사진`]);
