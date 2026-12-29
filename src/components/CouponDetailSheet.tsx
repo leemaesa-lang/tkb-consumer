@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp } from 'lucide-react';
+import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Navigation, Phone, Star, ThumbsUp, X } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
 import BottomSheet from './BottomSheet';
@@ -33,6 +33,8 @@ const REVIEWS = [
 export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, jobCancelled = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onGoJobHistory, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
   const reviewRef = useRef<HTMLElement | null>(null);
   const [claimError, setClaimError] = useState('');
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [copyMessage, setCopyMessage] = useState('');
   useEffect(() => {
     if (scrollToReview) {
       reviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -41,6 +43,8 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
 
   useEffect(() => {
     setClaimError('');
+    setLocationOpen(false);
+    setCopyMessage('');
   }, [coupon?.id]);
 
   if (!coupon) return null;
@@ -61,9 +65,9 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
   const copyAddress = async () => {
     try {
       await navigator.clipboard.writeText(coupon.address);
-
+      setCopyMessage('주소가 복사됐어요.');
     } catch {
-      // 주소복사가 안 되면 화면은 그대로 둔다.
+      setCopyMessage('주소 복사에 실패했어요.');
     }
   };
 
@@ -123,14 +127,13 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
           >
             <Phone size={19} className="text-brand" /> 전화
           </a>
-          <a
-            href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => setLocationOpen(true)}
             className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <MapPin size={19} className="text-brand" /> 매장 위치
-          </a>
+          </button>
           <button
             type="button"
             onClick={copyAddress}
@@ -146,6 +149,7 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
             <MessageCircle size={19} className="text-brand" /> 카톡선물하기
           </button>
         </div>
+        {copyMessage ? <p className="mt-2 text-[14px] font-extrabold text-sub">{copyMessage}</p> : null}
 
         <div className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-sub">
           <MapPin size={15} className="shrink-0 text-sub" />
@@ -268,6 +272,49 @@ export default function CouponDetailSheet({ coupon, scrollToReview = false, revi
           )}
         </div>
       </div>
+
+      {locationOpen ? (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true" aria-label="매장 위치">
+          <div className="w-full max-w-[390px] rounded-[24px] bg-white p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-[20px] font-extrabold text-ink">{coupon.storeName}</h3>
+                <p className="mt-1 text-[15px] font-semibold leading-relaxed text-sub">{coupon.address}</p>
+              </div>
+              <button type="button" onClick={() => setLocationOpen(false)} aria-label="매장 위치 닫기" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-sub">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="mt-4 flex h-[180px] items-center justify-center rounded-2xl bg-brand-light">
+              <span className="flex flex-col items-center gap-2 text-brand">
+                <MapPin size={44} className="fill-brand text-white" />
+                <span className="text-[16px] font-extrabold text-ink">{coupon.storeName}</span>
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <a
+                href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-soft text-[15px] font-extrabold text-sub"
+              >
+                <MapPin size={17} /> 지도 앱 열기
+              </a>
+              <a
+                href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-brand text-[15px] font-extrabold text-white"
+              >
+                <Navigation size={17} /> 길찾기
+              </a>
+            </div>
+            <button type="button" onClick={() => setLocationOpen(false)} className="mt-2 flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-extrabold text-sub">
+              닫기
+            </button>
+          </div>
+        </div>
+      ) : null}
     </BottomSheet>
   );
 }

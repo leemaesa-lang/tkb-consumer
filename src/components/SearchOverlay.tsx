@@ -1,5 +1,8 @@
 import { Clock, Search, Trash2, TrendingUp, X } from 'lucide-react';
 import { POPULAR_KEYWORDS } from '../data/mockData';
+import type { Coupon } from '../data/types';
+import { useAppStore } from '../hooks/useAppStore';
+import { formatWon } from '../utils/format';
 
 interface Props {
   open: boolean;
@@ -9,15 +12,24 @@ interface Props {
   onQueryChange: (value: string) => void;
   onSubmit: (value: string) => void;
   onClearRecent: () => void;
+  onOpenCoupon?: (coupon: Coupon) => void;
 }
 
-export default function SearchOverlay({ open, query, recent, onClose, onQueryChange, onSubmit, onClearRecent }: Props) {
+export default function SearchOverlay({ open, query, recent, onClose, onQueryChange, onSubmit, onClearRecent, onOpenCoupon }: Props) {
+  const state = useAppStore();
   if (!open) return null;
 
   const submit = (value: string) => {
     onSubmit(value.trim());
     onClose();
   };
+
+  const q = query.trim().toLowerCase();
+  const results = q
+    ? state.coupons.filter((coupon) =>
+        `${coupon.storeName} ${coupon.benefit} ${coupon.subCategory} ${coupon.regionLabel} ${coupon.address}`.toLowerCase().includes(q),
+      )
+    : [];
 
   return (
     <div className="absolute inset-0 z-50 bg-black/30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -61,6 +73,36 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
       </form>
 
       <div className="smooth-scroll absolute inset-x-0 bottom-0 top-[116px] overflow-y-auto bg-white px-5 pb-6 pt-2">
+        {q ? (
+          <section className="mt-4">
+            <h3 className="text-[17px] font-extrabold text-ink">검색 결과</h3>
+            {results.length === 0 ? (
+              <p className="mt-3 text-[16px] font-extrabold text-sub">일치하는 쿠폰이 없어요.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-line">
+                {results.map((coupon) => (
+                  <li key={coupon.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        submit(query);
+                        onOpenCoupon?.(coupon);
+                      }}
+                      className="flex w-full items-center gap-3 py-3 text-left"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span>
+                        <span className="block truncate text-[15px] font-semibold text-sub">{coupon.benefit}</span>
+                      </span>
+                      <span className="shrink-0 text-[16px] font-extrabold text-ink">{coupon.isJob ? '알바 모집' : formatWon(coupon.salePrice)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+
         <section className="mt-4">
           <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-ink">
             <TrendingUp size={17} className="text-brand" /> 인기 검색어

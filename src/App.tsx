@@ -132,6 +132,11 @@ export default function App() {
           onQueryChange={searchActions.setInput}
           onSubmit={handleSearchSubmit}
           onClearRecent={searchActions.clearRecent}
+          onOpenCoupon={(coupon) => {
+            setDetailScrollToReview(false);
+            setDetailCouponId(coupon.id);
+            setTab('home');
+          }}
         />
 
         <NoticeSheet
