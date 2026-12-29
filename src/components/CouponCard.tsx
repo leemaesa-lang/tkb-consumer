@@ -11,12 +11,13 @@ interface Props {
   jobCancelled?: boolean;
   onToggleLike: (id: string) => void;
   onOpen: (coupon: Coupon) => void;
+  onOpenMedia?: (coupon: Coupon) => void;
   onClaim: (coupon: Coupon) => void;
   onApplyJob?: (coupon: Coupon) => void;
   onCancelJob?: (coupon: Coupon) => void;
 }
 
-export default function CouponCard({ coupon, liked, owned, jobApplied = false, jobCancelled = false, onToggleLike, onOpen, onClaim, onApplyJob, onCancelJob }: Props) {
+export default function CouponCard({ coupon, liked, owned, jobApplied = false, jobCancelled = false, onToggleLike, onOpen, onOpenMedia, onClaim, onApplyJob, onCancelJob }: Props) {
   const ended = coupon.status === 'ended' || coupon.stock === 0;
   const distanceLabel = coupon.distanceKm < 1 ? `${Math.round(coupon.distanceKm * 1000)}m` : `${coupon.distanceKm.toFixed(1)}km`;
 
@@ -28,9 +29,9 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, j
       >
         <button
           type="button"
-          onClick={() => onOpen(coupon)}
+          onClick={() => (onOpenMedia ?? onOpen)(coupon)}
           className="block h-full w-full"
-          aria-label={`${coupon.storeName} 상세 보기`}
+          aria-label={`${coupon.storeName} 사진 크게 보기`}
         >
           <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
         </button>
