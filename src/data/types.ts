@@ -108,6 +108,7 @@ export interface ChatMessage {
   scheduleWhen?: string;
   schedulePlace?: string;
   scheduleCapacity?: number;
+  scheduleEventId?: string;
 }
 
 export type ChatReturn =

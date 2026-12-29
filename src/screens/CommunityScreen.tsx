@@ -244,7 +244,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   type="button"
                   role="tab"
                   aria-selected={meetingTab === item}
-                  onClick={() => setMeetingTab(item)}
+                  onClick={() => {
+                    setMeetingTab(item);
+                    if (item === '채팅') setChatTab('중고거래');
+                  }}
                   className={`relative flex min-h-[40px] flex-1 items-center justify-center rounded-lg px-1 py-1.5 text-[14px] leading-[1.35] ${
                     meetingTab === item ? 'bg-[#1F2937] font-extrabold text-white' : 'font-semibold text-sub'
                   }`}
@@ -606,14 +609,21 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           </p>
                           <button
                             type="button"
-                            onClick={() => {
-                              communityActions.toggleEventAttending(event.id);
-                              }}
+                            disabled={!joinedIds.includes(selectedMeeting.id)}
+                            onClick={() => communityActions.toggleEventAttending(event.id)}
                             className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[15px] font-extrabold ${
-                              event.attending ? 'bg-soft text-sub' : 'bg-brand text-white'
+                              !joinedIds.includes(selectedMeeting.id)
+                                ? 'bg-soft text-sub'
+                                : event.attending
+                                  ? 'bg-soft text-sub'
+                                  : 'bg-brand text-white'
                             }`}
                           >
-                            {event.attending ? '참석 취소' : '참석하기'}
+                            {joinedIds.includes(selectedMeeting.id)
+                              ? event.attending
+                                ? '참석 취소'
+                                : '참석하기'
+                              : '가입 후 참석 가능'}
                           </button>
                         </li>
                       ))}
@@ -622,22 +632,32 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggleJoin(selectedMeeting)}
-                  className={`flex h-[52px] items-center justify-center rounded-xl text-[16px] font-extrabold ${
-                    joinedIds.includes(selectedMeeting.id) ? 'bg-soft text-sub' : 'bg-brand text-white'
-                  }`}
-                >
-                  {joinedIds.includes(selectedMeeting.id) ? '탈퇴하기' : '가입하기'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openMeetingChat(selectedMeeting)}
-                  className="flex h-[52px] items-center justify-center gap-1.5 rounded-xl bg-soft text-[16px] font-extrabold text-sub"
-                >
-                  <MessageCircle size={17} /> 채팅방 열기
-                </button>
+                {joinedIds.includes(selectedMeeting.id) ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openMeetingChat(selectedMeeting)}
+                      className="flex h-[52px] items-center justify-center gap-1.5 rounded-xl bg-brand text-[16px] font-extrabold text-white"
+                    >
+                      <MessageCircle size={17} /> 채팅방 입장하기
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleJoin(selectedMeeting)}
+                      className="flex h-[52px] items-center justify-center rounded-xl bg-soft text-[16px] font-extrabold text-sub"
+                    >
+                      탈퇴하기
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => toggleJoin(selectedMeeting)}
+                    className="col-span-2 flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
+                  >
+                    모임 가입하기
+                  </button>
+                )}
               </div>
 
               {selectedMeeting.host ? (
@@ -1004,11 +1024,27 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         사진 · {msg.photoLabel ?? msg.text}
                       </span>
                     ) : msg.kind === '일정' ? (
-                      <span className="max-w-[80%] rounded-2xl rounded-bl-md bg-brand-light px-3.5 py-2.5 text-[15px] font-extrabold text-ink">
+                      <span className="block max-w-[80%] rounded-2xl rounded-bl-md bg-brand-light px-3.5 py-2.5 text-[15px] font-extrabold text-ink">
                         일정 제안 · {msg.scheduleTitle}
                         <span className="block text-[13px] font-semibold text-sub">
                           {msg.scheduleWhen} · {msg.schedulePlace} · 정원 {msg.scheduleCapacity}명
                         </span>
+                        {msg.scheduleEventId
+                          ? (() => {
+                              const linkedEvent = meetingEvents.find((e) => e.id === msg.scheduleEventId);
+                              return linkedEvent ? (
+                                <button
+                                  type="button"
+                                  onClick={() => communityActions.toggleEventAttending(linkedEvent.id)}
+                                  className={`mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-extrabold ${
+                                    linkedEvent.attending ? 'bg-white text-sub' : 'bg-brand text-white'
+                                  }`}
+                                >
+                                  {linkedEvent.attending ? '참석 취소' : '참석하기'}
+                                </button>
+                              ) : null;
+                            })()
+                          : null}
                       </span>
                     ) : (
                       <span className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-[16px] leading-relaxed ${msg.from === 'me' ? 'rounded-br-md bg-brand text-white' : 'rounded-bl-md bg-gray-100 text-gray-800'}`}>
@@ -1725,8 +1761,8 @@ function EventForm({ meetingId, onDone }: { meetingId: string; onDone: () => voi
             time,
             place: place.trim(),
             capacity,
-            attendeeCount: 1,
-            attending: true,
+            attendeeCount: 0,
+            attending: false,
           });
           onDone();
         }}

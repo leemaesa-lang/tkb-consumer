@@ -424,6 +424,13 @@ export class MockStore {
       meetings: this.state.meetings.map((m) =>
         m.id === id ? { ...m, memberCount: Math.max(0, m.memberCount + (joined ? -1 : 1)) } : m,
       ),
+      meetingEvents: joined
+        ? this.state.meetingEvents.map((e) =>
+            e.meetingId === id && e.attending
+              ? { ...e, attending: false, attendeeCount: Math.max(0, e.attendeeCount - 1) }
+              : e,
+          )
+        : this.state.meetingEvents,
     });
   }
 
@@ -549,13 +556,36 @@ export class MockStore {
   }
 
   appendChatSchedule(roomId: string, title: string, when: string, place: string, capacity: number) {
+    const room = this.state.chats.find((c) => c.id === roomId);
+    const eventId = room?.meetingId ? `ev-chat-${Date.now()}` : undefined;
+    const spaceAt = when.lastIndexOf(' ');
+    const eventDate = spaceAt > 0 ? when.slice(0, spaceAt) : when;
+    const eventTime = spaceAt > 0 ? when.slice(spaceAt + 1) : '';
     const msg: ChatMessage = {
       id: `cm-s-${Date.now()}`, roomId, from: 'me', text: title, kind: '일정',
       scheduleTitle: title, scheduleWhen: when, schedulePlace: place, scheduleCapacity: capacity,
+      ...(eventId ? { scheduleEventId: eventId } : {}),
     };
     this.setState({
       chatMessages: [...this.state.chatMessages, msg],
       chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, lastMessage: `일정 제안: ${title}`, time: '방금 전' } : c)),
+      meetingEvents:
+        eventId && room?.meetingId
+          ? [
+              {
+                id: eventId,
+                meetingId: room.meetingId,
+                title,
+                date: eventDate,
+                time: eventTime,
+                place,
+                capacity,
+                attendeeCount: 0,
+                attending: false,
+              },
+              ...this.state.meetingEvents,
+            ]
+          : this.state.meetingEvents,
     });
   }
 
