@@ -9,13 +9,11 @@ import { isStandaloneMode } from '../services/installPrompt';
  * - 홈 진입 약 2.5초 후 노출한다.
  * - standalone 실행이거나 설치 완료 이벤트를 받으면 숨긴다.
  * - 닫으면 메모리 스토어에 기록해 현재 세션 동안 다시 보이지 않는다.
- * - 설치 프롬프트가 없는 브라우저(iOS 등)에서는 버튼을 비활성화하지 않고
- *   배너 안에 수동 추가 안내를 함께 보여 준다.
+ * - 설치 프롬프트가 없는 브라우저에서도 앱깔기 버튼은 그대로 누를 수 있게 둔다.
  */
 export default function InstallBanner() {
   const state = useAppStore();
   const [visible, setVisible] = useState(false);
-  const [showManualGuide, setShowManualGuide] = useState(false);
 
   useEffect(() => {
     if (isStandaloneMode()) return;
@@ -28,10 +26,7 @@ export default function InstallBanner() {
   if (isStandaloneMode()) return null;
 
   const handleInstall = async () => {
-    const prompted = await installActions.prompt();
-    if (!prompted) {
-      setShowManualGuide(true);
-    }
+    await installActions.prompt();
   };
 
   return (
@@ -48,15 +43,6 @@ export default function InstallBanner() {
           <p className="text-[16px] font-extrabold leading-snug text-ink">
             소비자의 현명한 소비요정 팅커밸
           </p>
-          {showManualGuide || !state.installPromptReady ? (
-            <p className="mt-1 text-[14px] font-semibold leading-snug text-sub">
-              공유/메뉴 → 홈 화면에 추가
-            </p>
-          ) : (
-            <p className="mt-1 text-[14px] font-semibold leading-snug text-sub">
-              홈 화면에 추가해 앱처럼 바로 열어보세요.
-            </p>
-          )}
         </div>
         <button
           type="button"
