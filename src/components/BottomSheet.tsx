@@ -8,9 +8,10 @@ interface Props {
   children: ReactNode;
   maxHeight?: string;
   widthClass?: string;
+  topInset?: boolean;
 }
 
-export default function BottomSheet({ open, onClose, title, children, maxHeight = '86dvh', widthClass = 'max-w-[430px]' }: Props) {
+export default function BottomSheet({ open, onClose, title, children, maxHeight = '86dvh', widthClass = 'max-w-[430px]', topInset = false }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 상세·시트가 열리면 이전 스크롤 위치를 이어받지 않고 무조건 최상단에서 시작한다.
@@ -34,7 +35,12 @@ export default function BottomSheet({ open, onClose, title, children, maxHeight 
   if (!open) return null;
 
   return (
-    <div className="absolute inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
+    <div
+      className="absolute inset-0 z-50 flex items-end justify-center"
+      role="dialog"
+      aria-modal="true"
+      style={topInset ? { paddingTop: 'calc(env(safe-area-inset-top) + 8px)' } : undefined}
+    >
       <button
         type="button"
         aria-label="닫기"

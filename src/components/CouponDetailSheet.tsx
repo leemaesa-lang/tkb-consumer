@@ -64,7 +64,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
   };
 
   return (
-    <BottomSheet open onClose={onClose}>
+    <BottomSheet open onClose={onClose} topInset maxHeight="calc(100dvh - env(safe-area-inset-top) - 8px)">
       <div className="relative flex h-[176px] items-center justify-center" style={{ backgroundColor: coupon.thumbBg }}>
         <span className="h-[120px] w-[120px] overflow-hidden rounded-2xl"><ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} /></span>
         {coupon.discountRate > 0 ? (
@@ -82,7 +82,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
         </button>
       </div>
 
-      <div className="px-5 pb-4 pt-4">
+      <div className="px-5 pb-5 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-[22px] font-extrabold text-ink">{coupon.storeName}</h2>
@@ -105,7 +105,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
 
         <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[17px] font-extrabold text-ink">{coupon.benefit}</p>
         <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p>
-        <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[15px] leading-relaxed text-sub">{coupon.notice}</p>
+        <p className="mt-3 whitespace-normal break-words rounded-xl bg-gray-50 px-4 py-3 text-[15px] leading-[1.6] text-sub">{coupon.notice}</p>
         {!coupon.isJob && typeof coupon.stock === 'number' ? (
           <p className="mt-2 text-[14px] font-extrabold text-sub">
             {coupon.stock > 0 ? `발급 가능 ${coupon.stock}개 남았어요.` : '마감되어 발급할 수 없어요.'}
@@ -189,7 +189,10 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
           <p className="mt-3 text-[15px] leading-relaxed font-extrabold text-brand">지원이 접수됐어요. 내 지원 내역에서 상태를 확인할 수 있어요.</p>
         ) : null}
 
-        <div className="sticky bottom-0 -mx-5 mt-5 flex gap-2 bg-white px-5 pb-2 pt-3">
+        <div
+          className="sticky bottom-0 -mx-5 mt-5 flex gap-2 bg-white px-5 pt-3"
+          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
+        >
           <button
             type="button"
             onClick={() => onToggleRecommend?.(coupon.id)}
