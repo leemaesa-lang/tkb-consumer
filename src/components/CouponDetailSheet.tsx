@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
@@ -6,6 +7,8 @@ import { ThumbImage } from './CategoryIcon';
 
 interface Props {
   coupon: Coupon | null;
+  scrollToReview?: boolean;
+  reviews?: Array<{ couponId: string; text: string; rating: number }>;
   liked: boolean;
   owned: boolean;
   jobApplied?: boolean;
@@ -23,7 +26,14 @@ const REVIEWS = [
   { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
 ];
 
-export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onToast }: Props) {
+export default function CouponDetailSheet({ coupon, scrollToReview = false, reviews = [], liked, owned, jobApplied = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onReserve, onToast }: Props) {
+  const reviewRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (scrollToReview) {
+      reviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [scrollToReview, coupon?.id]);
+
   if (!coupon) return null;
 
   const copyAddress = async () => {
@@ -78,6 +88,11 @@ export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = f
         <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[17px] font-extrabold text-ink">{coupon.benefit}</p>
         <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p>
         <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[15px] leading-relaxed text-sub">{coupon.notice}</p>
+        {!coupon.isJob && typeof coupon.stock === 'number' ? (
+          <p className="mt-2 text-[14px] font-extrabold text-sub">
+            {coupon.stock > 0 ? `발급 가능 ${coupon.stock}개 남았어요.` : '마감되어 발급할 수 없어요.'}
+          </p>
+        ) : null}
 
         <div className="mt-4 grid grid-cols-4 gap-2">
           <a
@@ -115,7 +130,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = f
           <span className="truncate">{coupon.address}</span>
         </div>
 
-        <section className="mt-6">
+        <section ref={reviewRef} className="mt-6 scroll-mt-4">
           <h3 className="text-[18px] font-extrabold text-ink">리뷰 요약</h3>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
             <span className="text-[28px] font-extrabold text-ink">{coupon.rating.toFixed(1)}</span>
@@ -124,6 +139,18 @@ export default function CouponDetailSheet({ coupon, liked, owned, jobApplied = f
               <p className="text-[15px] font-semibold text-sub">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
             </div>
           </div>
+          {reviews.length > 0 ? (
+            <ul className="mt-3 space-y-3">
+              {reviews.map((review, idx) => (
+                <li key={idx} className="border-b border-line pb-3 last:border-0">
+                  <p className="text-[15px] font-extrabold text-ink">
+                    산본주민 <span className="ml-1 inline-flex items-center gap-0.5 text-amber-600"><Star size={14} className="fill-amber-400 text-amber-400" /> {review.rating}</span>
+                  </p>
+                  <p className="mt-1 text-[16px] leading-relaxed font-extrabold text-gray-800">{review.text}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <ul className="mt-3 space-y-3">
             {REVIEWS.map((review) => (
               <li key={review.name} className="border-b border-line pb-3 last:border-0">

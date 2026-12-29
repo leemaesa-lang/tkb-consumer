@@ -16,7 +16,7 @@ interface Props {
 }
 
 export default function CouponCard({ coupon, liked, owned, jobApplied = false, onToggleLike, onOpen, onClaim, onApplyJob, onCancelJob }: Props) {
-  const ended = coupon.status === 'ended';
+  const ended = coupon.status === 'ended' || coupon.stock === 0;
 
   return (
     <article className="flex h-[120px] w-full gap-3 border-b border-line bg-white px-4 py-3">

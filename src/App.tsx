@@ -14,7 +14,7 @@ import ExperienceScreen from './screens/ExperienceScreen';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
-import { couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
@@ -23,6 +23,8 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [detailCouponId, setDetailCouponId] = useState<string | null>(null);
+  const [detailScrollToReview, setDetailScrollToReview] = useState(false);
+  const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [toastAction, setToastAction] = useState<{ label: string; onClick: () => void } | null>(null);
@@ -30,7 +32,9 @@ export default function App() {
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
-  const reserveCoupon = reserveCouponId ? (state.coupons.find((c) => c.id === reserveCouponId) ?? null) : null;
+  const reserveCoupon = reserveCouponId
+    ? (state.wallet.find((c) => c.id === reserveCouponId) ?? state.coupons.find((c) => c.id === reserveCouponId) ?? null)
+    : null;
 
   const showToast = (message: string) => {
     setToast(message);
@@ -90,7 +94,7 @@ export default function App() {
         <main className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {tab === 'home' ? (
             <HomeScreen
-              onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
+              onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
               onToast={showToast}
               onClaimToast={showClaimToast}
             />
@@ -100,16 +104,26 @@ export default function App() {
             <WalletScreen
               onReserve={(coupon) => setReserveCouponId(coupon.id)}
               onChat={(coupon) => {
+                const roomId = couponActions.ensureCouponChatRoom(coupon.id, `${coupon.storeName} 예약 문의`);
+                communityActions.openChat(roomId, { kind: '쿠폰함', tab: '사용가능' });
                 setTab('community');
-                showToast(`${coupon.storeName} 채팅으로 이동했어요.`);
               }}
+              onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
+              onOpenReview={(coupon) => { setDetailScrollToReview(true); setDetailCouponId(coupon.id); }}
+              walletTab={walletTab}
+              onWalletTabChange={setWalletTab}
               onToast={showToast}
             />
           ) : null}
 
           {tab === 'experience' ? <ExperienceScreen onToast={showToast} /> : null}
 
-          {tab === 'community' ? <CommunityScreen onToast={showToast} /> : null}
+          {tab === 'community' ? (
+            <CommunityScreen
+              onToast={showToast}
+              onReturnToWallet={(walletTabName) => { setWalletTab(walletTabName); setTab('wallet'); }}
+            />
+          ) : null}
 
           {tab === 'profile' ? <ProfileScreen onToast={showToast} /> : null}
         </main>
@@ -142,10 +156,12 @@ export default function App() {
 
         <CouponDetailSheet
           coupon={detailCoupon}
+          scrollToReview={detailScrollToReview}
+          reviews={state.couponReviews.filter((r) => r.couponId === detailCoupon?.id)}
           liked={detailCoupon ? state.likedIds.includes(detailCoupon.id) : false}
           owned={detailCoupon ? state.wallet.some((c) => c.id === detailCoupon.id) : false}
           jobApplied={detailCoupon ? state.jobAppliedIds.includes(detailCoupon.id) : false}
-          onClose={() => setDetailCouponId(null)}
+          onClose={() => { setDetailCouponId(null); setDetailScrollToReview(false); }}
           onToggleLike={couponActions.toggleLike}
           onClaim={(coupon: Coupon) => {
             couponActions.claim(coupon);

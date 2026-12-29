@@ -11,9 +11,12 @@ import {
 import type {
   ChatRoom,
   Coupon,
+  ChatMessage,
+  ChatReturn,
   Experience,
   MarketItem,
   Meeting,
+  MeetingEvent,
   NoticeItem,
   Region,
   SortKey,
@@ -26,7 +29,7 @@ import type {
  * - 실제 서버 연결 전에는 메모리 목업으로 동작한다 (브라우저 저장소 미사용).
  * - PIN 평문은 상태에 보관하지 않는다. 매장 확인 완료 여부만 둔다.
  */
-export type WalletHistoryKind = '반환' | '예약 취소' | '사용 완료';
+export type WalletHistoryKind = '반환' | '예약 취소' | '사용 완료' | '회수됨' | '만료';
 
 export interface WalletHistoryItem {
   id: string;
@@ -38,6 +41,12 @@ export interface WalletHistoryItem {
   thumbBg: string;
   categoryId: string;
   subCategory: string;
+}
+
+export interface CouponReview {
+  couponId: string;
+  text: string;
+  rating: number;
 }
 
 export interface AppState {
@@ -61,7 +70,12 @@ export interface AppState {
   joinedMeetingIds: string[];
   marketItems: MarketItem[];
   chats: ChatRoom[];
-  chatMessages: Array<{ from: 'me' | 'other'; text: string }>;
+  chatMessages: ChatMessage[];
+  chatReturn: ChatReturn;
+  activeChatId: string | null;
+  meetingEvents: MeetingEvent[];
+  likedItemIds: string[];
+  couponReviews: CouponReview[];
   nickname: string;
   favoriteRegions: string[];
   alarmSettings: { coupon: boolean; experience: boolean; community: boolean; marketing: boolean };
@@ -89,7 +103,20 @@ export function createInitialState(): AppState {
     joinedMeetingIds: MEETINGS.filter((m) => m.joined).map((m) => m.id),
     marketItems: MARKET_ITEMS,
     chats: CHATS,
-    chatMessages: [{ from: 'other', text: '안녕하세요! 이번 모임 일정 확인했어요.' }],
+    chatMessages: [
+      { id: 'cm1', roomId: 'ch1', from: 'other', text: '안녕하세요! 이번 모임 일정 확인했어요.', kind: '글' },
+      { id: 'cm2', roomId: 'ch1', from: 'other', text: '이번 주 책 정했어요!', kind: '글' },
+      { id: 'cm3', roomId: 'ch2', from: 'other', text: '안녕하세요. 오늘 저녁 직거래 가능해요.', kind: '글' },
+      { id: 'cm4', roomId: 'ch3', from: 'other', text: '거래 완료했습니다. 감사합니다!', kind: '글' },
+    ],
+    chatReturn: { kind: '목록' },
+    activeChatId: null,
+    meetingEvents: [
+      { id: 'ev1', meetingId: 'm3', title: '이번 주 독서 모임', date: '목요일', time: '19:00', place: '산본도서관 2층', capacity: 12, attendeeCount: 9, attending: true },
+      { id: 'ev2', meetingId: 'm1', title: '아침 산책 일정', date: '내일', time: '07:00', place: '수리산역 2번 출구 앞', capacity: 30, attendeeCount: 18, attending: false },
+    ],
+    likedItemIds: ['mk1'],
+    couponReviews: [],
     nickname: '산본주민',
     favoriteRegions: ['산본동'],
     alarmSettings: { coupon: true, experience: true, community: false, marketing: false },
@@ -169,12 +196,17 @@ export class MockStore {
 
   claimCoupon(coupon: Coupon) {
     if (this.state.wallet.some((c) => c.id === coupon.id)) return;
+    if (coupon.status === 'ended') return;
+    if (typeof coupon.stock === 'number' && coupon.stock <= 0) return;
     this.setState({
       wallet: [{ ...coupon, expiresAt: '2027-01-31', pinVerified: false }, ...this.state.wallet],
+      coupons: this.state.coupons.map((c) =>
+        c.id === coupon.id && typeof c.stock === 'number' ? { ...c, stock: Math.max(0, c.stock - 1) } : c,
+      ),
     });
   }
 
-  cancelWalletCoupon(id: string, kind: WalletHistoryKind = '반환') {
+  cancelWalletCoupon(id: string, kind: WalletHistoryKind = '회수됨') {
     const target = this.state.wallet.find((c) => c.id === id);
     const nextReservations = { ...this.state.reservations };
     delete nextReservations[id];
@@ -183,6 +215,11 @@ export class MockStore {
       jobAppliedIds: this.state.jobAppliedIds.filter((v) => v !== id),
       reservations: nextReservations,
     };
+    if (kind === '회수됨') {
+      patch.coupons = this.state.coupons.map((c) =>
+        c.id === id && typeof c.stock === 'number' ? { ...c, stock: c.stock + 1 } : c,
+      );
+    }
     if (target) {
       patch.walletHistory = [
         {
@@ -216,6 +253,46 @@ export class MockStore {
     this.setState({ reservations: next });
   }
 
+  /** 예약만 취소하고 쿠폰 보유는 유지한다. 완료 탭에 예약 취소 이력을 남긴다. */
+  cancelReservationOnly(couponId: string) {
+    const target = this.state.wallet.find((c) => c.id === couponId);
+    const next = { ...this.state.reservations };
+    delete next[couponId];
+    const patch: Partial<AppState> = { reservations: next };
+    if (target) {
+      patch.walletHistory = [
+        {
+          id: `${couponId}-res-${Date.now()}`,
+          couponId: target.id,
+          storeName: target.storeName,
+          benefit: target.benefit,
+          kind: '예약 취소',
+          date: '방금 전',
+          thumbBg: target.thumbBg,
+          categoryId: target.categoryId,
+          subCategory: target.subCategory,
+        },
+        ...this.state.walletHistory,
+      ];
+    }
+    this.setState(patch);
+  }
+
+  /** 완료 이력 한 건을 화면에서만 숨긴다. 쿠폰 상태는 되돌리지 않는다. */
+  removeWalletHistory(historyId: string) {
+    this.setState({ walletHistory: this.state.walletHistory.filter((h) => h.id !== historyId) });
+  }
+
+  clearWalletHistory() {
+    this.setState({ walletHistory: [] });
+  }
+
+  addCouponReview(couponId: string, text: string, rating: number) {
+    this.setState({
+      couponReviews: [{ couponId, text, rating }, ...this.state.couponReviews],
+    });
+  }
+
   verifyPin(id: string) {
     this.setState({
       wallet: this.state.wallet.map((c) => (c.id === id ? { ...c, pinVerified: true } : c)),
@@ -242,10 +319,45 @@ export class MockStore {
 
   toggleJoinMeeting(id: string) {
     const joined = this.state.joinedMeetingIds.includes(id);
+    const meeting = this.state.meetings.find((m) => m.id === id);
+    if (!joined && meeting && meeting.memberCount >= meeting.maxMembers) return;
     this.setState({
       joinedMeetingIds: joined
         ? this.state.joinedMeetingIds.filter((v) => v !== id)
         : [...this.state.joinedMeetingIds, id],
+      meetings: this.state.meetings.map((m) =>
+        m.id === id ? { ...m, memberCount: Math.max(0, m.memberCount + (joined ? -1 : 1)) } : m,
+      ),
+    });
+  }
+
+  updateMeeting(meeting: Meeting) {
+    this.setState({ meetings: this.state.meetings.map((m) => (m.id === meeting.id ? meeting : m)) });
+  }
+
+  /** 모임 해제: 참여·일정·관련 채팅 상태를 함께 정리한다. */
+  dissolveMeeting(id: string) {
+    const roomIds = this.state.chats.filter((c) => c.meetingId === id).map((c) => c.id);
+    this.setState({
+      meetings: this.state.meetings.filter((m) => m.id !== id),
+      joinedMeetingIds: this.state.joinedMeetingIds.filter((v) => v !== id),
+      meetingEvents: this.state.meetingEvents.filter((e) => e.meetingId !== id),
+      chats: this.state.chats.filter((c) => c.meetingId !== id),
+      chatMessages: this.state.chatMessages.filter((m) => !roomIds.includes(m.roomId)),
+    });
+  }
+
+  addMeetingEvent(event: MeetingEvent) {
+    this.setState({ meetingEvents: [event, ...this.state.meetingEvents] });
+  }
+
+  toggleEventAttending(id: string) {
+    this.setState({
+      meetingEvents: this.state.meetingEvents.map((e) =>
+        e.id === id
+          ? { ...e, attending: !e.attending, attendeeCount: Math.max(0, e.attendeeCount + (e.attending ? -1 : 1)) }
+          : e,
+      ),
     });
   }
 
@@ -260,12 +372,139 @@ export class MockStore {
     this.setState({ marketItems: [item, ...this.state.marketItems] });
   }
 
-  appendChatMessage(text: string) {
-    this.setState({ chatMessages: [...this.state.chatMessages, { from: 'me' as const, text }] });
+  updateMarketItem(item: MarketItem) {
+    this.setState({ marketItems: this.state.marketItems.map((m) => (m.id === item.id ? item : m)) });
   }
 
-  appendChatReply(text: string) {
-    this.setState({ chatMessages: [...this.state.chatMessages, { from: 'other' as const, text }] });
+  deleteMarketItem(id: string) {
+    const roomIds = this.state.chats.filter((c) => c.itemId === id).map((c) => c.id);
+    this.setState({
+      marketItems: this.state.marketItems.filter((m) => m.id !== id),
+      likedItemIds: this.state.likedItemIds.filter((v) => v !== id),
+      chats: this.state.chats.filter((c) => c.itemId !== id),
+      chatMessages: this.state.chatMessages.filter((m) => !roomIds.includes(m.roomId)),
+    });
+  }
+
+  setMarketItemStatus(id: string, status: MarketItem['status']) {
+    this.setState({
+      marketItems: this.state.marketItems.map((m) => (m.id === id ? { ...m, status } : m)),
+    });
+  }
+
+  toggleLikeItem(id: string) {
+    const liked = this.state.likedItemIds.includes(id);
+    this.setState({
+      likedItemIds: liked ? this.state.likedItemIds.filter((v) => v !== id) : [...this.state.likedItemIds, id],
+      marketItems: this.state.marketItems.map((m) =>
+        m.id === id ? { ...m, likeCount: Math.max(0, (m.likeCount ?? 0) + (liked ? -1 : 1)) } : m,
+      ),
+    });
+  }
+
+  appendChatMessage(roomId: string, text: string) {
+    if (this.state.chats.find((c) => c.id === roomId)?.blocked) return;
+    const msg: ChatMessage = { id: `cm-${Date.now()}`, roomId, from: 'me', text, kind: '글' };
+    this.setState({
+      chatMessages: [...this.state.chatMessages, msg],
+      chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, lastMessage: text, time: '방금 전' } : c)),
+    });
+  }
+
+  appendChatReply(roomId: string, text: string) {
+    const msg: ChatMessage = { id: `cm-r-${Date.now()}`, roomId, from: 'other', text, kind: '글' };
+    this.setState({ chatMessages: [...this.state.chatMessages, msg] });
+  }
+
+  appendChatPhoto(roomId: string, label: string) {
+    const msg: ChatMessage = { id: `cm-p-${Date.now()}`, roomId, from: 'me', text: label, kind: '사진', photoLabel: label };
+    this.setState({
+      chatMessages: [...this.state.chatMessages, msg],
+      chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, lastMessage: '사진을 보냈어요.', time: '방금 전' } : c)),
+    });
+  }
+
+  appendChatSchedule(roomId: string, title: string, when: string, place: string, capacity: number) {
+    const msg: ChatMessage = {
+      id: `cm-s-${Date.now()}`, roomId, from: 'me', text: title, kind: '일정',
+      scheduleTitle: title, scheduleWhen: when, schedulePlace: place, scheduleCapacity: capacity,
+    };
+    this.setState({
+      chatMessages: [...this.state.chatMessages, msg],
+      chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, lastMessage: `일정 제안: ${title}`, time: '방금 전' } : c)),
+    });
+  }
+
+  openChat(roomId: string, ret: ChatReturn) {
+    this.setState({
+      activeChatId: roomId,
+      chatReturn: ret,
+      chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, unread: 0 } : c)),
+    });
+  }
+
+  closeChat() {
+    this.setState({ activeChatId: null });
+  }
+
+  ensureMarketChat(item: MarketItem): string {
+    const existing = this.state.chats.find((c) => c.itemId === item.id);
+    if (existing) return existing.id;
+    const room: ChatRoom = {
+      id: `ch-item-${item.id}`,
+      type: '중고거래',
+      title: `${item.title} 판매자님`,
+      lastMessage: '안녕하세요. 문의드려요.',
+      time: '방금 전',
+      unread: 0,
+      itemId: item.id,
+    };
+    this.setState({ chats: [room, ...this.state.chats] });
+    return room.id;
+  }
+
+  ensureMeetingChat(meeting: Meeting): string {
+    const existing = this.state.chats.find((c) => c.meetingId === meeting.id);
+    if (existing) return existing.id;
+    const room: ChatRoom = {
+      id: `ch-meet-${meeting.id}`,
+      type: '모임',
+      title: meeting.title,
+      lastMessage: '모임 대화방에 들어왔어요.',
+      time: '방금 전',
+      unread: 0,
+      meetingId: meeting.id,
+    };
+    this.setState({ chats: [room, ...this.state.chats] });
+    return room.id;
+  }
+
+  ensureCouponChat(couponId: string, title: string): string {
+    const existing = this.state.chats.find((c) => c.couponId === couponId);
+    if (existing) return existing.id;
+    const room: ChatRoom = {
+      id: `ch-coupon-${couponId}`,
+      type: '모임',
+      title,
+      lastMessage: '방문 예약 문의 대화입니다.',
+      time: '방금 전',
+      unread: 0,
+      couponId,
+    };
+    this.setState({ chats: [room, ...this.state.chats] });
+    return room.id;
+  }
+
+  setChatBlocked(roomId: string, blocked: boolean) {
+    this.setState({ chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, blocked } : c)) });
+  }
+
+  deleteCompletedChat(roomId: string) {
+    this.setState({
+      chats: this.state.chats.filter((c) => c.id !== roomId),
+      chatMessages: this.state.chatMessages.filter((m) => m.roomId !== roomId),
+      activeChatId: this.state.activeChatId === roomId ? null : this.state.activeChatId,
+    });
   }
 
   setNickname(nickname: string) {

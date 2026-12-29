@@ -40,6 +40,10 @@ export interface Coupon {
   isJob?: boolean;
   jobPay?: string;
   jobTime?: string;
+  stock?: number;
+  closedWeekdays?: number[];
+  openTime?: string;
+  closeTime?: string;
 }
 
 export interface WalletCoupon extends Coupon {
@@ -75,6 +79,37 @@ export interface NoticeItem {
   kind: 'coupon' | 'experience' | 'community' | 'system';
 }
 
+export interface MeetingEvent {
+  id: string;
+  meetingId: string;
+  title: string;
+  date: string;
+  time: string;
+  place: string;
+  capacity: number;
+  attendeeCount: number;
+  attending: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  roomId: string;
+  from: 'me' | 'other';
+  text: string;
+  kind: '글' | '사진' | '일정';
+  photoLabel?: string;
+  scheduleTitle?: string;
+  scheduleWhen?: string;
+  schedulePlace?: string;
+  scheduleCapacity?: number;
+}
+
+export type ChatReturn =
+  | { kind: '목록' }
+  | { kind: '모임상세'; meetingId: string }
+  | { kind: '쿠폰함'; tab: string }
+  | { kind: '장터목록' };
+
 export interface Meeting {
   id: string;
   title: string;
@@ -82,6 +117,8 @@ export interface Meeting {
   regionLabel: string;
   memberCount: number;
   maxMembers: number;
+  host?: boolean;
+  description?: string;
   nextDate: string;
   place: string;
   distanceKm: number;
@@ -91,6 +128,11 @@ export interface Meeting {
 
 export interface MarketItem {
   id: string;
+  photos?: string[];
+  likeCount?: number;
+  chatCount?: number;
+  mine?: boolean;
+  free?: boolean;
   title: string;
   category: string;
   price: number;
@@ -109,4 +151,10 @@ export interface ChatRoom {
   lastMessage: string;
   time: string;
   unread: number;
+  meetingId?: string;
+  itemId?: string;
+  couponId?: string;
+  experienceId?: string;
+  blocked?: boolean;
+  seller?: boolean;
 }

@@ -40,7 +40,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 12000, salePrice: 7900, discountRate: 34, distanceKm: 0.3,
     rating: 4.8, reviewCount: 214, dday: 2, popularity: 98, status: 'available', thumbBg: '#FFE9D6', phone: '031-123-4501',
     address: '경기 군포시 산본로 317, 산본1동', description: '산본역 인근 로데오거리 분식 맛집. 떡볶이와 튀김, 김밥을 한 번에 즐길 수 있는 세트 쿠폰입니다.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 12, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c2', storeName: '수리산 커피랩', regionId: 'sanbon2', regionLabel: '산본2동',
@@ -48,7 +48,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 14000, salePrice: 8900, discountRate: 36, distanceKm: 0.6,
     rating: 4.9, reviewCount: 187, dday: 1, popularity: 95, status: 'available', thumbBg: '#F1F3F5', phone: '031-123-4502',
     address: '경기 군포시 산본로 385, 산본2동', description: '수리산역 도보 3분. 직접 로스팅한 원두로 만든 커피와 수제 케이크를 합리적인 가격에 만나보세요.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 8, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c3', storeName: '산본동 한솥밥집', regionId: 'sanbon', regionLabel: '산본동',
@@ -56,7 +56,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 11000, salePrice: 6900, discountRate: 37, distanceKm: 0.8,
     rating: 4.7, reviewCount: 302, dday: 3, popularity: 92, status: 'available', thumbBg: '#FFF3D6', phone: '031-123-4503',
     address: '경기 군포시 산본로 298, 산본동', description: '매일 아침 준비하는 반찬과 따뜻한 솥밥. 점심 특선으로 가장 많이 찾는 산본동 한식 쿠폰입니다.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 20, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c4', storeName: '산본 헤어온', regionId: 'sanbon1', regionLabel: '산본1동',
@@ -64,7 +64,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 35000, salePrice: 19900, discountRate: 43, distanceKm: 0.4,
     rating: 4.9, reviewCount: 156, dday: 0, popularity: 88, status: 'available', thumbBg: '#FFE8F1', phone: '031-123-4504',
     address: '경기 군포시 번영로 550, 산본1동', description: '산본 로데오거리 헤어샵. 1:1 상담 후 스타일링, 두피 스케일링까지 포함된 쿠폰입니다.',
-    notice: '예약 시 쿠폰 보유 여부를 먼저 확인해 주세요.', isJob: false,
+    notice: '예약 시 쿠폰 보유 여부를 먼저 확인해 주세요.', isJob: false, stock: 5, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c5', storeName: '수리산 치킨하우스', regionId: 'sanbon2', regionLabel: '산본2동',
@@ -72,7 +72,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 19000, salePrice: 12900, discountRate: 32, distanceKm: 1.1,
     rating: 4.6, reviewCount: 421, dday: 5, popularity: 90, status: 'available', thumbBg: '#FFEDD5', phone: '031-123-4505',
     address: '경기 군포시 수리산로 58, 산본2동', description: '바삭한 후라이드 치킨 전문점. 포장 주문 시에도 쿠폰 사용이 가능합니다.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 15, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c6', storeName: '산본 주말 알바 모집', regionId: 'sanbon', regionLabel: '산본동',
@@ -88,7 +88,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 12000, salePrice: 7200, discountRate: 40, distanceKm: 0.2,
     rating: 4.8, reviewCount: 267, dday: 0, popularity: 93, status: 'available', thumbBg: '#FFF1D6', phone: '031-123-4507',
     address: '경기 군포시 산본로 365, 산본1동', description: '매일 새벽 구워내는 소금빵과 식빵 맛집. 아침 일찍 방문하면 따뜻한 빵을 만날 수 있습니다.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 30, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c8', storeName: '산본2동 중화반점', regionId: 'sanbon2', regionLabel: '산본2동',
@@ -96,7 +96,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 16000, salePrice: 9800, discountRate: 39, distanceKm: 1.4,
     rating: 4.4, reviewCount: 198, dday: 7, popularity: 81, status: 'available', thumbBg: '#F8F9FA', phone: '031-123-4508',
     address: '경기 군포시 산본천로 210, 산본2동', description: '산본2동 주민들이 자주 찾는 중화반점. 짜장면과 탕수육 미니 세트를 쿠폰으로 만나보세요.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 9, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c9', storeName: '산본 네일스튜디오', regionId: 'sanbon', regionLabel: '산본동',
@@ -104,7 +104,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 45000, salePrice: 27900, discountRate: 38, distanceKm: 0.9,
     rating: 4.7, reviewCount: 143, dday: 6, popularity: 84, status: 'available', thumbBg: '#FFE4E6', phone: '031-123-4509',
     address: '경기 군포시 산본로 401, 산본동', description: '산본동 네일샵. 기본 손젤부터 이달의 아트까지, 예약제로 운영됩니다.',
-    notice: '예약 확정 후 방문 바랍니다.', isJob: false,
+    notice: '예약 확정 후 방문 바랍니다.', isJob: false, stock: 6, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
   {
     id: 'c10', storeName: '산본 고기집', regionId: 'sanbon1', regionLabel: '산본1동',
@@ -112,7 +112,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 22000, salePrice: 14900, discountRate: 32, distanceKm: 0.35,
     rating: 4.6, reviewCount: 356, dday: 2, popularity: 91, status: 'ended', thumbBg: '#FFE8D6', phone: '031-123-4510',
     address: '경기 군포시 산본로 322, 산본1동', description: '산본역 인근 고깃집. 삼겹살 세트를 합리적인 가격에 즐겨보세요.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
+    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 0, closedWeekdays: [1], openTime: '10:00', closeTime: '21:00',
   },
 ];
 
@@ -167,23 +167,23 @@ export const INITIAL_NOTICES: NoticeItem[] = [
 ];
 
 export const MEETINGS: Meeting[] = [
-  { id: 'm1', title: '산본 수리산 아침 산책', topic: '운동·산책', regionLabel: '산본2동', memberCount: 18, maxMembers: 30, nextDate: '내일 07:00', place: '수리산역 2번 출구 앞', distanceKm: 0.8, createdOrder: 2, joined: false },
-  { id: 'm2', title: '산본 로데오 맛집 탐방', topic: '맛집', regionLabel: '산본1동', memberCount: 12, maxMembers: 20, nextDate: '토요일 12:00', place: '산본역 광장', distanceKm: 0.4, createdOrder: 4, joined: false },
-  { id: 'm3', title: '산본동 독서 모임', topic: '취미', regionLabel: '산본동', memberCount: 9, maxMembers: 15, nextDate: '일요일 14:00', place: '산본도서관 2층', distanceKm: 0.6, createdOrder: 1, joined: true },
+  { id: 'm1', title: '산본 수리산 아침 산책', topic: '운동·산책', regionLabel: '산본2동', memberCount: 18, maxMembers: 30, nextDate: '내일 07:00', place: '수리산역 2번 출구 앞', distanceKm: 0.8, createdOrder: 2, joined: false, description: '수리산 둘레를 함께 걷는 아침 모임입니다. 가벼운 운동복과 편한 신발을 준비해 주세요.' },
+  { id: 'm2', title: '산본 로데오 맛집 탐방', topic: '맛집', regionLabel: '산본1동', memberCount: 12, maxMembers: 20, nextDate: '토요일 12:00', place: '산본역 광장', distanceKm: 0.4, createdOrder: 4, joined: false, description: '주말 러닝을 함께 준비하는 모임입니다. 초보자도 부담 없이 참여할 수 있습니다.' },
+  { id: 'm3', title: '산본동 독서 모임', topic: '취미', regionLabel: '산본동', memberCount: 9, maxMembers: 15, nextDate: '일요일 14:00', place: '산본도서관 2층', distanceKm: 0.6, createdOrder: 1, joined: true, host: true, description: '산본동에서 책을 함께 읽는 모임입니다. 매주 목요일 저녁에 만납니다.' },
   { id: 'm4', title: '산본 주말 러닝 클럽', topic: '운동·산책', regionLabel: '산본동', memberCount: 24, maxMembers: 40, nextDate: '일요일 08:00', place: '산본천 산책로 입구', distanceKm: 1.1, createdOrder: 3, joined: false },
 ];
 
 export const MARKET_ITEMS: MarketItem[] = [
-  { id: 'mk1', title: '유모차 (상태 좋음)', category: '육아·생활', price: 45000, regionLabel: '산본1동', timeAgo: '20분 전', bg: '#FFF1E8', status: '판매중', description: '산본1동에서 직거래 가능합니다. 거의 새 제품입니다.', seller: '산본맘' },
-  { id: 'mk2', title: '책상 + 의자 세트', category: '가구', price: 30000, regionLabel: '산본2동', timeAgo: '1시간 전', bg: '#F1F3F5', status: '판매중', description: '수리산역 인근 직거래. 분해 후 전달 가능합니다.', seller: '동네주민' },
-  { id: 'mk3', title: '자전거 (성인용)', category: '스포츠', price: 70000, regionLabel: '산본동', timeAgo: '어제', bg: '#E6F7EE', status: '예약중', description: '타이어 상태 양호, 헬멧 포함입니다.', seller: '러닝맨' },
-  { id: 'mk4', title: '전자레인지', category: '가전', price: 25000, regionLabel: '산본1동', timeAgo: '2일 전', bg: '#FFF3D6', status: '판매완료', description: '정상 작동합니다. 산본로데오 인근 전달.', seller: '주부9단' },
+  { id: 'mk1', photos: ['유모차 앞모습', '유모차 옆모습', '바구니 상세'], likeCount: 7, chatCount: 3, title: '유모차 (상태 좋음)', category: '육아·생활', price: 45000, regionLabel: '산본1동', timeAgo: '20분 전', bg: '#FFF1E8', status: '판매중', description: '산본1동에서 직거래 가능합니다. 거의 새 제품입니다.', seller: '산본맘' },
+  { id: 'mk2', photos: ['책상 전체', '의자 세트'], likeCount: 4, chatCount: 2, mine: true, title: '책상 + 의자 세트', category: '가구', price: 30000, regionLabel: '산본2동', timeAgo: '1시간 전', bg: '#F1F3F5', status: '판매중', description: '수리산역 인근 직거래. 분해 후 전달 가능합니다.', seller: '동네주민' },
+  { id: 'mk3', photos: ['자전거 전체', '타이어 상세', '헬멧 포함'], likeCount: 11, chatCount: 5, title: '자전거 (성인용)', category: '스포츠', price: 70000, regionLabel: '산본동', timeAgo: '어제', bg: '#E6F7EE', status: '예약중', description: '타이어 상태 양호, 헬멧 포함입니다.', seller: '러닝맨' },
+  { id: 'mk4', photos: ['전자레인지 전체'], likeCount: 2, chatCount: 1, mine: true, free: true, title: '전자레인지', category: '가전', price: 25000, regionLabel: '산본1동', timeAgo: '2일 전', bg: '#FFF3D6', status: '판매완료', description: '정상 작동합니다. 산본로데오 인근 전달.', seller: '주부9단' },
 ];
 
 export const CHATS: ChatRoom[] = [
-  { id: 'ch1', type: '모임', title: '산본동 독서 모임', lastMessage: '이번 주 책 정했어요!', time: '오전 10:12', unread: 2 },
-  { id: 'ch2', type: '중고거래', title: '유모차 판매자님', lastMessage: '오늘 저녁 직거래 가능해요', time: '어제', unread: 1 },
-  { id: 'ch3', type: '완료', title: '책상 거래 완료', lastMessage: '거래 완료했습니다. 감사합니다!', time: '3일 전', unread: 0 },
+  { id: 'ch1', type: '모임', title: '산본동 독서 모임', lastMessage: '이번 주 책 정했어요!', time: '오전 10:12', unread: 2, meetingId: 'm3' },
+  { id: 'ch2', type: '중고거래', title: '유모차 판매자님', lastMessage: '오늘 저녁 직거래 가능해요', time: '어제', unread: 1, itemId: 'mk1' },
+  { id: 'ch3', type: '완료', title: '책상 거래 완료', lastMessage: '거래 완료했습니다. 감사합니다!', time: '3일 전', unread: 0, itemId: 'mk2', seller: true },
 ];
 
 export const POPULAR_KEYWORDS = ['산본역 맛집', '수리산 커피', '떡볶이', '소금빵', '헤어 커트', '주말 알바'];

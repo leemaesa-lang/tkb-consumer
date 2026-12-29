@@ -1,5 +1,5 @@
 import { appStore } from './store';
-import type { Coupon, MarketItem, Meeting, Region, SortKey } from '../data/types';
+import type { ChatReturn, Coupon, MarketItem, Meeting, MeetingEvent, Region, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
 /**
@@ -70,6 +70,21 @@ export const couponActions = {
   cancelReservation(id: string) {
     appStore.cancelReservation(id);
   },
+  cancelReservationOnly(id: string) {
+    appStore.cancelReservationOnly(id);
+  },
+  removeHistory(historyId: string) {
+    appStore.removeWalletHistory(historyId);
+  },
+  clearHistory() {
+    appStore.clearWalletHistory();
+  },
+  addReview(couponId: string, text: string, rating: number) {
+    appStore.addCouponReview(couponId, text, rating);
+  },
+  ensureCouponChatRoom(couponId: string, title: string) {
+    return appStore.ensureCouponChat(couponId, title);
+  },
   applyJob(id: string) {
     appStore.applyJob(id);
   },
@@ -94,14 +109,65 @@ export const communityActions = {
   createMeeting(meeting: Meeting) {
     appStore.addMeeting(meeting);
   },
+  updateMeeting(meeting: Meeting) {
+    appStore.updateMeeting(meeting);
+  },
+  dissolveMeeting(id: string) {
+    appStore.dissolveMeeting(id);
+  },
+  addMeetingEvent(event: MeetingEvent) {
+    appStore.addMeetingEvent(event);
+  },
+  toggleEventAttending(id: string) {
+    appStore.toggleEventAttending(id);
+  },
   createMarketItem(item: MarketItem) {
     appStore.addMarketItem(item);
   },
-  sendChat(text: string) {
-    appStore.appendChatMessage(text);
+  updateMarketItem(item: MarketItem) {
+    appStore.updateMarketItem(item);
   },
-  receiveChat(text: string) {
-    appStore.appendChatReply(text);
+  deleteMarketItem(id: string) {
+    appStore.deleteMarketItem(id);
+  },
+  setMarketItemStatus(id: string, status: MarketItem['status']) {
+    appStore.setMarketItemStatus(id, status);
+  },
+  toggleLikeItem(id: string) {
+    appStore.toggleLikeItem(id);
+  },
+  openChat(roomId: string, ret: ChatReturn) {
+    appStore.openChat(roomId, ret);
+  },
+  closeChat() {
+    appStore.closeChat();
+  },
+  ensureMarketChat(item: MarketItem) {
+    return appStore.ensureMarketChat(item);
+  },
+  ensureMeetingChat(meeting: Meeting) {
+    return appStore.ensureMeetingChat(meeting);
+  },
+  ensureCouponChat(couponId: string, title: string) {
+    return appStore.ensureCouponChat(couponId, title);
+  },
+  sendChat(roomId: string, text: string) {
+    appStore.appendChatMessage(roomId, text);
+  },
+  receiveChat(roomId: string, text: string) {
+    appStore.appendChatReply(roomId, text);
+  },
+  sendPhoto(roomId: string, label: string) {
+    appStore.appendChatPhoto(roomId, label);
+  },
+  sendSchedule(roomId: string, title: string, when: string, place: string, capacity: number) {
+    appStore.appendChatSchedule(roomId, title, when, place, capacity);
+  },
+  setBlocked(roomId: string, blocked: boolean) {
+    appStore.setChatBlocked(roomId, blocked);
+  },
+  deleteCompletedChat(roomId: string) {
+    appStore.deleteCompletedChat(roomId);
   },
 };
 

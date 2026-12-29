@@ -1,5 +1,16 @@
 import { useMemo, useState } from 'react';
-import { CalendarCheck, Check, MessageCircle, ShieldCheck, Star, Ticket, Trash2, Undo2 } from 'lucide-react';
+import {
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  Star,
+  Ticket,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import { ThumbImage } from '../components/CategoryIcon';
 import type { Coupon, Experience, WalletCoupon } from '../data/types';
@@ -9,18 +20,40 @@ import { couponActions, experienceActions } from '../services/actions';
 interface Props {
   onReserve: (coupon: Coupon) => void;
   onChat: (coupon: Coupon) => void;
+  onOpenCoupon: (coupon: Coupon) => void;
+  onOpenReview?: (coupon: Coupon) => void;
+  walletTab?: string;
+  onWalletTabChange?: (tab: string) => void;
   onToast: (message: string) => void;
 }
 
 const TABS = ['사용가능', '찜', '지원알바', '체험단', '완료'] as const;
 type Tab = (typeof TABS)[number];
 
-export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
+export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenReview, walletTab, onWalletTabChange, onToast }: Props) {
   const state = useAppStore();
-  const { wallet, walletHistory, likedIds, experiences, appliedIds, reservations, jobAppliedIds, coupons } = state;
-  const [tab, setTab] = useState<Tab>('사용가능');
+  const {
+    wallet,
+    walletHistory,
+    likedIds,
+    experiences,
+    appliedIds,
+    reservations,
+    jobAppliedIds,
+    coupons,
+  } = state;
+  const [internalTab, setInternalTab] = useState<Tab>('사용가능');
+  const tab = (walletTab as Tab | undefined) ?? internalTab;
+  const setTab = (next: string) => {
+    setInternalTab(next as Tab);
+    onWalletTabChange?.(next);
+  };
   const [pinTarget, setPinTarget] = useState<WalletCoupon | null>(null);
   const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [reviewTargetId, setReviewTargetId] = useState<string | null>(null);
+  const [reviewText, setReviewText] = useState('');
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
   const appliedExperiences = useMemo(
     () => experiences.filter((exp) => appliedIds.includes(exp.id)),
@@ -31,32 +64,41 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
     () => coupons.filter((c) => c.isJob && jobAppliedIds.includes(c.id)),
     [coupons, jobAppliedIds],
   );
+
+  const likedCoupons = useMemo(
+    () => coupons.filter((c) => !c.isJob && likedIds.includes(c.id)),
+    [coupons, likedIds],
+  );
   const likedJobs = useMemo(
     () => coupons.filter((c) => c.isJob && likedIds.includes(c.id)),
     [coupons, likedIds],
   );
+  const likedExperiences = useMemo(
+    () => experiences.filter((exp) => likedIds.includes(exp.id)),
+    [experiences, likedIds],
+  );
 
-  const filtered = useMemo<Array<Coupon & Partial<WalletCoupon>>>(() => {
-    if (tab === '사용가능') return wallet.filter((c) => !c.isJob);
-    if (tab === '찜') {
-      const walletLiked: Array<Coupon & Partial<WalletCoupon>> = wallet.filter((c) => likedIds.includes(c.id));
-      const extraJobs = likedJobs.filter((c) => !wallet.some((w) => w.id === c.id));
-      return [...walletLiked, ...extraJobs];
-    }
-    if (tab === '지원알바') return appliedJobs;
-    return [];
-  }, [tab, wallet, likedIds, likedJobs, appliedJobs]);
+  const usable = useMemo(() => wallet.filter((c) => !c.isJob), [wallet]);
 
   const confirmPin = () => {
     if (!pinTarget) return;
     if (pin.length !== 4) {
-      onToast('4자리 비밀번호를 입력해 주세요.');
+      setPinError('비밀번호 4자리를 입력해 주세요.');
       return;
     }
-    couponActions.verifyPin(pinTarget.id);
-    onToast(`${pinTarget.storeName} 매장 확인이 완료됐어요.`);
+    // 현재 목업에는 실제 매장 비밀번호 검증이 연결되어 있지 않다.
+    // 검증 성공이 확인되기 전에는 사용 완료로 바꾸지 않고 보유 상태를 유지한다.
+    setPinError('검증 기능이 연결되지 않았어요. 쿠폰은 그대로 보유 중이에요.');
+    onToast('검증 기능이 연결되지 않아 쿠폰은 보유 중으로 유지돼요.');
     setPin('');
-    setPinTarget(null);
+  };
+
+  const submitReview = () => {
+    if (!reviewTargetId || !reviewText.trim()) return;
+    couponActions.addReview(reviewTargetId, reviewText.trim(), 5);
+    onToast('리뷰가 등록됐어요.');
+    setReviewTargetId(null);
+    setReviewText('');
   };
 
   const renderExperienceRow = (exp: Experience) => (
@@ -73,25 +115,149 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
           </p>
           <p className="mt-1">
             <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-brand">
-              <ShieldCheck size={14} /> 지원 완료
+              <ShieldCheck size={14} /> 선정 대기 중
             </span>
           </p>
         </div>
       </div>
-      <div className="mt-3">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => {
             experienceActions.cancel(exp.id);
             onToast('체험단 지원이 취소됐어요.');
           }}
-          className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
         >
           <Undo2 size={16} /> 지원 취소
+        </button>
+        <button
+          type="button"
+          onClick={() => onToast(`${exp.storeName} 체험단 채팅은 선정 후 열려요.`)}
+          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+        >
+          <MessageCircle size={16} /> 1:1 채팅 문의
         </button>
       </div>
     </li>
   );
+
+  const renderJobRow = (coupon: Coupon) => (
+    <li key={coupon.id} className="border-b border-line bg-white px-4 py-3">
+      <div className="flex gap-3">
+        <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+          <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</h3>
+          <p className="truncate text-[15px] font-semibold text-sub">{coupon.benefit}</p>
+          <p className="mt-0.5 text-[14px] font-semibold text-sub">
+            {coupon.regionLabel} · {coupon.jobPay} · {coupon.jobTime}
+          </p>
+          <p className="mt-1">
+            <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
+              <ShieldCheck size={14} /> {jobAppliedIds.includes(coupon.id) ? '지원 완료' : '지원 대기 중'}
+            </span>
+          </p>
+        </div>
+      </div>
+      <div className="mt-3">
+        {jobAppliedIds.includes(coupon.id) ? (
+          <button
+            type="button"
+            onClick={() => {
+              couponActions.cancelJob(coupon.id);
+              onToast('알바 지원이 취소됐어요.');
+            }}
+            className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+          >
+            <Undo2 size={16} /> 지원 취소
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              couponActions.applyJob(coupon.id);
+              onToast('알바 지원이 접수됐어요.');
+            }}
+            className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand text-[15px] font-extrabold text-white"
+          >
+            지원하기
+          </button>
+        )}
+      </div>
+    </li>
+  );
+
+  const renderLikedCouponRow = (coupon: Coupon) => {
+    const owned = wallet.some((c) => c.id === coupon.id);
+    return (
+      <li key={coupon.id} className="border-b border-line bg-white px-4 py-3">
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => onOpenCoupon(coupon)}
+            className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl"
+            aria-label={`${coupon.storeName} 상세 보기`}
+          >
+            <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <h3 className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</h3>
+              <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" />
+            </div>
+            <p className="truncate text-[15px] font-semibold text-sub">{coupon.benefit}</p>
+            <p className="mt-0.5 text-[14px] font-semibold text-sub">{coupon.regionLabel}</p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenCoupon(coupon)}
+            className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+          >
+            매장 보기 <ChevronRight size={16} />
+          </button>
+          {owned ? (
+            <button
+              type="button"
+              onClick={() => setTab('사용가능')}
+              className="flex h-11 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+            >
+              보유중
+            </button>
+          ) : coupon.status === 'ended' || coupon.stock === 0 ? (
+            <span className="flex h-11 items-center justify-center rounded-xl bg-canvas text-[15px] font-extrabold text-sub">
+              마감
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                couponActions.claim(coupon);
+                setTab('사용가능');
+                onToast(`${coupon.storeName} 쿠폰을 받았어요.`);
+              }}
+              className="flex h-11 items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
+            >
+              쿠폰받기
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            couponActions.toggleLike(coupon.id);
+            onToast('찜이 해제됐어요.');
+          }}
+          className="mt-2 flex h-10 w-full items-center justify-center text-[14px] font-extrabold text-sub"
+        >
+          찜 해제
+        </button>
+      </li>
+    );
+  };
 
   return (
     <div className="pb-8">
@@ -131,174 +297,231 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
               <p className="mt-3 text-[17px] font-extrabold text-gray-700">완료된 내역이 없어요.</p>
             </div>
           ) : (
-            <ul className="bg-white">
-              {walletHistory.map((item) => (
-                <li key={item.id} className="border-b border-line bg-white px-4 py-3">
-                  <div className="flex gap-3">
-                    <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
-                      <ThumbImage categoryId={item.categoryId} subCategory={item.subCategory} bg={item.thumbBg} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-[17px] font-extrabold text-ink">{item.storeName}</h3>
-                      <p className="truncate text-[15px] font-semibold text-sub">{item.benefit}</p>
-                      <p className="mt-1 flex items-center gap-1.5 text-[14px] font-extrabold text-sub">
-                        <span className="rounded-lg bg-canvas px-2 py-1 text-[13px] font-extrabold leading-none">{item.kind}</span>
-                        <span>{item.date}</span>
-                      </p>
+            <>
+              <div className="flex items-center justify-between px-4 py-2">
+                <p className="text-[14px] font-extrabold text-sub">사용 완료와 반환·만료 이력이에요.</p>
+                <button
+                  type="button"
+                  onClick={() => setClearConfirmOpen(true)}
+                  className="flex h-10 items-center text-[14px] font-extrabold text-sub"
+                >
+                  모두 비우기
+                </button>
+              </div>
+              <ul className="bg-white">
+                {walletHistory.map((item) => (
+                  <li key={item.id} className="border-b border-line bg-white px-4 py-3">
+                    <div className="flex gap-3">
+                      <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+                        <ThumbImage categoryId={item.categoryId} subCategory={item.subCategory} bg={item.thumbBg} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-[17px] font-extrabold text-ink">{item.storeName}</h3>
+                        <p className="truncate text-[15px] font-semibold text-sub">{item.benefit}</p>
+                        <p className="mt-1 flex items-center gap-1.5 text-[14px] font-extrabold text-sub">
+                          <span className="rounded-lg bg-canvas px-2 py-1 text-[13px] font-extrabold leading-none">{item.kind}</span>
+                          <span>{item.date}</span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const found = coupons.find((c) => c.id === item.couponId);
+                          if (found) onOpenCoupon(found);
+                        }}
+                        className="flex h-10 flex-1 items-center justify-center rounded-xl bg-canvas text-[14px] font-extrabold text-sub"
+                      >
+                        상세 보기
+                      </button>
+                      {item.kind === '사용 완료' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const found = coupons.find((c) => c.id === item.couponId);
+                            if (found && onOpenReview) {
+                              onOpenReview(found);
+                            } else {
+                              setReviewTargetId(item.couponId);
+                              setReviewText('');
+                            }
+                          }}
+                          className="flex h-10 flex-1 items-center justify-center rounded-xl bg-brand text-[14px] font-extrabold text-white"
+                        >
+                          리뷰 달기
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          couponActions.removeHistory(item.id);
+                          onToast('완료 내역이 삭제됐어요.');
+                        }}
+                        className="flex h-10 items-center justify-center rounded-xl bg-canvas px-3 text-[14px] font-extrabold text-sub"
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )
+        ) : tab === '지원알바' ? (
+          appliedJobs.length === 0 ? (
+            <div className="flex flex-col items-center px-4 py-16 text-center">
+              <Ticket size={44} className="text-sub" />
+              <p className="mt-3 text-[17px] font-extrabold text-gray-700">지원한 알바가 없어요.</p>
+            </div>
+          ) : (
+            <ul className="bg-white">{appliedJobs.map(renderJobRow)}</ul>
+          )
+        ) : tab === '찜' ? (
+          likedCoupons.length === 0 && likedJobs.length === 0 && likedExperiences.length === 0 ? (
+            <div className="flex flex-col items-center px-4 py-16 text-center">
+              <Ticket size={44} className="text-sub" />
+              <p className="mt-3 text-[17px] font-extrabold text-gray-700">찜한 항목이 없어요.</p>
+            </div>
+          ) : (
+            <ul className="bg-white">
+              {likedCoupons.map(renderLikedCouponRow)}
+              {likedJobs.map(renderJobRow)}
+              {likedExperiences.map(renderExperienceRow)}
             </ul>
           )
-        ) : filtered.length === 0 ? (
+        ) : usable.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-16 text-center">
             <Ticket size={44} className="text-sub" />
-            <p className="mt-3 text-[17px] font-extrabold text-gray-700">
-              {tab === '지원알바' ? '지원한 알바가 없어요.' : tab === '찜' ? '찜한 쿠폰이 없어요.' : '해당 쿠폰이 없어요.'}
-            </p>
+            <p className="mt-3 text-[17px] font-extrabold text-gray-700">해당 쿠폰이 없어요.</p>
           </div>
         ) : (
           <ul className="bg-white">
-            {filtered.map((coupon) => (
+            {usable.map((coupon) => (
               <li key={coupon.id} className="border-b border-line bg-white px-4 py-3">
-                <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenCoupon(coupon)}
+                  className="flex w-full gap-3 text-left"
+                >
                   <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
                     <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</h3>
-                      {likedIds.includes(coupon.id) ? <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" /> : null}
-                    </div>
-                    <p className="truncate text-[15px] font-semibold text-sub">{coupon.benefit}</p>
-                    <p className="mt-0.5 text-[14px] font-semibold text-sub">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span>
+                      {likedIds.includes(coupon.id) ? (
+                        <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" />
+                      ) : null}
+                    </span>
+                    <span className="block truncate text-[15px] font-semibold text-sub">{coupon.benefit}</span>
+                    <span className="mt-0.5 block text-[14px] font-semibold text-sub">
                       {coupon.regionLabel} · 유효기간 {coupon.expiresAt}
-                    </p>
-                    <p className="mt-1">
-                      {coupon.isJob ? (
-                        <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
-                          <ShieldCheck size={14} /> {jobAppliedIds.includes(coupon.id) ? '지원 완료' : '지원 대기 중'} · {coupon.jobPay} · {coupon.jobTime}
-                        </span>
-                      ) : coupon.pinVerified ? (
-                        <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
-                          <ShieldCheck size={14} /> 매장 확인 완료
-                        </span>
-                      ) : (
-                        <span className="inline-flex text-[14px] font-extrabold text-sub">사용 대기 중</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                {coupon.isJob ? (
-                  <div className="mt-3">
-                    {jobAppliedIds.includes(coupon.id) ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          couponActions.cancelJob(coupon.id);
-                          onToast('알바 지원이 취소됐어요.');
-                        }}
-                        className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
-                      >
-                        <Undo2 size={16} /> 지원 취소
-                      </button>
+                    </span>
+                    {reservations[coupon.id] ? (
+                      <span className="mt-1 block text-[14px] font-extrabold text-brand">
+                        예약 · {reservations[coupon.id]}
+                      </span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          couponActions.applyJob(coupon.id);
-                          onToast('알바 지원이 접수됐어요.');
-                        }}
-                        className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand text-[15px] font-extrabold text-white"
-                      >
-                        지원하기
-                      </button>
+                      <span className="mt-1 block text-[14px] font-extrabold text-sub">사용 대기 중</span>
                     )}
-                  </div>
-                ) : (
-                  <>
+                  </span>
+                </button>
+
                 <div className="mt-3 grid grid-cols-4 gap-2">
                   <button
                     type="button"
-                    disabled={coupon.pinVerified}
                     onClick={() => {
                       setPin('');
-                      setPinTarget(coupon as WalletCoupon);
+                      setPinError('');
+                      setPinTarget(coupon);
                     }}
-                    className={`flex h-11 items-center justify-center rounded-xl text-[15px] font-extrabold ${
-                      coupon.pinVerified ? 'bg-canvas text-sub' : 'bg-brand text-white'
-                    }`}
+                    className="flex h-11 items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
                   >
                     매장확인
                   </button>
                   {reservations[coupon.id] ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        couponActions.cancelOwned(coupon.id, '예약 취소');
-                        onToast('예약이 취소됐어요. 완료 탭에서 확인할 수 있어요.');
-                      }}
-                      className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
-                    >
-                      <CalendarCheck size={16} /> 예약취소
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onChat(coupon)}
+                        className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                      >
+                        <MessageCircle size={16} /> 1:1 채팅
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          couponActions.cancelReservationOnly(coupon.id);
+                          onToast('예약이 취소됐어요. 쿠폰은 그대로 보유 중이에요.');
+                        }}
+                        className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                      >
+                        <CalendarCheck size={16} /> 예약취소
+                      </button>
+                    </>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onReserve(coupon)}
                       className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                     >
-                      <CalendarCheck size={16} /> 예약
+                      <CalendarCheck size={16} /> 방문 예약
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onChat(coupon)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
+                  <a
+                    href={coupon.phone ? `tel:${coupon.phone}` : undefined}
+                    aria-disabled={!coupon.phone}
+                    onClick={(e) => {
+                      if (!coupon.phone) e.preventDefault();
+                    }}
+                    className={`flex h-11 items-center justify-center gap-1 rounded-xl text-[15px] font-extrabold ${
+                      coupon.phone ? 'bg-canvas text-sub' : 'bg-canvas text-sub/50'
+                    }`}
                   >
-                    <MessageCircle size={16} /> 채팅
-                  </button>
+                    <Phone size={16} /> 전화
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
-                      couponActions.cancelOwned(coupon.id, '반환');
+                      couponActions.cancelOwned(coupon.id, '회수됨');
                       onToast('쿠폰이 반환됐어요. 완료 탭에서 확인할 수 있어요.');
                     }}
                     className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
-                    <Trash2 size={16} /> 취소
+                    <Trash2 size={16} /> 보유취소
                   </button>
                 </div>
                 {coupon.pinVerified ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      couponActions.completeOwned(coupon.id);
-                      onToast('쿠폰 사용이 완료됐어요. 완료 탭에서 확인할 수 있어요.');
-                    }}
-                    className="mt-2 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
-                  >
-                    <Check size={16} /> 사용 완료
-                  </button>
+                  <p className="mt-2 flex items-center gap-1 text-[14px] font-extrabold text-sub">
+                    <Check size={14} /> 매장 확인 완료
+                  </p>
                 ) : null}
-                  </>
-                )}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <BottomSheet open={Boolean(pinTarget)} onClose={() => setPinTarget(null)} title="매장 확인 비밀번호 입력">
+      <BottomSheet
+        open={Boolean(pinTarget)}
+        onClose={() => {
+          setPinTarget(null);
+          setPin('');
+          setPinError('');
+        }}
+        title="매장 확인 비밀번호 입력"
+      >
         <div className="px-5 pb-6">
           <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">
-            {pinTarget?.storeName}에 방문하셨다면 매장에서 안내받은 <b>4자리 비밀번호</b>을 입력해 주세요.
+            {pinTarget?.storeName}에 방문하셨다면 매장에서 안내받은 <b>4자리 비밀번호</b>를 입력해 주세요.
           </p>
           <input
             value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+            onChange={(e) => {
+              setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4));
+              setPinError('');
+            }}
             inputMode="numeric"
             type="password"
             autoComplete="off"
@@ -308,12 +531,68 @@ export default function WalletScreen({ onReserve, onChat, onToast }: Props) {
               if (e.key === 'Enter') confirmPin();
             }}
           />
+          {pinError ? <p className="mt-2 text-[14px] font-extrabold text-brand">{pinError}</p> : null}
           <p className="mt-2 text-[14px] leading-relaxed text-sub">
-            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
+            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다. 검증 기능이 연결되기 전에는 사용 완료로 바뀌지 않습니다.
           </p>
-          <button type="button" onClick={confirmPin} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">
-            확인하기
+          <button
+            type="button"
+            onClick={confirmPin}
+            className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
+          >
+            매장 확인 완료
           </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={Boolean(reviewTargetId)} onClose={() => setReviewTargetId(null)} title="리뷰 달기">
+        <div className="px-5 pb-6">
+          <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">사용하신 쿠폰 후기를 남겨 주세요.</p>
+          <textarea
+            value={reviewText}
+            onChange={(e) => setReviewText(e.target.value)}
+            rows={4}
+            placeholder="어떻게 이용하셨는지 적어 주세요."
+            className="mt-3 w-full resize-none rounded-2xl border border-gray-200 p-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          />
+          <button
+            type="button"
+            disabled={!reviewText.trim()}
+            onClick={submitReview}
+            className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${
+              reviewText.trim() ? 'bg-brand' : 'bg-gray-300'
+            }`}
+          >
+            리뷰 등록하기
+          </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={clearConfirmOpen} onClose={() => setClearConfirmOpen(false)} title="완료 내역 모두 비우기">
+        <div className="px-5 pb-6">
+          <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">
+            완료 내역 표시만 정리합니다. 이미 사용하거나 반환한 쿠폰 상태는 되돌아가지 않습니다.
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setClearConfirmOpen(false)}
+              className="flex h-[52px] items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub"
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                couponActions.clearHistory();
+                setClearConfirmOpen(false);
+                onToast('완료 내역이 비워졌어요.');
+              }}
+              className="flex h-[52px] items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
+            >
+              모두 비우기
+            </button>
+          </div>
         </div>
       </BottomSheet>
     </div>
