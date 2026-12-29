@@ -88,8 +88,8 @@ export default function HomeScreen({
         </div>
       </div>
 
-      <div className="border-b border-line bg-white px-2">
-        <div className="flex" role="tablist" aria-label="정렬">
+      <div className="border-b border-line bg-white px-4 py-2.5">
+        <div className="flex gap-2" role="tablist" aria-label="정렬">
           {SORTS.map((item) => (
             <button
               key={item.id}
@@ -97,40 +97,37 @@ export default function HomeScreen({
               role="tab"
               aria-selected={sort === item.id}
               onClick={() => setSort(item.id)}
-              className={`relative flex h-[48px] flex-1 items-center justify-center text-[13px] font-bold ${
-                sort === item.id ? 'text-brand' : 'text-faint'
+              className={`flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[13px] font-bold leading-none ${
+                sort === item.id ? 'bg-brand text-white' : 'bg-canvas text-sub ring-1 ring-line'
               }`}
             >
               {item.label}
-              {sort === item.id ? <span className="absolute bottom-0 h-[2px] w-8 rounded-full bg-brand" /> : null}
             </button>
           ))}
         </div>
       </div>
 
-      <section className="px-4 pt-4">
-        <h2 className="text-[17px] font-extrabold text-ink">
-          {region.label} 쿠폰 <span className="text-brand">{filtered.length}</span>
-        </h2>
-
+      <section className="bg-white">
         {searchKeyword ? (
-          <div className="mt-3 flex items-center justify-between rounded-2xl bg-brand-light px-4 py-3">
-            <p className="text-[14px] text-gray-700">
-              ‘<b>{searchKeyword}</b>’ 검색 결과
-            </p>
-            <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[13px] font-bold text-brand">
-              <X size={16} /> 지우기
-            </button>
+          <div className="px-4 pt-3">
+            <div className="flex items-center justify-between rounded-2xl bg-brand-light px-4 py-3">
+              <p className="text-[14px] text-gray-700">
+                ‘<b>{searchKeyword}</b>’ 검색 결과
+              </p>
+              <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[13px] font-bold text-brand">
+                <X size={16} /> 지우기
+              </button>
+            </div>
           </div>
         ) : null}
 
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center py-16 text-center">
+          <div className="flex flex-col items-center px-4 py-16 text-center">
             <SearchX size={44} className="text-gray-300" />
             <p className="mt-3 text-[15px] font-bold text-gray-600">조건에 맞는 쿠폰이 없어요.</p>
           </div>
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="bg-white">
             {filtered.map((coupon) => (
               <li key={coupon.id}>
                 <CouponCard

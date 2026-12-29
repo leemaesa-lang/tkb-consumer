@@ -25,7 +25,7 @@ export default function TopBar({
       className="z-30 shrink-0 border-b border-line bg-white"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="flex h-[58px] items-center gap-1 px-3">
+      <div className="flex h-[58px] items-center gap-1 px-4">
         {!hideRegion ? (
           <>
             <button

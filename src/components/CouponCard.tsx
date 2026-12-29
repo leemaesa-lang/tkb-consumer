@@ -16,9 +16,9 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
   const ended = coupon.status === 'ended';
 
   return (
-    <article className="flex gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-card">
+    <article className="flex h-[120px] w-full gap-3 border-b border-line bg-white px-4 py-3">
       <div
-        className="relative aspect-square w-[92px] shrink-0 self-start overflow-hidden rounded-xl"
+        className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl"
         style={{ backgroundColor: coupon.thumbBg }}
       >
         <button
@@ -45,27 +45,27 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
         </button>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-full min-w-0 flex-1 flex-col">
         <button type="button" onClick={() => onOpen(coupon)} className="min-w-0 text-left">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-[15px] font-bold leading-snug text-ink">{coupon.storeName}</span>
-            <span className="shrink-0 rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-red-500">
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-[15px] font-bold leading-[20px] text-ink">{coupon.storeName}</span>
+            <span className="shrink-0 rounded-md bg-red-50 px-1.5 py-1 text-[10px] font-bold leading-none text-red-500">
               {ddayLabel(coupon.dday)}
             </span>
           </span>
-          <span className="mt-1.5 block truncate text-[14px] font-semibold leading-relaxed text-ink/90">{coupon.benefit}</span>
+          <span className="mt-1 block truncate text-[14px] font-semibold leading-[20px] text-ink/90">{coupon.benefit}</span>
         </button>
 
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
+        <div className="mt-auto flex h-10 items-center justify-between gap-2">
           {coupon.isJob ? (
-            <p className="min-w-0 text-[13px] font-bold leading-snug text-brand">
-              {coupon.jobPay}
+            <p className="min-w-0 leading-tight">
+              <span className="block truncate text-[13px] font-bold text-brand">{coupon.jobPay}</span>
               <span className="block truncate text-[12px] font-medium text-faint">{coupon.jobTime}</span>
             </p>
           ) : (
-            <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 leading-relaxed">
+            <p className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap leading-none">
               <span className="text-[13px] text-faint line-through">{formatWon(coupon.originalPrice)}</span>
-              <span className="text-[17px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
+              <span className="text-[17px] font-extrabold leading-none text-ink">{formatWon(coupon.salePrice)}</span>
             </p>
           )}
 
