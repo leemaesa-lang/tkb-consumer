@@ -50,7 +50,7 @@ export function ThumbImage({ categoryId, subCategory, bg }: { categoryId: string
                   : UtensilsCrossed;
   return (
     <span className="flex h-full w-full items-center justify-center" style={{ backgroundColor: bg }} aria-hidden="true">
-      <Icon size={36} strokeWidth={1.5} className="text-ink/45" />
+      <Icon size={36} strokeWidth={1.5} className="text-ink/70" />
     </span>
   );
 }

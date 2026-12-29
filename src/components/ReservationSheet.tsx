@@ -60,31 +60,31 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
   return (
     <BottomSheet open onClose={onClose} title={`${coupon.storeName} 예약`}>
       <div className="px-5 pb-6">
-        <h3 className="text-[15px] font-bold text-ink">날짜</h3>
+        <h3 className="text-[17px] font-extrabold text-ink">날짜</h3>
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
           {days.map((day) => (
             <button
               key={day.key}
               type="button"
               onClick={() => setDate(day.key)}
-              className={`flex h-[58px] w-[62px] shrink-0 flex-col items-center justify-center rounded-2xl border text-[13px] ${
+              className={`flex h-[58px] w-[62px] shrink-0 flex-col items-center justify-center rounded-2xl border text-[15px] ${
                 date === day.key ? 'border-brand bg-brand text-white' : 'border-gray-200 bg-white text-gray-600'
               }`}
             >
-              <span className="text-[11px] font-semibold opacity-80">{day.sub}</span>
-              <span className="font-bold">{day.label}</span>
+              <span className="text-[13px] font-extrabold">{day.sub}</span>
+              <span className="font-extrabold">{day.label}</span>
             </button>
           ))}
         </div>
 
-        <h3 className="mt-5 text-[15px] font-bold text-ink">시간 (30분 간격)</h3>
+        <h3 className="mt-5 text-[17px] font-extrabold text-ink">시간 (30분 간격)</h3>
         <div className="mt-2 flex flex-wrap gap-2">
           {times.map((slot) => (
             <button
               key={slot}
               type="button"
               onClick={() => setTime(slot)}
-              className={`h-10 rounded-full px-3.5 text-[14px] font-semibold ${
+              className={`h-10 rounded-xl px-3.5 text-[16px] font-extrabold ${
                 time === slot ? 'bg-brand text-white' : 'bg-gray-100 text-gray-700'
               }`}
             >
@@ -93,7 +93,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
           ))}
         </div>
 
-        <h3 className="mt-5 text-[15px] font-bold text-ink">인원</h3>
+        <h3 className="mt-5 text-[17px] font-extrabold text-ink">인원</h3>
         <div className="mt-2 flex items-center gap-4">
           <button
             type="button"
@@ -103,7 +103,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
           >
             <Minus size={18} />
           </button>
-          <span className="min-w-10 text-center text-[17px] font-extrabold">{people}명</span>
+          <span className="min-w-10 text-center text-[19px] font-extrabold">{people}명</span>
           <button
             type="button"
             aria-label="인원 더하기"
@@ -114,7 +114,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
           </button>
         </div>
 
-        <h3 className="mt-5 text-[15px] font-bold text-ink">전화번호</h3>
+        <h3 className="mt-5 text-[17px] font-extrabold text-ink">전화번호</h3>
         <input
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -122,7 +122,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
           placeholder="010-0000-0000"
           className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         />
-        <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-gray-600">
+        <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-2.5 text-[15px] leading-relaxed font-extrabold text-gray-800">
           <input
             type="checkbox"
             checked={agreed}
@@ -136,7 +136,7 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
           type="button"
           disabled={!valid}
           onClick={confirm}
-          className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
+          className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
         >
           예약하기
         </button>

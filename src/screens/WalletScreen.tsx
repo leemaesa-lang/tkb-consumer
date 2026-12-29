@@ -52,8 +52,8 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
               type="button"
               onClick={() => setTab(item)}
               aria-pressed={tab === item}
-              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[14px] leading-none ${
-                tab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[16px] leading-none ${
+                tab === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
               }`}
             >
               {item}
@@ -66,8 +66,8 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
       <section className="bg-white">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-16 text-center">
-            <Ticket size={44} className="text-faint" />
-            <p className="mt-3 text-[15px] font-bold text-gray-600">
+            <Ticket size={44} className="text-sub" />
+            <p className="mt-3 text-[17px] font-extrabold text-gray-700">
               {tab === '체험단' ? '지원한 체험단이 아직 없어요.' : tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
             </p>
           </div>
@@ -81,20 +81,20 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="truncate text-[15px] font-bold text-ink">{coupon.storeName}</h3>
+                      <h3 className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</h3>
                       {likedIds.has(coupon.id) ? <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" /> : null}
                     </div>
-                    <p className="truncate text-[13px] text-sub">{coupon.benefit}</p>
-                    <p className="mt-0.5 text-[12px] text-faint">
+                    <p className="truncate text-[15px] font-semibold text-sub">{coupon.benefit}</p>
+                    <p className="mt-0.5 text-[14px] font-semibold text-sub">
                       {coupon.regionLabel} · 유효기간 {coupon.expiresAt}
                     </p>
                     <p className="mt-1">
                       {coupon.pinVerified ? (
-                        <span className="inline-flex items-center gap-1 text-[12px] font-bold text-sub">
+                        <span className="inline-flex items-center gap-1 text-[14px] font-extrabold text-sub">
                           <ShieldCheck size={14} /> 매장 확인 완료
                         </span>
                       ) : (
-                        <span className="inline-flex text-[12px] font-bold text-faint">사용 대기 중</span>
+                        <span className="inline-flex text-[14px] font-extrabold text-sub">사용 대기 중</span>
                       )}
                     </p>
                   </div>
@@ -108,8 +108,8 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                       setPin('');
                       setPinTarget(coupon);
                     }}
-                    className={`flex h-11 items-center justify-center rounded-lg text-[13px] font-bold ${
-                      coupon.pinVerified ? 'bg-canvas text-faint' : 'bg-brand text-white'
+                    className={`flex h-11 items-center justify-center rounded-xl text-[15px] font-extrabold ${
+                      coupon.pinVerified ? 'bg-canvas text-sub' : 'bg-brand text-white'
                     }`}
                   >
                     매장확인
@@ -117,21 +117,21 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
                   <button
                     type="button"
                     onClick={() => onReserve(coupon)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-lg bg-canvas text-[13px] font-bold text-sub"
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
                     <CalendarCheck size={16} /> 예약
                   </button>
                   <button
                     type="button"
                     onClick={() => onChat(coupon)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-lg bg-canvas text-[13px] font-bold text-sub"
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
                     <MessageCircle size={16} /> 채팅
                   </button>
                   <button
                     type="button"
                     onClick={() => onCancel(coupon.id)}
-                    className="flex h-11 items-center justify-center gap-1 rounded-lg bg-canvas text-[13px] font-bold text-sub"
+                    className="flex h-11 items-center justify-center gap-1 rounded-xl bg-canvas text-[15px] font-extrabold text-sub"
                   >
                     <Trash2 size={16} /> 취소
                   </button>
@@ -144,7 +144,7 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
 
       <BottomSheet open={Boolean(pinTarget)} onClose={() => setPinTarget(null)} title="매장 확인 비밀번호 입력">
         <div className="px-5 pb-6">
-          <p className="text-[14px] leading-relaxed text-gray-600">
+          <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">
             {pinTarget?.storeName}에 방문하셨다면 매장에서 안내받은 <b>4자리 비밀번호</b>을 입력해 주세요.
           </p>
           <input
@@ -159,10 +159,10 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
               if (e.key === 'Enter') confirmPin();
             }}
           />
-          <p className="mt-2 text-[12px] leading-relaxed text-faint">
+          <p className="mt-2 text-[14px] leading-relaxed text-sub">
             입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
           </p>
-          <button type="button" onClick={confirmPin} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white">
+          <button type="button" onClick={confirmPin} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">
             확인하기
           </button>
         </div>

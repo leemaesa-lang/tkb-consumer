@@ -14,11 +14,11 @@ function MeetingIcon({ topic }: { topic: string }) {
 }
 
 function MarketIcon({ category, size = 36 }: { category: string; size?: number }) {
-  if (category.includes('가구')) return <Armchair size={size} className="text-ink/45" />;
-  if (category.includes('스포츠')) return <Bike size={size} className="text-ink/45" />;
-  if (category.includes('가전')) return <Plug size={size} className="text-ink/45" />;
-  if (category.includes('육아')) return <Baby size={size} className="text-ink/45" />;
-  return <Camera size={size} className="text-ink/45" />;
+  if (category.includes('가구')) return <Armchair size={size} className="text-ink/70" />;
+  if (category.includes('스포츠')) return <Bike size={size} className="text-ink/70" />;
+  if (category.includes('가전')) return <Plug size={size} className="text-ink/70" />;
+  if (category.includes('육아')) return <Baby size={size} className="text-ink/70" />;
+  return <Camera size={size} className="text-ink/70" />;
 }
 
 function ChatIcon({ type }: { type: string }) {
@@ -108,8 +108,8 @@ export default function CommunityScreen({ onToast }: Props) {
               type="button"
               onClick={() => setTopTab(item)}
               aria-pressed={topTab === item}
-              className={`flex h-11 flex-1 items-center justify-center rounded-full text-[15px] leading-none ${
-                topTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-medium text-faint'
+              className={`flex h-11 flex-1 items-center justify-center rounded-xl text-[17px] leading-none ${
+                topTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-bold text-sub'
               }`}
             >
               {item === '모임' ? '동네 모임' : '동네 장터'}
@@ -133,9 +133,9 @@ export default function CommunityScreen({ onToast }: Props) {
               >
                 <span className="relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-canvas">
                   <MeetingIcon topic={meeting.topic} />
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-xl bg-brand" />
                 </span>
-                <span className="mt-1.5 block truncate text-center text-[12px] font-semibold leading-tight text-ink">{meeting.title}</span>
+                <span className="mt-1.5 block truncate text-center text-[14px] font-semibold leading-normal text-ink">{meeting.title}</span>
               </button>
             ))}
           </div>
@@ -149,8 +149,8 @@ export default function CommunityScreen({ onToast }: Props) {
                   role="tab"
                   aria-selected={meetingTab === item}
                   onClick={() => setMeetingTab(item)}
-                  className={`flex h-10 flex-1 items-center justify-center rounded-lg text-[14px] leading-none ${
-                    meetingTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-medium text-sub'
+                  className={`flex h-10 flex-1 items-center justify-center rounded-xl text-[16px] leading-none ${
+                    meetingTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-canvas font-extrabold text-sub'
                   }`}
                 >
                   {item}
@@ -160,8 +160,8 @@ export default function CommunityScreen({ onToast }: Props) {
                 type="button"
                 onClick={() => setMeetingTab('채팅')}
                 aria-pressed={meetingTab === '채팅'}
-                className={`flex h-10 items-center justify-center px-2 text-[13px] font-bold leading-none ${
-                  meetingTab === '채팅' ? 'text-[#111111]' : 'text-faint'
+                className={`flex h-10 items-center justify-center px-2 text-[15px] font-extrabold leading-none ${
+                  meetingTab === '채팅' ? 'text-[#111111]' : 'text-sub'
                 }`}
               >
                 채팅
@@ -176,8 +176,8 @@ export default function CommunityScreen({ onToast }: Props) {
                       type="button"
                       onClick={() => setTopic(item)}
                       aria-pressed={topic === item}
-                      className={`relative flex h-10 shrink-0 items-center px-2.5 text-[13px] leading-none ${
-                        topic === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                      className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${
+                        topic === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
                       }`}
                     >
                       {item}
@@ -192,8 +192,8 @@ export default function CommunityScreen({ onToast }: Props) {
                       type="button"
                       onClick={() => setMeetingSort(item)}
                       aria-pressed={meetingSort === item}
-                      className={`relative flex h-10 items-center px-2.5 text-[13px] leading-none ${
-                        meetingSort === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                      className={`relative flex h-10 items-center px-2.5 text-[15px] leading-none ${
+                        meetingSort === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
                       }`}
                     >
                       {item}
@@ -214,8 +214,8 @@ export default function CommunityScreen({ onToast }: Props) {
                     type="button"
                     onClick={() => setChatTab(item)}
                     aria-pressed={chatTab === item}
-                    className={`relative flex h-11 flex-1 items-center justify-center text-[14px] leading-none ${
-                      chatTab === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                    className={`relative flex h-11 flex-1 items-center justify-center text-[16px] leading-none ${
+                      chatTab === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
                     }`}
                   >
                     {item}
@@ -224,7 +224,7 @@ export default function CommunityScreen({ onToast }: Props) {
                 ))}
               </div>
               {chats.length === 0 ? (
-                <p className="py-14 text-center text-[14px] text-faint">채팅이 없어요.</p>
+                <p className="py-14 text-center text-[16px] font-extrabold text-sub">채팅이 없어요.</p>
               ) : (
                 <ul className="bg-white">
                   {chats.map((chat) => (
@@ -237,13 +237,13 @@ export default function CommunityScreen({ onToast }: Props) {
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canvas"><ChatIcon type={chat.type} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="truncate text-[15px] font-bold text-ink">{chat.title}</span>
-                            <span className="shrink-0 text-[11px] text-faint">{chat.time}</span>
+                            <span className="truncate text-[17px] font-extrabold text-ink">{chat.title}</span>
+                            <span className="shrink-0 text-[13px] text-sub">{chat.time}</span>
                           </span>
-                          <span className="mt-0.5 block truncate text-[13px] text-sub">{chat.lastMessage}</span>
+                          <span className="mt-0.5 block truncate text-[15px] font-semibold text-sub">{chat.lastMessage}</span>
                         </span>
                         {chat.unread > 0 ? (
-                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-canvas px-1 text-[11px] font-bold text-sub">{chat.unread}</span>
+                          <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-canvas px-1 text-[13px] font-extrabold text-sub">{chat.unread}</span>
                         ) : null}
                       </button>
                     </li>
@@ -252,7 +252,7 @@ export default function CommunityScreen({ onToast }: Props) {
               )}
             </section>
           ) : meetings.length === 0 ? (
-            <p className="bg-white px-4 py-16 text-center text-[14px] text-faint">해당 모임이 없어요.</p>
+            <p className="bg-white px-4 py-16 text-center text-[16px] font-extrabold text-sub">해당 모임이 없어요.</p>
           ) : (
             <section className="bg-white">
               <ul className="bg-white">
@@ -263,23 +263,23 @@ export default function CommunityScreen({ onToast }: Props) {
                       <div className="flex gap-3">
                         <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-canvas"><MeetingIcon topic={meeting.topic} /></span>
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1.5 text-[12px] font-semibold leading-tight text-faint">
+                          <p className="flex items-center gap-1.5 text-[14px] font-semibold leading-normal text-sub">
                             <span>{meeting.topic}</span>
                             <span aria-hidden="true">·</span>
                             <span className="inline-flex items-center gap-1">
                               <Users size={12} /> {meeting.memberCount + (joined && !meeting.joined ? 1 : 0)}/{meeting.maxMembers}명
                             </span>
                           </p>
-                          <h3 className="mt-1 truncate text-[15px] font-bold leading-snug text-ink">{meeting.title}</h3>
-                          <p className="mt-1 truncate text-[12px] leading-tight text-sub">
+                          <h3 className="mt-1 truncate text-[17px] font-extrabold leading-normal text-ink">{meeting.title}</h3>
+                          <p className="mt-1 truncate text-[14px] leading-normal text-sub">
                             {meeting.nextDate} · {meeting.place} · {meeting.regionLabel}
                           </p>
                           <button
                             type="button"
                             onClick={() => toggleJoin(meeting.id, meeting.title)}
                             aria-pressed={joined}
-                            className={`mt-2 inline-flex h-8 items-center px-1 text-[13px] font-bold leading-none ${
-                              joined ? 'text-faint' : 'text-brand'
+                            className={`mt-2 inline-flex h-8 items-center px-1 text-[15px] font-extrabold leading-none ${
+                              joined ? 'text-sub' : 'text-brand'
                             }`}
                           >
                             {joined ? '참여 중' : '참여하기'}
@@ -297,7 +297,7 @@ export default function CommunityScreen({ onToast }: Props) {
             type="button"
             onClick={() => setCreateOpen(true)}
             aria-label="모임 만들기"
-            className="absolute bottom-4 right-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
+            className="absolute bottom-4 right-4 flex h-[52px] w-[52px] items-center justify-center rounded-xl bg-brand text-white shadow-fab"
           >
             <Plus size={26} />
           </button>
@@ -312,8 +312,8 @@ export default function CommunityScreen({ onToast }: Props) {
                   type="button"
                   onClick={() => setMarketCategory(cat)}
                   aria-pressed={marketCategory === cat}
-                  className={`relative flex h-11 shrink-0 items-center px-2.5 text-[13px] leading-none ${
-                    marketCategory === cat ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                  className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${
+                    marketCategory === cat ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
                   }`}
                 >
                   {cat}
@@ -324,7 +324,7 @@ export default function CommunityScreen({ onToast }: Props) {
             <button
               type="button"
               onClick={() => setSellOpen(true)}
-              className="flex h-10 items-center gap-1.5 text-[13px] font-bold text-sub"
+              className="flex h-10 items-center gap-1.5 text-[15px] font-extrabold text-sub"
             >
               <Camera size={16} /> 판매하기
             </button>
@@ -332,7 +332,7 @@ export default function CommunityScreen({ onToast }: Props) {
 
           <section className="bg-white">
             {marketItems.length === 0 ? (
-              <p className="px-4 py-14 text-center text-[14px] text-faint">등록된 상품이 없어요.</p>
+              <p className="px-4 py-14 text-center text-[16px] font-extrabold text-sub">등록된 상품이 없어요.</p>
             ) : (
               <ul className="bg-white">
                 {marketItems.map((item) => (
@@ -344,16 +344,16 @@ export default function CommunityScreen({ onToast }: Props) {
                     >
                       <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ backgroundColor: item.bg }}>
                         <MarketIcon category={item.category} size={34} />
-                        <span className="absolute left-1.5 top-1.5 rounded-md bg-canvas px-1.5 py-0.5 text-[10px] font-bold leading-none text-sub">
+                        <span className="absolute left-1.5 top-1.5 rounded-lg bg-canvas px-1.5 py-0.5 text-[13px] font-extrabold leading-none text-sub">
                           {item.status}
                         </span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-bold text-ink">{item.title}</span>
-                        <span className="mt-0.5 block truncate text-[12px] text-faint">
+                        <span className="block truncate text-[17px] font-extrabold text-ink">{item.title}</span>
+                        <span className="mt-0.5 block truncate text-[14px] font-semibold text-sub">
                           {item.regionLabel} · {item.timeAgo}
                         </span>
-                        <span className="mt-1 block text-[15px] font-extrabold text-ink">{formatWon(item.price)}</span>
+                        <span className="mt-1 block text-[17px] font-extrabold text-ink">{formatWon(item.price)}</span>
                       </span>
                     </button>
                   </li>
@@ -371,13 +371,13 @@ export default function CommunityScreen({ onToast }: Props) {
               <MarketIcon category={selectedItem.category} size={72} />
             </div>
             <div className="px-5 pt-4">
-              <p className="text-[12px] font-bold text-brand">
+              <p className="text-[14px] font-extrabold text-brand">
                 {selectedItem.category} · {selectedItem.regionLabel} · {selectedItem.timeAgo}
               </p>
-              <h3 className="mt-1 text-[20px] font-extrabold text-ink">{selectedItem.title}</h3>
-              <p className="mt-1 text-[19px] font-extrabold text-ink">{formatWon(selectedItem.price)}</p>
-              <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{selectedItem.description}</p>
-              <p className="mt-2 text-[13px] text-faint">판매자 · {selectedItem.seller}</p>
+              <h3 className="mt-1 text-[22px] font-extrabold text-ink">{selectedItem.title}</h3>
+              <p className="mt-1 text-[22px] font-extrabold text-ink">{formatWon(selectedItem.price)}</p>
+              <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{selectedItem.description}</p>
+              <p className="mt-2 text-[15px] font-semibold text-sub">판매자 · {selectedItem.seller}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -387,7 +387,7 @@ export default function CommunityScreen({ onToast }: Props) {
                   setChatTab('중고거래');
                   setActiveChatTitle(`${selectedItem.title} 판매자님`);
                 }}
-                className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-bold text-white"
+                className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-brand text-[17px] font-extrabold text-white"
               >
                 <MessageCircle size={18} /> 채팅하기
               </button>
@@ -414,7 +414,7 @@ export default function CommunityScreen({ onToast }: Props) {
           <div className="smooth-scroll flex-1 space-y-2 overflow-y-auto py-3">
             {chatMessages.map((msg, idx) => (
               <div key={idx} className={`flex ${msg.from === 'me' ? 'justify-end' : 'justify-start'}`}>
-                <span className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${msg.from === 'me' ? 'rounded-br-md bg-brand text-white' : 'rounded-bl-md bg-gray-100 text-gray-800'}`}>
+                <span className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-[16px] leading-relaxed ${msg.from === 'me' ? 'rounded-br-md bg-brand text-white' : 'rounded-bl-md bg-gray-100 text-gray-800'}`}>
                   {msg.text}
                 </span>
               </div>
@@ -431,7 +431,7 @@ export default function CommunityScreen({ onToast }: Props) {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="메시지를 입력하세요"
-              className="h-12 flex-1 rounded-full border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="h-12 flex-1 rounded-xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
             <button type="submit" aria-label="전송" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white">
               <Send size={19} />
@@ -453,7 +453,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
 
   return (
     <div className="px-5 pb-6">
-      <p className="text-[13px] text-sub">사진은 최대 6장까지 등록할 수 있습니다. (목업에서는 이모지로 표시)</p>
+      <p className="text-[15px] font-semibold text-sub">사진은 최대 6장까지 등록할 수 있습니다. (목업에서는 이모지로 표시)</p>
       <div className="mt-3 flex gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
           <button
@@ -466,10 +466,10 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
               }
               setPhotos((prev) => [...prev, `${i + 1}`]);
             }}
-            className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[18px]"
+            className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[20px]"
             aria-label={`사진 ${i + 1} 추가`}
           >
-            {photos[i] ?? <Camera size={20} className="text-faint" />}
+            {photos[i] ?? <Camera size={20} className="text-sub" />}
           </button>
         ))}
       </div>
@@ -493,7 +493,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
             type="button"
             onClick={() => setCategory(cat)}
             aria-pressed={category === cat}
-            className={`relative flex h-10 shrink-0 items-center px-2.5 text-[13px] leading-none ${category === cat ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
+            className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${category === cat ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'}`}
           >
             {cat}
             {category === cat ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
@@ -504,7 +504,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
         type="button"
         disabled={!valid}
         onClick={onDone}
-        className={`mt-5 flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
+        className={`mt-5 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
       >
         등록하기
       </button>
@@ -532,7 +532,7 @@ function CreateMeetingForm({ onDone }: { onDone: () => void }) {
             type="button"
             onClick={() => setTopic(item)}
             aria-pressed={topic === item}
-            className={`relative flex h-10 shrink-0 items-center px-2.5 text-[13px] leading-none ${topic === item ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'}`}
+            className={`relative flex h-11 shrink-0 items-center px-2.5 text-[15px] leading-none ${topic === item ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'}`}
           >
             {item}
             {topic === item ? <span className="absolute inset-x-2.5 bottom-0 h-[2px] bg-[#111111]" /> : null}
@@ -544,7 +544,7 @@ function CreateMeetingForm({ onDone }: { onDone: () => void }) {
         type="button"
         disabled={!valid}
         onClick={onDone}
-        className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-full text-[15px] font-bold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
+        className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
       >
         만들기
       </button>

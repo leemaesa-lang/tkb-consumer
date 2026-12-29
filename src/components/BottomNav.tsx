@@ -30,10 +30,10 @@ export default function BottomNav({ active, onChange }: Props) {
               type="button"
               onClick={() => onChange(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-brand' : 'text-faint'}`}
+              className={`flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-brand' : 'text-sub'}`}
             >
               <Icon size={24} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'text-[#111111]' : undefined} />
-              <span className={`text-[12px] leading-none ${isActive ? 'font-extrabold text-[#111111]' : 'font-medium'}`}>{label}</span>
+              <span className={`text-[14px] leading-none ${isActive ? 'font-extrabold text-[#111111]' : 'font-semibold'}`}>{label}</span>
             </button>
           );
         })}

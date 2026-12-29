@@ -27,12 +27,12 @@ export default function BottomSheet({ open, onClose, title, children, maxHeight 
         <div className="mx-auto mt-2 h-1.5 w-11 shrink-0 rounded-full bg-gray-300" />
         {title ? (
           <header className="flex h-[58px] shrink-0 items-center justify-between px-5">
-            <h2 className="text-[17px] font-bold text-ink">{title}</h2>
+            <h2 className="text-[19px] font-extrabold text-ink">{title}</h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="닫기"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-sub active:bg-gray-100"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-sub active:bg-gray-100"
             >
               <X size={22} />
             </button>

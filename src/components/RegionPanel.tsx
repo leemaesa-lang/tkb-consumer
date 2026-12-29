@@ -30,12 +30,12 @@ export default function RegionPanel({ open, region, onClose, onSelect }: Props) 
                   onClick={() => handleSelect(item.id)}
                   className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl px-2 text-left active:bg-gray-50"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-light text-brand">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand">
                     <MapPin size={20} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-bold text-ink">{item.label}</span>
-                    <span className="block truncate text-[13px] text-sub">{item.detail}</span>
+                    <span className="block text-[18px] font-extrabold text-ink">{item.label}</span>
+                    <span className="block truncate text-[15px] font-semibold text-sub">{item.detail}</span>
                   </span>
                   {active ? <Check size={22} className="shrink-0 text-brand" /> : null}
                 </button>

@@ -211,7 +211,7 @@ export default function App() {
         <ReservationSheet coupon={reserveCoupon} onClose={() => setReserveCoupon(null)} onConfirm={showToast} />
 
         {toast ? (
-          <div className="animate-pop absolute bottom-[96px] left-1/2 z-[60] w-[calc(100%-40px)] max-w-[350px] -translate-x-1/2 rounded-full bg-ink px-4 py-3 text-center text-[13px] font-semibold leading-relaxed text-white shadow-sheet" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
+          <div className="animate-pop absolute bottom-[96px] left-1/2 z-[60] w-[calc(100%-40px)] max-w-[350px] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-center text-[15px] font-extrabold leading-relaxed text-white shadow-sheet" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
             {toast}
           </div>
         ) : null}

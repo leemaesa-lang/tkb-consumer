@@ -37,7 +37,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
       <div className="relative flex h-[176px] items-center justify-center" style={{ backgroundColor: coupon.thumbBg }}>
         <span className="h-[120px] w-[120px] overflow-hidden rounded-2xl"><ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} /></span>
         {coupon.discountRate > 0 ? (
-          <span className="absolute left-4 top-4 rounded-full bg-brand px-3 py-1.5 text-[13px] font-extrabold text-white">
+          <span className="absolute left-4 top-4 rounded-xl bg-brand px-3 py-1.5 text-[15px] font-extrabold text-white">
             {coupon.discountRate}% 할인
           </span>
         ) : null}
@@ -47,39 +47,39 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
           aria-label="찜하기"
           className="absolute bottom-3 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow"
         >
-          <Star size={22} className={liked ? 'fill-amber-400 text-amber-400' : 'text-faint'} />
+          <Star size={22} className={liked ? 'fill-amber-400 text-amber-400' : 'text-sub'} />
         </button>
       </div>
 
       <div className="px-5 pb-4 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[20px] font-extrabold text-ink">{coupon.storeName}</h2>
-            <p className="mt-1 text-[13px] text-sub">
-              {coupon.regionLabel} · {coupon.distanceKm.toFixed(1)}km · ★ {coupon.rating.toFixed(1)} · 리뷰 {coupon.reviewCount}개
+            <h2 className="text-[22px] font-extrabold text-ink">{coupon.storeName}</h2>
+            <p className="mt-1 text-[15px] font-semibold text-sub">
+              {coupon.regionLabel} · {coupon.distanceKm.toFixed(1)}km · 평점 {coupon.rating.toFixed(1)} · 리뷰 {coupon.reviewCount}개
             </p>
           </div>
           {coupon.isJob ? (
-            <p className="shrink-0 text-right text-[15px] font-extrabold text-brand">
+            <p className="shrink-0 text-right text-[17px] font-extrabold text-brand">
               {coupon.jobPay}
-              <span className="block text-[12px] font-semibold text-sub">{coupon.jobTime}</span>
+              <span className="block text-[14px] font-extrabold text-sub">{coupon.jobTime}</span>
             </p>
           ) : (
             <p className="shrink-0 text-right">
-              <span className="block text-[13px] text-faint line-through">{formatWon(coupon.originalPrice)}</span>
-              <span className="text-[19px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
+              <span className="block text-[15px] font-semibold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
+              <span className="text-[22px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
             </p>
           )}
         </div>
 
-        <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[15px] font-bold text-ink">{coupon.benefit}</p>
-        <p className="mt-3 text-[14px] leading-relaxed text-gray-600">{coupon.description}</p>
-        <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[13px] leading-relaxed text-sub">{coupon.notice}</p>
+        <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[17px] font-extrabold text-ink">{coupon.benefit}</p>
+        <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p>
+        <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2.5 text-[15px] leading-relaxed text-sub">{coupon.notice}</p>
 
         <div className="mt-4 grid grid-cols-4 gap-2">
           <a
             href={`tel:${coupon.phone}`}
-            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <Phone size={19} className="text-brand" /> 전화
           </a>
@@ -87,47 +87,47 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
             href={`https://map.naver.com/p/search/${encodeURIComponent(coupon.address)}`}
             target="_blank"
             rel="noreferrer"
-            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <MapPin size={19} className="text-brand" /> 매장 위치
           </a>
           <button
             type="button"
             onClick={copyAddress}
-            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <Copy size={19} className="text-brand" /> 주소복사
           </button>
           <button
             type="button"
             onClick={() => onToast('카카오톡 선물하기는 실제 API 연결 후 열립니다.')}
-            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[12px] font-semibold text-gray-700"
+            className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <MessageCircle size={19} className="text-brand" /> 카톡선물하기
           </button>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 text-[13px] text-sub">
-          <MapPin size={15} className="shrink-0 text-faint" />
+        <div className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-sub">
+          <MapPin size={15} className="shrink-0 text-sub" />
           <span className="truncate">{coupon.address}</span>
         </div>
 
         <section className="mt-6">
-          <h3 className="text-[16px] font-bold text-ink">리뷰 요약</h3>
+          <h3 className="text-[18px] font-extrabold text-ink">리뷰 요약</h3>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
             <span className="text-[28px] font-extrabold text-ink">{coupon.rating.toFixed(1)}</span>
             <div>
-              <p className="text-[14px] font-semibold text-gray-700">★ {coupon.rating.toFixed(1)} / 5.0</p>
-              <p className="text-[13px] text-sub">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
+              <p className="flex items-center gap-1 text-[16px] font-extrabold text-gray-800"><Star size={16} className="fill-amber-400 text-amber-400" /> {coupon.rating.toFixed(1)} / 5.0</p>
+              <p className="text-[15px] font-semibold text-sub">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
             </div>
           </div>
           <ul className="mt-3 space-y-3">
             {REVIEWS.map((review) => (
               <li key={review.name} className="border-b border-line pb-3 last:border-0">
-                <p className="text-[13px] font-bold text-ink">
-                  {review.name} <span className="ml-1 text-amber-500">★ {review.rating}</span>
+                <p className="text-[15px] font-extrabold text-ink">
+                  {review.name} <span className="ml-1 inline-flex items-center gap-0.5 text-amber-600"><Star size={14} className="fill-amber-400 text-amber-400" /> {review.rating}</span>
                 </p>
-                <p className="mt-1 text-[14px] leading-relaxed text-gray-600">{review.text}</p>
+                <p className="mt-1 text-[16px] leading-relaxed font-extrabold text-gray-800">{review.text}</p>
               </li>
             ))}
           </ul>
@@ -137,7 +137,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
           <button
             type="button"
             onClick={() => onToast('추천해 주셔서 감사합니다.')}
-            className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-gray-200 text-[14px] font-bold text-gray-700"
+            className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-gray-200 text-[16px] font-extrabold text-gray-800"
           >
             <ThumbsUp size={17} /> 추천
           </button>
@@ -145,15 +145,15 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
             <button
               type="button"
               onClick={() => onReserve(coupon)}
-              className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand/40 bg-brand-light text-[14px] font-bold text-brand"
+              className="flex h-12 w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-brand/40 bg-brand-light text-[16px] font-extrabold text-brand"
             >
               <CalendarCheck size={17} /> 예약
             </button>
           ) : null}
           {coupon.status === 'ended' ? (
-            <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-gray-100 text-[15px] font-bold text-faint">마감</span>
+            <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 text-[17px] font-extrabold text-sub">마감</span>
           ) : owned ? (
-            <span className="flex h-12 flex-1 items-center justify-center rounded-full bg-emerald-50 text-[15px] font-bold text-emerald-600">보유중</span>
+            <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-emerald-50 text-[17px] font-extrabold text-emerald-700">보유중</span>
           ) : (
             <button
               type="button"
@@ -161,7 +161,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
                 onClaim(coupon);
                 onClose();
               }}
-              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-bold text-white"
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
             >
               <Gift size={18} /> 쿠폰받기
             </button>

@@ -85,8 +85,8 @@ export default function HomeScreen({
                 setSubCategory(null);
               }}
               aria-pressed={categoryId === cat.id}
-              className={`relative flex h-10 shrink-0 items-center px-2.5 text-[15px] leading-none ${
-                categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+              className={`relative flex h-11 shrink-0 items-center px-2.5 text-[17px] leading-none ${
+                categoryId === cat.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
               }`}
             >
               {cat.label}
@@ -103,8 +103,8 @@ export default function HomeScreen({
                 type="button"
                 onClick={() => setSubCategory((prev) => (prev === sub ? null : sub))}
                 aria-pressed={subCategory === sub}
-                className={`relative flex h-9 shrink-0 items-center px-2.5 text-[14px] leading-none ${
-                  subCategory === sub ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+                className={`relative flex h-11 shrink-0 items-center px-2.5 text-[16px] leading-none ${
+                  subCategory === sub ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
                 }`}
               >
                 {sub}
@@ -124,8 +124,8 @@ export default function HomeScreen({
               role="tab"
               aria-selected={sort === item.id}
               onClick={() => setSort(item.id)}
-              className={`relative flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap px-1 text-[13px] leading-none ${
-                sort === item.id ? 'font-extrabold text-[#111111]' : 'font-medium text-faint'
+              className={`relative flex h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap px-0.5 text-[14px] leading-none ${
+                sort === item.id ? 'font-extrabold text-[#111111]' : 'font-extrabold text-sub'
               }`}
             >
               {item.label}
@@ -139,10 +139,10 @@ export default function HomeScreen({
         {searchKeyword ? (
           <div className="px-4 pt-3">
             <div className="flex items-center justify-between rounded-2xl bg-canvas px-4 py-3 ring-1 ring-line">
-              <p className="text-[14px] text-gray-700">
+              <p className="text-[16px] text-gray-700">
                 ‘<b>{searchKeyword}</b>’ 검색 결과
               </p>
-              <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[13px] font-bold text-ink">
+              <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[15px] font-extrabold text-ink">
                 <X size={16} /> 지우기
               </button>
             </div>
@@ -151,8 +151,8 @@ export default function HomeScreen({
 
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-16 text-center">
-            <SearchX size={44} className="text-gray-300" />
-            <p className="mt-3 text-[15px] font-bold text-gray-600">조건에 맞는 쿠폰이 없어요.</p>
+            <SearchX size={44} className="text-sub" />
+            <p className="mt-3 text-[17px] font-extrabold text-gray-700">조건에 맞는 쿠폰이 없어요.</p>
           </div>
         ) : (
           <ul className="bg-white">
@@ -180,7 +180,7 @@ export default function HomeScreen({
               setSort('deadline');
               onOpenCoupon(coupons.find((c) => c.dday === 0) ?? coupons[0]);
             }}
-            className="flex h-[48px] items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-extrabold text-white shadow-sheet"
+            className="flex h-[48px] items-center gap-1.5 rounded-xl bg-ink px-4 text-[15px] font-extrabold text-white shadow-sheet"
           >
             <Briefcase size={17} className="text-brand" />
             오늘의 마감 특가

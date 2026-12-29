@@ -30,7 +30,7 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
           <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
         </button>
         {coupon.discountRate > 0 ? (
-          <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-ink px-1.5 py-1 text-[11px] font-extrabold leading-none text-white">
+          <span className="pointer-events-none absolute left-2 top-2 rounded-lg bg-ink px-1.5 py-1 text-[13px] font-extrabold leading-none text-white">
             {coupon.discountRate}%
           </span>
         ) : null}
@@ -41,47 +41,47 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
           aria-pressed={liked}
           className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm"
         >
-          <Star size={16} className={liked ? 'fill-amber-400 text-amber-400' : 'text-faint'} />
+          <Star size={16} className={liked ? 'fill-amber-400 text-amber-400' : 'text-sub'} />
         </button>
       </div>
 
       <div className="flex h-full min-w-0 flex-1 flex-col">
         <button type="button" onClick={() => onOpen(coupon)} className="min-w-0 text-left">
           <span className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-[15px] font-bold leading-[20px] text-ink">{coupon.storeName}</span>
-            <span className="shrink-0 rounded-md bg-canvas px-1.5 py-1 text-[10px] font-bold leading-none text-sub">
+            <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold leading-[22px] text-ink">{coupon.storeName}</span>
+            <span className="shrink-0 rounded-lg bg-canvas px-1.5 py-1 text-[13px] font-extrabold leading-none text-sub">
               {ddayLabel(coupon.dday)}
             </span>
           </span>
-          <span className="mt-1 block truncate text-[14px] font-semibold leading-[20px] text-ink/90">{coupon.benefit}</span>
+          <span className="mt-1 block truncate text-[16px] font-semibold leading-[20px] text-ink">{coupon.benefit}</span>
         </button>
 
         <div className="mt-auto flex h-10 items-center justify-between gap-2">
           {coupon.isJob ? (
-            <p className="min-w-0 leading-tight">
-              <span className="block truncate text-[13px] font-bold text-brand">{coupon.jobPay}</span>
-              <span className="block truncate text-[12px] font-medium text-faint">{coupon.jobTime}</span>
+            <p className="min-w-0 leading-normal">
+              <span className="block truncate text-[15px] font-extrabold text-brand">{coupon.jobPay}</span>
+              <span className="block truncate text-[14px] font-extrabold text-sub">{coupon.jobTime}</span>
             </p>
           ) : (
             <p className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap leading-none">
-              <span className="text-[13px] text-faint line-through">{formatWon(coupon.originalPrice)}</span>
-              <span className="text-[17px] font-extrabold leading-none text-ink">{formatWon(coupon.salePrice)}</span>
+              <span className="text-[15px] font-semibold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
+              <span className="text-[19px] font-extrabold leading-none text-ink">{formatWon(coupon.salePrice)}</span>
             </p>
           )}
 
           {ended ? (
-            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[14px] font-bold text-faint">
+            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
               마감
             </span>
           ) : owned ? (
-            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[14px] font-bold text-sub">
+            <span className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-canvas text-[16px] font-extrabold text-sub">
               보유중
             </span>
           ) : (
             <button
               type="button"
               onClick={() => onClaim(coupon)}
-              className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-brand text-[14px] font-bold text-white"
+              className="flex h-10 w-[92px] shrink-0 items-center justify-center rounded-xl bg-brand text-[16px] font-extrabold text-white"
             >
               쿠폰받기
             </button>

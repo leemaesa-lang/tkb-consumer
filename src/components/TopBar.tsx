@@ -34,20 +34,20 @@ export default function TopBar({
               className="flex h-11 min-w-0 items-center gap-1 rounded-full px-2 text-left active:bg-gray-100"
               aria-label="지역 선택"
             >
-              <span className="truncate text-[17px] font-extrabold text-ink">{region.label}</span>
+              <span className="truncate text-[19px] font-extrabold text-ink">{region.label}</span>
               <ChevronDown size={19} className="shrink-0 text-gray-700" />
             </button>
             <button
               type="button"
               onClick={onLocationClick}
-              className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-canvas px-3 text-[13px] font-semibold text-sub ring-1 ring-line active:bg-gray-100"
+              className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-canvas px-3 text-[15px] font-extrabold text-sub ring-1 ring-line active:bg-gray-100"
             >
               <Crosshair size={16} className="text-brand" />
               현 위치
             </button>
           </>
         ) : (
-          <span className="px-2 text-[17px] font-extrabold text-ink">내 정보</span>
+          <span className="px-2 text-[19px] font-extrabold text-ink">내 정보</span>
         )}
 
         <div className="ml-auto flex shrink-0 items-center">
@@ -55,7 +55,7 @@ export default function TopBar({
             type="button"
             onClick={onSearchClick}
             aria-label="검색"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink active:bg-gray-100"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink active:bg-gray-100"
           >
             <Search size={21} />
           </button>
@@ -63,11 +63,11 @@ export default function TopBar({
             type="button"
             onClick={onNoticeClick}
             aria-label={`알림 ${unreadCount}개`}
-            className="relative flex h-11 w-11 items-center justify-center rounded-full text-ink active:bg-gray-100"
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-ink active:bg-gray-100"
           >
             <Bell size={21} />
             {unreadCount > 0 ? (
-              <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none text-white">
+              <span className="absolute right-0.5 top-0.5 flex h-6 min-w-6 items-center justify-center rounded-xl bg-brand px-1 text-[13px] font-extrabold leading-none text-white">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             ) : null}
