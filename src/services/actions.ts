@@ -203,14 +203,16 @@ export const communityActions = {
 };
 
 export const profileActions = {
-  setNickname(nickname: string) {
-    appStore.setNickname(nickname);
+  save(profile: {
+    nickname: string;
+    photoDataUrl: string | null;
+    extraPhotos: Array<string | null>;
+    favoriteRegions: string[];
+  }) {
+    appStore.saveProfile(profile);
   },
   startMembership() {
     appStore.startMembership();
-  },
-  setProfilePhoto(label: string) {
-    appStore.setProfilePhoto(label);
   },
   toggleFavoriteRegion(label: string): boolean {
     return appStore.toggleFavoriteRegion(label);

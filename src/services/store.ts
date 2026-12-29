@@ -95,7 +95,10 @@ export interface AppState {
   couponReviews: CouponReview[];
   recommendedCouponIds: string[];
   membershipActive: boolean;
-  profilePhotoLabel: string | null;
+  /** 프로필 사진은 데이터 주소로 메모리에만 보관한다. */
+  profilePhotoDataUrl: string | null;
+  /** 추가 사진 네 장도 전면 차단 정책에 따라 브라우저 저장소 대신 메모리에만 보관한다. */
+  profileExtraPhotos: Array<string | null>;
   nickname: string;
   favoriteRegions: string[];
   alarmSettings: { coupon: boolean; experience: boolean; community: boolean; marketing: boolean };
@@ -155,9 +158,10 @@ export function createInitialState(): AppState {
     couponReviews: [],
     recommendedCouponIds: [],
     membershipActive: false,
-    profilePhotoLabel: null,
+    profilePhotoDataUrl: null,
+    profileExtraPhotos: [null, null, null, null],
     nickname: '산본주민',
-    favoriteRegions: ['산본동'],
+    favoriteRegions: [],
     alarmSettings: { coupon: true, experience: true, community: false, marketing: false },
     installBannerDismissed: false,
     installPromptReady: false,
@@ -417,8 +421,18 @@ export class MockStore {
     this.setState({ membershipActive: true });
   }
 
-  setProfilePhoto(label: string) {
-    this.setState({ profilePhotoLabel: label });
+  saveProfile(profile: {
+    nickname: string;
+    photoDataUrl: string | null;
+    extraPhotos: Array<string | null>;
+    favoriteRegions: string[];
+  }) {
+    this.setState({
+      nickname: profile.nickname,
+      profilePhotoDataUrl: profile.photoDataUrl,
+      profileExtraPhotos: profile.extraPhotos.slice(0, 4),
+      favoriteRegions: profile.favoriteRegions.slice(0, 5),
+    });
   }
 
   ensureExperienceChat(exp: Experience): string {
@@ -730,7 +744,7 @@ export class MockStore {
       this.setState({ favoriteRegions: this.state.favoriteRegions.filter((r) => r !== label) });
       return true;
     }
-    if (this.state.favoriteRegions.length >= 10) return false;
+    if (this.state.favoriteRegions.length >= 5) return false;
     this.setState({ favoriteRegions: [...this.state.favoriteRegions, label] });
     return true;
   }

@@ -1,17 +1,16 @@
-import { useRef, useState } from 'react';
-import { BellRing, Camera, ChevronRight, Crown, HandCoins, Headset, History, MapPin, ScrollText, UserRound } from 'lucide-react';
+import { useState } from 'react';
+import { BellRing, ChevronRight, Crown, HandCoins, Headset, History, ScrollText, UserRound } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
-import { REGIONS } from '../data/mockData';
-import type { Region } from '../data/types';
+import ProfileEditor from '../components/ProfileEditor';
 import { useAppStore } from '../hooks/useAppStore';
 import { profileActions } from '../services/actions';
 
 export default function ProfileScreen() {
   const state = useAppStore();
-  const { nickname, favoriteRegions, alarmSettings } = state;
+  const { nickname, favoriteRegions, alarmSettings, profilePhotoDataUrl, profileExtraPhotos } = state;
   const [editOpen, setEditOpen] = useState(false);
-  const [draftNickname, setDraftNickname] = useState(nickname);
+  const [profileSaved, setProfileSaved] = useState(false);
   const [membershipOpen, setMembershipOpen] = useState(false);
   const [partnerOpen, setPartnerOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
@@ -20,32 +19,20 @@ export default function ProfileScreen() {
   const [termsOpen, setTermsOpen] = useState(false);
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [inquiry, setInquiry] = useState('');
-  const [avatarInitial, setAvatarInitial] = useState('산');
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const { profilePhotoLabel, membershipActive } = state;
-
-  const handlePhotoFile = (file: File | undefined) => {
-    if (!file) return;
-    const label = file.name.replace(/\.[^.]+$/, '') || '내 사진';
-    profileActions.setProfilePhoto(label);
-    setAvatarInitial(label.slice(0, 1));
-  };
+  const { membershipActive } = state;
 
   const openEdit = () => {
-    setDraftNickname(nickname);
+    setProfileSaved(false);
     setEditOpen(true);
-  };
-
-  const saveProfile = () => {
-    profileActions.setNickname(draftNickname.trim() || nickname);
-    setEditOpen(false);
   };
 
   return (
     <div className="pb-8">
       <section className="border-b border-line bg-white px-4 pb-6 pt-3">
         <button type="button" onClick={openEdit} className="flex w-full items-center gap-3 pb-4 pt-2 text-left" aria-label="프로필 편집">
-          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-light px-1 text-center text-[16px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
+          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-light">
+            <img src={profilePhotoDataUrl ?? '/consumer-app-icon-192.png'} alt="프로필 사진" className="h-full w-full object-cover" />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[19px] font-extrabold text-ink">{nickname}님</span>
             <span className="block text-[15px] font-semibold text-sub">{membershipActive ? '팅커벨 회원' : '프로필을 작성해 주세요'}</span>
@@ -84,77 +71,21 @@ export default function ProfileScreen() {
         쿠폰 생성 메뉴는 소비자앱에 포함되지 않습니다.
       </p>
 
-      <BottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="프로필 수정">
-        <div className="px-5 pb-6">
-          <div className="flex flex-col items-center">
-            <span className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-xl bg-brand-light px-1 text-center text-[17px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
-            <div className="mt-2 flex gap-1">
-              {['산', '본', '주', '민'].map((initial) => (
-                <button
-                  key={initial}
-                  type="button"
-                  onClick={() => setAvatarInitial(initial)}
-                  aria-label={`아바타 글자 ${initial}`}
-                  aria-pressed={avatarInitial === initial}
-                  className={`relative flex h-11 w-11 items-center justify-center text-[18px] leading-none ${avatarInitial === initial ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
-                >
-                  {initial}
-                </button>
-              ))}
-            </div>
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              aria-label="프로필 사진 파일 선택"
-              onChange={(e) => handlePhotoFile(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              onClick={() => photoInputRef.current?.click()}
-              className="mt-2 flex h-10 items-center gap-1.5 text-[15px] font-extrabold text-sub"
-            >
-              <Camera size={16} /> 사진 바꾸기
-            </button>
-          </div>
+      {profileSaved ? <p role="status" className="mx-4 mt-3 rounded-xl bg-brand-light px-4 py-3 text-[15px] font-extrabold text-ink">프로필이 저장되었습니다.</p> : null}
 
-          <label className="mt-4 block text-[16px] font-extrabold text-ink">닉네임</label>
-          <input
-            value={draftNickname}
-            onChange={(e) => setDraftNickname(e.target.value.slice(0, 12))}
-            className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-            placeholder="닉네임을 입력하세요"
-          />
-
-          <label className="mt-5 block text-[16px] font-extrabold text-ink">
-            관심 지역 <span className="font-extrabold text-sub">(최대 10곳)</span>
-          </label>
-          <div className="mt-2 flex flex-wrap gap-1">
-            {REGIONS.map((region: Region) => {
-              const active = favoriteRegions.includes(region.label);
-              return (
-                <button
-                  key={region.id}
-                  type="button"
-                  onClick={() => profileActions.toggleFavoriteRegion(region.label)}
-                  aria-pressed={active}
-                  className={`relative flex h-11 items-center gap-1.5 px-2.5 text-[16px] leading-none ${
-                    active ? 'bg-ink text-white' : 'bg-soft text-ink'
-                  }`}
-                >
-                  <MapPin size={15} /> {region.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 text-[14px] font-semibold text-sub">선택한 지역: {favoriteRegions.length > 0 ? favoriteRegions.join(', ') : '없음'} (최대 10곳)</p>
-
-          <button type="button" onClick={saveProfile} className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">
-            저장하기
-          </button>
-        </div>
-      </BottomSheet>
+      <ProfileEditor
+        open={editOpen}
+        nickname={nickname}
+        photoDataUrl={profilePhotoDataUrl}
+        extraPhotos={profileExtraPhotos}
+        favoriteRegions={favoriteRegions}
+        onClose={() => setEditOpen(false)}
+        onSave={(profile) => {
+          profileActions.save(profile);
+          setEditOpen(false);
+          setProfileSaved(true);
+        }}
+      />
 
       <BottomSheet open={membershipOpen} onClose={() => setMembershipOpen(false)} title="정회원 멤버십 안내">
         <div className="px-5 pb-6">
