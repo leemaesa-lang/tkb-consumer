@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BellRing, Camera, ChevronRight, Crown, Headset, MapPin, ScrollText, UserRound } from 'lucide-react';
+import { BellRing, Camera, ChevronRight, Crown, HandCoins, Headset, History, MapPin, ScrollText, UserRound } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
 import { REGIONS } from '../data/mockData';
@@ -13,6 +13,9 @@ export default function ProfileScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [draftNickname, setDraftNickname] = useState(nickname);
   const [membershipOpen, setMembershipOpen] = useState(false);
+  const [partnerOpen, setPartnerOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [corporateOpen, setCorporateOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [alarmOpen, setAlarmOpen] = useState(false);
@@ -41,31 +44,25 @@ export default function ProfileScreen() {
   return (
     <div className="pb-8">
       <section className="border-b border-line bg-white px-4 pb-6 pt-3">
-        <div className="flex items-center gap-3 pb-4 pt-2">
+        <button type="button" onClick={openEdit} className="flex w-full items-center gap-3 pb-4 pt-2 text-left" aria-label="프로필 편집">
           <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-light px-1 text-center text-[16px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[19px] font-extrabold text-ink">{nickname}님</p>
-            <p className="text-[15px] font-semibold text-sub">산본동 · {membershipActive ? '정회원 멤버십 이용 중' : '정회원 준비 중'}</p>
-          </div>
-          <button
-            type="button"
-            onClick={openEdit}
-            className="flex h-11 shrink-0 items-center px-2 text-[16px] font-extrabold text-sub"
-          >
-            프로필 수정
-          </button>
-        </div>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[19px] font-extrabold text-ink">{nickname}님</span>
+            <span className="block text-[15px] font-semibold text-sub">{membershipActive ? '팅커벨 회원' : '프로필을 작성해 주세요'}</span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-sub" />
+        </button>
 
         <button
           type="button"
           onClick={() => setMembershipOpen(true)}
-          className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-white p-4 text-left"
+          className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-[15px] border border-[#F8D9B8] bg-[#FFF7ED] p-[15px] text-left"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-brand">
             <Crown size={22} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-extrabold text-ink">정회원 멤버십</span>
+            <span className="block text-[17px] font-extrabold text-ink">{membershipActive ? '정회원 멤버십 이용 중' : '정회원 멤버십 가입'}</span>
             <span className="block truncate text-[15px] font-semibold text-sub">마감 특가 우선 알림 · 체험단 우선 선정 혜택</span>
           </span>
           <ChevronRight size={20} className="shrink-0 text-sub" />
@@ -73,10 +70,12 @@ export default function ProfileScreen() {
       </section>
 
       <section className="bg-white">
-        <MenuRow icon={<UserRound size={20} />} label="프로필 수정" onClick={openEdit} />
+        <MenuRow icon={<HandCoins size={20} />} label="팅커벨 파트너 지원" onClick={() => setPartnerOpen(true)} />
+        <MenuRow icon={<History size={20} />} label="내 활동 내역" onClick={() => setActivityOpen(true)} />
         <MenuRow icon={<BellRing size={20} />} label="알림 상세 설정" onClick={() => setAlarmOpen(true)} />
-        <MenuRow icon={<Headset size={20} />} label="고객센터 · 문의" onClick={() => setSupportOpen(true)} />
+        <MenuRow icon={<Headset size={20} />} label="고객센터 · 1:1 문의" onClick={() => setSupportOpen(true)} />
         <MenuRow icon={<ScrollText size={20} />} label="약관 · 정책" onClick={() => setTermsOpen(true)} />
+        <MenuRow icon={<UserRound size={20} />} label="법인사업자정보" onClick={() => setCorporateOpen(true)} />
       </section>
 
       <p className="px-5 pt-4 text-center text-[14px] leading-relaxed text-sub">
@@ -224,6 +223,43 @@ export default function ProfileScreen() {
           <p className="mt-3 text-center text-[15px] font-semibold text-sub">고객센터 1544-0000 · 평일 10:00–17:00</p>
         </div>
       </BottomSheet>
+
+      <BottomSheet open={partnerOpen} onClose={() => setPartnerOpen(false)} title="팅커벨 파트너 지원">
+        <div className="px-5 pb-6">
+          <div className="rounded-2xl bg-brand-light p-4 text-[16px] leading-relaxed font-extrabold text-gray-800">
+            <p className="font-extrabold text-ink">파트너 지원 안내</p>
+            <p className="mt-2">산본동 매장과 함께 성장할 파트너를 모집합니다. 지원 조건과 혜택은 신청 화면에서 확인해 주세요.</p>
+            <p className="mt-2">• 매장 쿠폰·체험단 운영 지원</p>
+            <p>• 파트너 정산 내역 확인</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPartnerOpen(false)}
+            className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
+          >
+            팅커벨 파트너 지원하기
+          </button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={activityOpen} onClose={() => setActivityOpen(false)} title="내 활동 내역">
+        <div className="px-5 pb-6">
+          <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">최근 활동이 없어요.</p>
+          <p className="mt-2 text-[15px] leading-relaxed font-semibold text-sub">쿠폰 받기, 체험단 지원, 모임 참여 기록이 이곳에 표시됩니다.</p>
+        </div>
+      </BottomSheet>
+
+      <Modal open={corporateOpen} onClose={() => setCorporateOpen(false)} title="법인사업자정보">
+        <div className="text-[16px] leading-relaxed font-extrabold text-gray-800">
+          <p className="font-extrabold text-ink">회사 정보</p>
+          <p className="mt-2">상호: 소비자앱 운영사</p>
+          <p>주소: 경기도 군포시 산본동</p>
+          <p className="mt-4 font-extrabold text-ink">서비스 운영 안내</p>
+          <p className="mt-2">쿠폰, 체험단, 동네 모임과 동네 장터 서비스를 운영합니다.</p>
+          <p className="mt-4 font-extrabold text-ink">개인정보 보유 안내</p>
+          <p className="mt-2">예약·체험단 지원을 위해 입력한 전화번호는 해당 매장 안내 목적으로만 사용되며, 비밀번호 입력값은 저장하지 않습니다.</p>
+        </div>
+      </Modal>
 
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="약관 · 정책">
         <div className="text-[16px] leading-relaxed font-extrabold text-gray-800">
