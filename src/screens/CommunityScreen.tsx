@@ -1250,6 +1250,8 @@ function MeetingForm({
   const [description, setDescription] = useState(initial?.description ?? '');
   const [photos, setPhotos] = useState<string[]>([]);
   const [representativeIndex, setRepresentativeIndex] = useState(0);
+  const [photoNotice, setPhotoNotice] = useState('');
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [autoIntro, setAutoIntro] = useState(false);
   const [genderLimit, setGenderLimit] = useState<Meeting['genderLimit']>(initial?.genderLimit ?? '전체');
   const [unlimitedMembers, setUnlimitedMembers] = useState(false);
@@ -1433,45 +1435,68 @@ function MeetingForm({
           />
           <p className="mt-1 text-[13px] font-semibold text-sub">공백 제외 10자 이상, 최대 200자까지 입력할 수 있어요. 지금 {description.trim().length}자예요.</p>
           <p className="mt-4 text-[15px] font-extrabold text-ink">사진 (최대 6장)</p>
-          <div className="mt-2 flex gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  if (photos[i]) {
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif"
+            multiple
+            className="hidden"
+            aria-label="사진 선택"
+            onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'));
+              e.target.value = '';
+              if (picked.length === 0) return;
+              const room = 6 - photos.length;
+              if (room <= 0) {
+                setPhotoNotice('사진은 최대 6장까지 올릴 수 있어요.');
+                return;
+              }
+              if (picked.length > room) setPhotoNotice('사진은 최대 6장까지 올릴 수 있어 남은 사진만 추가했어요.');
+              else setPhotoNotice('');
+              const urls = picked.slice(0, room).map((f) => URL.createObjectURL(f));
+              setPhotos((prev) => [...prev, ...urls].slice(0, 6));
+            }}
+          />
+          <div className="mt-2 grid grid-cols-4 gap-[10px]">
+            {photos.map((photo, i) => (
+              <div key={`${photo}-${i}`} className="relative aspect-square">
+                <img src={photo} alt={`모임 사진 ${i + 1}`} className="h-full w-full rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setRepresentativeIndex(i)}
+                  aria-pressed={representativeIndex === i}
+                  aria-label={`${i + 1}번째 사진을 대표 사진으로 지정`}
+                  className={`absolute bottom-1 left-1 flex h-6 items-center justify-center rounded-md px-1.5 text-[12px] font-extrabold leading-none ${representativeIndex === i ? 'bg-brand text-white' : 'bg-[#1F2A44]/85 text-white'}`}
+                >
+                  대표
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     setPhotos((prev) => prev.filter((_, idx) => idx !== i));
-                    if (representativeIndex === i) setRepresentativeIndex(0);
-                    return;
-                  }
-                  if (photos.length >= 6) return;
-                  setPhotos((prev) => [...prev, `${i + 1}번째 사진`]);
-                }}
-                className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[13px] font-extrabold text-sub"
-                aria-label={photos[i] ? `사진 ${i + 1} 삭제` : `사진 ${i + 1} 추가`}
-              >
-                {photos[i] ? '사진' : <Camera size={20} className="text-sub" />}
-              </button>
-            ))}
-          </div>
-          {photos.length > 0 ? (
-            <>
-              <p className="mt-3 text-[14px] font-extrabold text-sub">대표 사진</p>
-              <div className="mt-1.5 flex gap-1.5">
-                {photos.map((photo, i) => (
-                  <button
-                    key={`${photo}-${i}`}
-                    type="button"
-                    onClick={() => setRepresentativeIndex(i)}
-                    aria-pressed={representativeIndex === i}
-                    className={`flex h-9 flex-1 items-center justify-center rounded-lg px-1 text-[13px] font-extrabold leading-none ${representativeIndex === i ? 'bg-ink text-white' : 'bg-soft text-sub'}`}
-                  >
-                    {i + 1}번
-                  </button>
-                ))}
+                    setRepresentativeIndex((prev) => (prev === i ? 0 : prev > i ? prev - 1 : prev));
+                  }}
+                  aria-label={`${i + 1}번째 사진 삭제`}
+                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-[14px] font-extrabold leading-none text-white"
+                >
+                  ×
+                </button>
               </div>
-            </>
-          ) : null}
+            ))}
+            {photos.length < 6 ? (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                aria-label="사진 추가"
+                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[#d1d5db] bg-[#f9fafb] text-sub"
+              >
+                <Camera size={22} />
+                <span className="text-[12px] font-extrabold leading-none">{photos.length}/6</span>
+              </button>
+            ) : null}
+          </div>
+          {photoNotice ? <p className="mt-2 text-[13px] font-bold text-brand">{photoNotice}</p> : null}
+          <p className="mt-2 text-[13px] font-semibold text-sub">사진이 없어도 다음으로 넘어갈 수 있어요. 대표 사진을 누르면 표지 사진이 바뀌어요.</p>
           {navButton('다음', !step2Valid, () => setStep(3))}
           <button type="button" onClick={() => setStep(1)} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub">
             이전
