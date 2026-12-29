@@ -2,6 +2,7 @@ import { CalendarCheck, Copy, Gift, MapPin, MessageCircle, Phone, Star, ThumbsUp
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
 import BottomSheet from './BottomSheet';
+import { ThumbImage } from './CategoryIcon';
 
 interface Props {
   coupon: Coupon | null;
@@ -34,7 +35,7 @@ export default function CouponDetailSheet({ coupon, liked, owned, onClose, onTog
   return (
     <BottomSheet open onClose={onClose}>
       <div className="relative flex h-[176px] items-center justify-center" style={{ backgroundColor: coupon.thumbBg }}>
-        <span className="text-[84px] leading-none">{coupon.thumbEmoji}</span>
+        <span className="h-[120px] w-[120px] overflow-hidden rounded-2xl"><ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} /></span>
         {coupon.discountRate > 0 ? (
           <span className="absolute left-4 top-4 rounded-full bg-brand px-3 py-1.5 text-[13px] font-extrabold text-white">
             {coupon.discountRate}% 할인

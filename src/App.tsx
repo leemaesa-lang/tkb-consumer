@@ -68,7 +68,7 @@ export default function App() {
 
   const handleLocation = () => {
     setRegion(DEFAULT_REGION);
-    showToast('현 위치를 산본동 권역으로 맞췄어요.');
+    showToast('산본동으로 맞췄어요.');
     if (tab === 'profile') setTab('home');
   };
 

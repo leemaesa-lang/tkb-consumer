@@ -22,7 +22,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [inquiry, setInquiry] = useState('');
   const [alarmSettings, setAlarmSettings] = useState({ coupon: true, experience: true, community: false, marketing: false });
-  const [avatarEmoji, setAvatarEmoji] = useState('😀');
+  const [avatarInitial, setAvatarInitial] = useState('산');
 
   const openEdit = () => {
     setDraftNickname(nickname);
@@ -39,7 +39,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
     <div className="pb-8">
       <section className="bg-white px-4 pb-4 pt-4">
         <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
-          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-brand-light text-[26px]">{avatarEmoji}</span>
+          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full bg-brand-light text-[20px] font-extrabold text-brand">{avatarInitial}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[17px] font-extrabold text-ink">{nickname}님</p>
             <p className="text-[13px] text-sub">산본동 · 정회원 준비 중</p>
@@ -77,7 +77,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
       </section>
 
       <p className="px-5 pt-4 text-center text-[12px] leading-relaxed text-faint">
-        소비자앱 목업 · 산본동 권역 전용
+        소비자앱
         <br />
         쿠폰 생성 메뉴는 소비자앱에 포함되지 않습니다.
       </p>
@@ -85,17 +85,17 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
       <BottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="프로필 수정">
         <div className="px-5 pb-6">
           <div className="flex flex-col items-center">
-            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-brand-light text-[38px]">{avatarEmoji}</span>
+            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-brand-light text-[28px] font-extrabold text-brand">{avatarInitial}</span>
             <div className="mt-2 flex gap-2">
-              {['😀', '😎', '🌿', '☕'].map((emoji) => (
+              {['산', '본', '주', '민'].map((initial) => (
                 <button
-                  key={emoji}
+                  key={initial}
                   type="button"
-                  onClick={() => setAvatarEmoji(emoji)}
-                  aria-label={`아바타 ${emoji}`}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full text-[20px] ${avatarEmoji === emoji ? 'bg-brand-light ring-2 ring-brand' : 'bg-gray-100'}`}
+                  onClick={() => setAvatarInitial(initial)}
+                  aria-label={`아바타 글자 ${initial}`}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full text-[16px] font-extrabold ${avatarInitial === initial ? 'bg-brand-light text-brand ring-2 ring-brand' : 'bg-gray-100 text-sub'}`}
                 >
-                  {emoji}
+                  {initial}
                 </button>
               ))}
             </div>
@@ -117,7 +117,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
           />
 
           <label className="mt-5 block text-[14px] font-bold text-ink">
-            관심 지역 <span className="font-medium text-faint">(최대 10곳 · 산본동 권역)</span>
+            관심 지역 <span className="font-medium text-faint">(최대 10곳)</span>
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
             {REGIONS.map((region: Region) => {
@@ -186,7 +186,7 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
         <div className="px-5 pb-6">
           <div className="rounded-2xl bg-gray-50 p-4 text-[14px] leading-relaxed text-gray-600">
             <p className="font-bold text-ink">자주 묻는 질문</p>
-            <p className="mt-2">• 쿠폰 PIN번호를 잊어버렸어요</p>
+            <p className="mt-2">• 쿠폰 비밀번호를 잊어버렸어요</p>
             <p>• 매장 주소를 변경하고 싶어요</p>
             <p>• 기타 문의는 아래에서 남겨주세요.</p>
           </div>
@@ -217,11 +217,11 @@ export default function ProfileScreen({ nickname, favoriteRegions, onNicknameCha
         <div className="text-[14px] leading-relaxed text-gray-600">
           <p className="font-bold text-ink">이용약관 (요약 목업)</p>
           <p className="mt-2">
-            본 앱은 산본동 권역의 쿠폰, 체험단, 동네 모임, 동네 장터 정보를 제공합니다. 쿠폰 사용 시 매장 안내와 유효기간을 확인해 주세요.
+            쿠폰, 체험단, 동네 모임, 동네 장터 정보를 제공합니다. 쿠폰 사용 시 매장 안내와 유효기간을 확인해 주세요.
           </p>
           <p className="mt-4 font-bold text-ink">개인정보처리방침 (요약 목업)</p>
           <p className="mt-2">
-            예약·체험단 지원을 위해 입력한 전화번호는 해당 매장 안내 목적으로만 사용되며, PIN 입력값은 저장하지 않습니다.
+            예약·체험단 지원을 위해 입력한 전화번호는 해당 매장 안내 목적으로만 사용되며, 비밀번호 입력값은 저장하지 않습니다.
           </p>
           <p className="mt-4 font-bold text-ink">쿠폰 안내</p>
           <p className="mt-2">주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.</p>

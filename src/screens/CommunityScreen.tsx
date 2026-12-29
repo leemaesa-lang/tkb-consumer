@@ -1,9 +1,31 @@
 import { useMemo, useState } from 'react';
-import { Camera, MessageCircle, Plus, Send, Users } from 'lucide-react';
+import { Armchair, Bike, BookOpen, Camera, Check, MessageCircle, Plug, Plus, Send, Users, Baby } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import { CHATS, MARKET_CATEGORIES, MARKET_ITEMS, MEETINGS, MEETING_TOPICS } from '../data/mockData';
 import type { MarketItem } from '../data/types';
 import { formatWon } from '../utils/format';
+
+
+function MeetingIcon({ topic }: { topic: string }) {
+  if (topic.includes('운동')) return <Users size={24} className="text-brand" />;
+  if (topic.includes('맛집')) return <MessageCircle size={24} className="text-brand" />;
+  if (topic.includes('취미')) return <BookOpen size={24} className="text-brand" />;
+  return <Users size={24} className="text-brand" />;
+}
+
+function MarketIcon({ category, size = 36 }: { category: string; size?: number }) {
+  if (category.includes('가구')) return <Armchair size={size} className="text-ink/45" />;
+  if (category.includes('스포츠')) return <Bike size={size} className="text-ink/45" />;
+  if (category.includes('가전')) return <Plug size={size} className="text-ink/45" />;
+  if (category.includes('육아')) return <Baby size={size} className="text-ink/45" />;
+  return <Camera size={size} className="text-ink/45" />;
+}
+
+function ChatIcon({ type }: { type: string }) {
+  if (type === '완료') return <Check size={22} className="text-emerald-600" />;
+  if (type === '중고거래') return <Camera size={22} className="text-brand" />;
+  return <Users size={22} className="text-brand" />;
+}
 
 interface Props {
   onToast: (message: string) => void;
@@ -125,7 +147,7 @@ export default function CommunityScreen({ onToast }: Props) {
                   ))}
                 </div>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-[12px] text-faint">산본동 모임만 노출됩니다.</span>
+                  
                   <button type="button" onClick={() => setSortPopular((v) => !v)} className="flex h-10 items-center text-[13px] font-bold text-brand">
                     {sortPopular ? '인기순' : '최신순'}로 보기
                   </button>
@@ -161,7 +183,7 @@ export default function CommunityScreen({ onToast }: Props) {
                         onClick={() => setActiveChatTitle(chat.title)}
                         className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-3.5 text-left shadow-card"
                       >
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-light text-[22px]">{chat.emoji}</span>
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-light"><ChatIcon type={chat.type} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate text-[15px] font-bold text-ink">{chat.title}</span>
@@ -188,7 +210,7 @@ export default function CommunityScreen({ onToast }: Props) {
                   return (
                     <li key={meeting.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
                       <div className="flex gap-3">
-                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-light text-[26px]">{meeting.emoji}</span>
+                        <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-brand-light"><MeetingIcon topic={meeting.topic} /></span>
                         <div className="min-w-0 flex-1">
                           <h3 className="truncate text-[15px] font-bold text-ink">{meeting.title}</h3>
                           <p className="mt-0.5 text-[12px] text-sub">
@@ -262,8 +284,8 @@ export default function CommunityScreen({ onToast }: Props) {
                       onClick={() => setSelectedItem(item)}
                       className="w-full overflow-hidden rounded-2xl border border-line bg-white text-left shadow-card"
                     >
-                      <span className="relative flex h-[110px] items-center justify-center text-[48px]" style={{ backgroundColor: item.bg }}>
-                        {item.emoji}
+                      <span className="relative flex h-[110px] items-center justify-center" style={{ backgroundColor: item.bg }}>
+                        <MarketIcon category={item.category} size={40} />
                         <span className={`absolute left-2 top-2 rounded-full px-2 py-1 text-[10px] font-bold text-white ${item.status === '판매완료' ? 'bg-gray-500' : item.status === '예약중' ? 'bg-amber-500' : 'bg-brand'}`}>
                           {item.status}
                         </span>
@@ -287,8 +309,8 @@ export default function CommunityScreen({ onToast }: Props) {
       <BottomSheet open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)}>
         {selectedItem ? (
           <div className="pb-6">
-            <div className="flex h-[220px] items-center justify-center text-[96px]" style={{ backgroundColor: selectedItem.bg }}>
-              {selectedItem.emoji}
+            <div className="flex h-[220px] items-center justify-center" style={{ backgroundColor: selectedItem.bg }}>
+              <MarketIcon category={selectedItem.category} size={72} />
             </div>
             <div className="px-5 pt-4">
               <p className="text-[12px] font-bold text-brand">
@@ -384,7 +406,7 @@ function SellForm({ onDone, onToast }: { onDone: () => void; onToast: (msg: stri
                 onToast('사진은 최대 6장까지 등록할 수 있어요.');
                 return;
               }
-              setPhotos((prev) => [...prev, `📷${i + 1}`]);
+              setPhotos((prev) => [...prev, `${i + 1}`]);
             }}
             className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[18px]"
             aria-label={`사진 ${i + 1} 추가`}
@@ -455,7 +477,7 @@ function CreateMeetingForm({ onDone }: { onDone: () => void }) {
           </button>
         ))}
       </div>
-      <p className="mt-3 text-[13px] text-faint">모임 위치는 산본동 권역으로 자동 등록됩니다.</p>
+      
       <button
         type="button"
         disabled={!valid}

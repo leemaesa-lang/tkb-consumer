@@ -4,7 +4,7 @@ export function formatWon(value: number): string {
 
 export function ddayLabel(dday: number): string {
   if (dday <= 0) return '오늘 마감';
-  return `D-${dday}`;
+  return `${dday}일 남음`;
 }
 
 export function isSanbonRegionLabel(label: string): boolean {

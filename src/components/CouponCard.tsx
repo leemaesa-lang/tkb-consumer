@@ -1,4 +1,5 @@
 import { MapPin, Star } from 'lucide-react';
+import { ThumbImage } from './CategoryIcon';
 import type { Coupon } from '../data/types';
 import { ddayLabel, formatWon } from '../utils/format';
 
@@ -23,7 +24,7 @@ export default function CouponCard({ coupon, liked, owned, onToggleLike, onOpen,
         style={{ backgroundColor: coupon.thumbBg }}
         aria-label={`${coupon.storeName} 상세 보기`}
       >
-        <span className="flex h-full items-center justify-center text-[40px]">{coupon.thumbEmoji}</span>
+        <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
         {coupon.discountRate > 0 ? (
           <span className="absolute left-2 top-2 rounded-md bg-brand px-1.5 py-1 text-[11px] font-extrabold leading-none text-white">
             {coupon.discountRate}%

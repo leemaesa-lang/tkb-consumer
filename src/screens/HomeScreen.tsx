@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
+import { CategoryLineIcon } from '../components/CategoryIcon';
 import { CATEGORIES } from '../data/mockData';
 import type { Coupon, Region, SortKey } from '../data/types';
 
@@ -58,7 +59,10 @@ export default function HomeScreen({
 
     if (sort === 'jobs') {
       list = list.filter((c) => c.isJob);
-    } else if (sort === 'distance') {
+    } else {
+      list = list.filter((c) => !c.isJob);
+    }
+    if (sort === 'distance') {
       list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
     } else if (sort === 'discount') {
       list = [...list].sort((a, b) => b.discountRate - a.discountRate);
@@ -92,7 +96,7 @@ export default function HomeScreen({
                   categoryId === cat.id ? 'bg-brand text-white shadow-fab' : 'bg-gray-100'
                 }`}
               >
-                {cat.emoji}
+                <CategoryLineIcon categoryId={cat.id} size={24} />
               </span>
               <span className={`text-[12px] leading-tight ${categoryId === cat.id ? 'font-extrabold text-brand' : 'font-medium text-gray-600'}`}>
                 {cat.label}
@@ -140,7 +144,6 @@ export default function HomeScreen({
           <h2 className="text-[17px] font-extrabold text-ink">
             {region.label} 쿠폰 <span className="text-brand">{filtered.length}</span>
           </h2>
-          <span className="text-[12px] font-medium text-faint">산본1동 · 산본2동만 노출</span>
         </div>
 
         {searchKeyword ? (
@@ -158,7 +161,6 @@ export default function HomeScreen({
           <div className="flex flex-col items-center py-16 text-center">
             <SearchX size={44} className="text-gray-300" />
             <p className="mt-3 text-[15px] font-bold text-gray-600">조건에 맞는 쿠폰이 없어요.</p>
-            <p className="mt-1 text-[13px] text-faint">산본동 권역의 다른 카테고리를 선택해 보세요.</p>
           </div>
         ) : (
           <ul className="mt-3 space-y-3">

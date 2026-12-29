@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { CalendarCheck, MessageCircle, ShieldCheck, Star, Trash2 } from 'lucide-react';
+import { CalendarCheck, MessageCircle, ShieldCheck, Star, Ticket, Trash2 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
+import { ThumbImage } from '../components/CategoryIcon';
 import type { Coupon, WalletCoupon } from '../data/types';
 
 interface Props {
@@ -32,7 +33,7 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
   const confirmPin = () => {
     if (!pinTarget) return;
     if (pin.length !== 4) {
-      onToast('4자리 PIN을 입력해 주세요.');
+      onToast('4자리 비밀번호를 입력해 주세요.');
       return;
     }
     onVerifyPin(pinTarget.id);
@@ -63,19 +64,18 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
       <section className="px-4 pt-4">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center">
-            <span className="text-[44px]">🎟️</span>
+            <Ticket size={44} className="text-faint" />
             <p className="mt-3 text-[15px] font-bold text-gray-600">
               {tab === '체험단' ? '지원한 체험단이 아직 없어요.' : tab === '완료' ? '완료된 내역이 없어요.' : '해당 쿠폰이 없어요.'}
             </p>
-            <p className="mt-1 text-[13px] text-faint">홈에서 산본동 쿠폰을 받아보세요.</p>
           </div>
         ) : (
           <ul className="space-y-3">
             {filtered.map((coupon) => (
               <li key={coupon.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
                 <div className="flex gap-3">
-                  <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-2xl text-[34px]" style={{ backgroundColor: coupon.thumbBg }}>
-                    {coupon.thumbEmoji}
+                  <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+                    <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
@@ -140,10 +140,10 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
         )}
       </section>
 
-      <BottomSheet open={Boolean(pinTarget)} onClose={() => setPinTarget(null)} title="매장 확인 PIN 입력">
+      <BottomSheet open={Boolean(pinTarget)} onClose={() => setPinTarget(null)} title="매장 확인 비밀번호 입력">
         <div className="px-5 pb-6">
           <p className="text-[14px] leading-relaxed text-gray-600">
-            {pinTarget?.storeName}에 방문하셨다면 매장에서 안내받은 <b>4자리 PIN</b>을 입력해 주세요.
+            {pinTarget?.storeName}에 방문하셨다면 매장에서 안내받은 <b>4자리 비밀번호</b>을 입력해 주세요.
           </p>
           <input
             value={pin}
@@ -158,7 +158,7 @@ export default function WalletScreen({ wallet, likedIds, onVerifyPin, onCancel, 
             }}
           />
           <p className="mt-2 text-[12px] leading-relaxed text-faint">
-            입력한 PIN은 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
+            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
           </p>
           <button type="button" onClick={confirmPin} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white">
             확인하기

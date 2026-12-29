@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, Users } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
+import { CategoryLineIcon, ThumbImage } from '../components/CategoryIcon';
 import { CATEGORIES, EXPERIENCES } from '../data/mockData';
 import type { Experience, Region } from '../data/types';
 import { ddayLabel } from '../utils/format';
@@ -109,7 +110,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                 categoryId === cat.id ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
               }`}
             >
-              <span>{cat.emoji}</span> {cat.label}
+              <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
             </button>
           ))}
         </div>
@@ -134,7 +135,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
           <h2 className="text-[17px] font-extrabold text-ink">
             산본동 체험단 <span className="text-brand">{filtered.length}</span>
           </h2>
-          <span className="text-[12px] text-faint">마감 임박순</span>
+          
         </div>
 
         {filtered.length === 0 ? (
@@ -150,8 +151,8 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
                     onClick={() => openDetail(exp)}
                     className="flex w-full gap-3 rounded-2xl border border-line bg-white p-3 text-left shadow-card"
                   >
-                    <span className="flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-[16px] text-[40px]" style={{ backgroundColor: exp.thumbBg }}>
-                      {exp.thumbEmoji}
+                    <span className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-xl">
+                      <ThumbImage categoryId={exp.categoryId} subCategory={exp.subCategory} bg={exp.thumbBg} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
@@ -200,7 +201,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
           ) : step === 1 && !channel ? (
             <div className="px-5 pb-6 pt-2">
               <div className="flex h-[176px] items-center justify-center rounded-2xl" style={{ backgroundColor: selected.thumbBg }}>
-                <span className="text-[72px]">{selected.thumbEmoji}</span>
+                <ThumbImage categoryId={selected.categoryId} subCategory={selected.subCategory} bg={selected.thumbBg} />
               </div>
               <h3 className="mt-4 text-[20px] font-extrabold text-ink">{selected.title}</h3>
               <p className="mt-1 text-[13px] text-sub">

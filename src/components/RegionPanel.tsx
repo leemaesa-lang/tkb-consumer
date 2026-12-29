@@ -20,9 +20,6 @@ export default function RegionPanel({ open, region, onClose, onSelect }: Props) 
   return (
     <BottomSheet open={open} onClose={onClose} title="지역 선택">
       <div className="px-5 pb-6">
-        <p className="rounded-2xl bg-brand-light px-4 py-3 text-[13px] leading-relaxed text-gray-700">
-          이 앱은 <b>산본동 권역</b> 전용입니다. 산본1동·산본2동 매장만 노출됩니다.
-        </p>
         <ul className="mt-3 divide-y divide-line">
           {REGIONS.map((item) => {
             const active = item.id === region.id;

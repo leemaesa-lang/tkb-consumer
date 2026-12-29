@@ -12,7 +12,6 @@ export interface Region {
 export interface Category {
   id: string;
   label: string;
-  emoji: string;
   subs: string[];
 }
 
@@ -33,7 +32,6 @@ export interface Coupon {
   dday: number;
   popularity: number;
   status: CouponStatus;
-  thumbEmoji: string;
   thumbBg: string;
   phone: string;
   address: string;
@@ -63,7 +61,6 @@ export interface Experience {
   applicantCount: number;
   rating: number;
   reviewCount: number;
-  thumbEmoji: string;
   thumbBg: string;
   channels: string[];
   description: string;
@@ -87,7 +84,6 @@ export interface Meeting {
   maxMembers: number;
   nextDate: string;
   place: string;
-  emoji: string;
   joined: boolean;
 }
 
@@ -98,7 +94,6 @@ export interface MarketItem {
   price: number;
   regionLabel: string;
   timeAgo: string;
-  emoji: string;
   bg: string;
   status: '판매중' | '예약중' | '판매완료';
   description: string;
@@ -112,5 +107,4 @@ export interface ChatRoom {
   lastMessage: string;
   time: string;
   unread: number;
-  emoji: string;
 }
