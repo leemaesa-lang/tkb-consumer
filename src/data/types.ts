@@ -9,6 +9,12 @@ export interface Region {
   detail: string;
 }
 
+/** 탐색 지역 선택: 같은 구 최대 3동 또는 구 전체. 비어 있으면 선택 없음. */
+export interface RegionSelection {
+  regionIds: RegionId[];
+  wholeGu: boolean;
+}
+
 export interface Category {
   id: string;
   label: string;

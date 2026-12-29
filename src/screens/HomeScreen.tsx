@@ -22,14 +22,15 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
 
 export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Props) {
   const state = useAppStore();
-  const { region, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
+  const { region, regionSelection, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
-      if (region.id !== 'sanbon' && coupon.regionId !== region.id && coupon.regionId !== 'sanbon') return false;
+      if (!regionSelection.wholeGu && regionSelection.regionIds.length > 0 && !regionSelection.regionIds.includes(coupon.regionId) && coupon.regionId !== 'sanbon') return false;
+      if (!regionSelection.wholeGu && regionSelection.regionIds.length === 0 && coupon.regionId !== 'sanbon' && !coupon.regionLabel.includes('전국')) return false;
       if (!coupon.regionLabel.includes('산본')) return false;
       if (categoryId !== 'all' && coupon.categoryId !== categoryId) return false;
       if (subCategory && coupon.subCategory !== subCategory) return false;

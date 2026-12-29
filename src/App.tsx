@@ -69,7 +69,7 @@ export default function App() {
   const handleLocation = () => {
     // 산본동 고정 규칙을 지키기 위해 실제 위치 권한은 새로 띄우지 않는다.
     // 허용된 위치가 없으면 현재 선택 지역을 유지하고 안내만 표시한다.
-    regionActions.setNotice('현재 위치를 확인할 수 없어 선택한 동네를 그대로 유지했어요.');
+    regionActions.setNotice('위치 권한이 이미 허용된 기기에서만 현 위치를 확인할 수 있어요. 검색 지역은 유지됩니다.');
     if (tab === 'profile') setTab('home');
   };
 
@@ -142,9 +142,9 @@ export default function App() {
 
         <RegionPanel
           open={regionOpen}
-          region={state.region}
+          selection={state.regionSelection}
           onClose={() => setRegionOpen(false)}
-          onSelect={regionActions.setRegion}
+          onApply={regionActions.setRegionSelection}
           onNotice={regionActions.setNotice}
         />
 

@@ -7,6 +7,7 @@ import {
   INITIAL_WALLET,
   MARKET_ITEMS,
   MEETINGS,
+  REGIONS,
 } from '../data/mockData';
 import type {
   ChatRoom,
@@ -19,6 +20,8 @@ import type {
   MeetingEvent,
   NoticeItem,
   Region,
+  RegionId,
+  RegionSelection,
   SortKey,
   WalletCoupon,
 } from '../data/types';
@@ -51,6 +54,9 @@ export interface CouponReview {
 
 export interface AppState {
   region: Region;
+  regionSelection: RegionSelection;
+  communityRegionSelection: RegionSelection;
+  experienceRegionId: RegionId | null;
   regionNotice: string;
   categoryId: string;
   subCategory: string | null;
@@ -90,6 +96,9 @@ export interface AppState {
 export function createInitialState(): AppState {
   return {
     region: DEFAULT_REGION,
+    regionSelection: { regionIds: ['sanbon'], wholeGu: false },
+    communityRegionSelection: { regionIds: ['sanbon'], wholeGu: false },
+    experienceRegionId: null,
     regionNotice: '',
     categoryId: 'all',
     subCategory: null,
@@ -158,6 +167,19 @@ export class MockStore {
 
   setRegion(region: Region) {
     this.setState({ region });
+  }
+
+  setRegionSelection(selection: RegionSelection) {
+    const first = REGIONS.find((r) => r.id === selection.regionIds[0]) ?? DEFAULT_REGION;
+    this.setState({ regionSelection: selection, region: first });
+  }
+
+  setCommunityRegionSelection(selection: RegionSelection) {
+    this.setState({ communityRegionSelection: selection });
+  }
+
+  setExperienceRegion(regionId: RegionId | null) {
+    this.setState({ experienceRegionId: regionId });
   }
 
   setRegionNotice(regionNotice: string) {

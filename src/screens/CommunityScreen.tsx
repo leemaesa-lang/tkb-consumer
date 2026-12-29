@@ -7,9 +7,11 @@ import {
   CalendarCheck,
   Camera,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
+  MapPin,
   MessageCircle,
   MoreHorizontal,
   Plug,
@@ -23,10 +25,11 @@ import {
   Video,
 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
-import { MARKET_CATEGORIES, MEETING_FEED_FILTERS, MEETING_TOPICS } from '../data/mockData';
+import RegionPanel from '../components/RegionPanel';
+import { MARKET_CATEGORIES, MEETING_FEED_FILTERS, MEETING_TOPICS, REGIONS } from '../data/mockData';
 import { useAppStore } from '../hooks/useAppStore';
-import { communityActions } from '../services/actions';
-import type { MarketItem, Meeting } from '../data/types';
+import { communityActions, regionActions } from '../services/actions';
+import type { MarketItem, Meeting, RegionSelection } from '../data/types';
 import { formatWon } from '../utils/format';
 
 function MeetingIcon({ topic }: { topic: string }) {
@@ -74,6 +77,9 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   } = state;
 
   const [topTab, setTopTab] = useState<TopTab>('모임');
+  const [communityRegionOpen, setCommunityRegionOpen] = useState(false);
+  const communitySelection: RegionSelection = state.communityRegionSelection;
+  const communityRegionLabel = communitySelection.wholeGu ? '군포시 전체' : communitySelection.regionIds.length > 0 ? communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ') : '현재 동네';
   const [meetingTab, setMeetingTab] = useState<MeetingTab>('홈');
   const [feedFilter, setFeedFilter] = useState('동네모임');
   const [meetingSort, setMeetingSort] = useState<MeetingSort>('최신순');
@@ -112,6 +118,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
   const meetings = useMemo(() => {
     let list = MEETINGS.filter((m) => m.regionLabel.includes('산본'));
+    if (!communitySelection.wholeGu && communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); list = list.filter((m) => labels.some((l) => m.regionLabel.includes(l)) || m.regionLabel === '산본동'); }
     if (meetingTab === '홈') {
       if (feedFilter === '밥·술 번개') list = list.filter((m) => m.topic === '맛집');
       else if (feedFilter === '운동·취미') list = list.filter((m) => ['운동·산책', '취미', '공부'].includes(m.topic));
@@ -137,6 +144,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const marketItems = useMemo(() => {
     return MARKET_ITEMS.filter((item) => {
       if (!item.regionLabel.includes('산본')) return false;
+      if (!communitySelection.wholeGu && communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); if (!labels.some((l) => item.regionLabel.includes(l)) && item.regionLabel !== '산본동') return false; }
       if (marketCategory !== '전체' && item.category !== marketCategory) return false;
       return true;
     });
@@ -199,6 +207,16 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   return (
     <div className="relative pb-24">
       <div className="sticky top-0 z-20 border-b border-line bg-white px-4 pb-[11px] pt-[9px]">
+        <button
+          type="button"
+          onClick={() => setCommunityRegionOpen(true)}
+          aria-label="동네 선택 변경"
+          className="mb-1 flex items-center gap-1 py-1 text-left active:opacity-70"
+        >
+          <MapPin size={18} className="shrink-0 fill-ink text-ink" />
+          <span className="text-[16px] font-extrabold leading-[1.2] text-ink">{communityRegionLabel}</span>
+          <ChevronDown size={15} className="shrink-0 text-ink" />
+        </button>
         <div className="flex gap-1.5 p-1">
           {(['모임', '장터'] as TopTab[]).map((item) => (
             <button
@@ -1118,6 +1136,14 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           </div>
         </div>
       </BottomSheet>
+
+      <RegionPanel
+        open={communityRegionOpen}
+        selection={communitySelection}
+        onClose={() => setCommunityRegionOpen(false)}
+        onApply={regionActions.setCommunityRegionSelection}
+        onNotice={regionActions.setNotice}
+      />
     </div>
   );
 }

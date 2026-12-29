@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, Users } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, MapPin, Users } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
+import RegionPanel from '../components/RegionPanel';
 import { CategoryLineIcon, ThumbImage } from '../components/CategoryIcon';
-import { CATEGORIES } from '../data/mockData';
+import { CATEGORIES, REGIONS } from '../data/mockData';
 import type { Experience } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { communityActions, experienceActions, filterActions } from '../services/actions';
+import { communityActions, experienceActions, filterActions, regionActions } from '../services/actions';
 import { ddayLabel } from '../utils/format';
 
 interface Props {
@@ -39,7 +40,7 @@ function timeSlots(): string[] {
 
 export default function ExperienceScreen({ onOpenChat }: Props) {
   const state = useAppStore();
-  const { region, categoryId, subCategory: sub, appliedIds, experiences: EXPERIENCES } = state;
+  const { experienceRegionId, categoryId, subCategory: sub, appliedIds, experiences: EXPERIENCES } = state;
   const [selected, setSelected] = useState<Experience | null>(null);
   const [step, setStep] = useState(0);
   const [channel, setChannel] = useState('');
@@ -49,6 +50,8 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
   const [phone, setPhone] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState(false);
+  const [targetRegionOpen, setTargetRegionOpen] = useState(false);
+  const targetRegionLabel = experienceRegionId ? (REGIONS.find((r) => r.id === experienceRegionId)?.label ?? '동네 선택') : '동네 선택';
 
   const days = useMemo(() => nextDays(14), []);
   const times = useMemo(() => timeSlots(), []);
@@ -57,12 +60,12 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
   const filtered = useMemo(() => {
     return EXPERIENCES.filter((exp) => {
       if (!exp.regionLabel.includes('산본')) return false;
-      if (region.id !== 'sanbon' && exp.regionId !== region.id && exp.regionId !== 'sanbon') return false;
+      if (experienceRegionId && exp.regionId !== experienceRegionId && exp.regionId !== 'sanbon') return false;
       if (categoryId !== 'all' && exp.categoryId !== categoryId) return false;
       if (sub && exp.subCategory !== sub) return false;
       return true;
     }).sort((a, b) => a.dday - b.dday);
-  }, [categoryId, sub, region.id]);
+  }, [categoryId, sub, experienceRegionId, EXPERIENCES]);
 
   const openDetail = (exp: Experience) => {
     setSelected(exp);
@@ -97,6 +100,16 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
   return (
     <div className="pb-8">
       <section className="bg-white px-4 pb-3 pt-3">
+        <button
+          type="button"
+          onClick={() => setTargetRegionOpen(true)}
+          aria-label="체험단 타겟 검색 지역 선택"
+          className="mb-2 flex items-center gap-1 py-1 text-left active:opacity-70"
+        >
+          <MapPin size={18} className="shrink-0 fill-ink text-ink" />
+          <span className="text-[16px] font-extrabold leading-[1.2] text-ink">{targetRegionLabel}</span>
+          <ChevronDown size={15} className="shrink-0 text-ink" />
+        </button>
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => (
             <button
@@ -360,6 +373,14 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
           )
         ) : null}
       </BottomSheet>
+
+      <RegionPanel
+        open={targetRegionOpen}
+        single
+        selection={{ regionIds: experienceRegionId ? [experienceRegionId] : [], wholeGu: false }}
+        onClose={() => setTargetRegionOpen(false)}
+        onApply={(sel) => regionActions.setExperienceRegion(sel.regionIds[0] ?? null)}
+      />
     </div>
   );
 }

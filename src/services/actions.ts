@@ -1,5 +1,5 @@
 import { appStore } from './store';
-import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, SortKey } from '../data/types';
+import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
 /**
@@ -12,6 +12,18 @@ export const USE_MOCK_API = true;
 export const regionActions = {
   setRegion(region: Region) {
     appStore.setRegion(region);
+  },
+
+  setRegionSelection(selection: RegionSelection) {
+    appStore.setRegionSelection(selection);
+  },
+
+  setCommunityRegionSelection(selection: RegionSelection) {
+    appStore.setCommunityRegionSelection(selection);
+  },
+
+  setExperienceRegion(regionId: RegionId | null) {
+    appStore.setExperienceRegion(regionId);
   },
   setNotice(message: string) {
     appStore.setRegionNotice(message);
