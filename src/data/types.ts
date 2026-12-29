@@ -48,7 +48,8 @@ export interface Coupon {
   distanceKm: number;
   rating: number;
   reviewCount: number;
-  dday: number;
+  usageStartDate: string;
+  usageEndDate: string;
   popularity: number;
   status: CouponStatus;
   thumbBg: string;
@@ -66,7 +67,6 @@ export interface Coupon {
 }
 
 export interface WalletCoupon extends Coupon {
-  expiresAt: string;
   pinVerified: boolean;
 }
 

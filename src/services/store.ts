@@ -310,7 +310,7 @@ export class MockStore {
     if (current.status === 'ended') return false;
     if (typeof current.stock === 'number' && current.stock <= 0) return false;
     this.setState({
-      wallet: [{ ...current, expiresAt: '2027-01-31', pinVerified: false }, ...this.state.wallet],
+      wallet: [{ ...current, pinVerified: false }, ...this.state.wallet],
       coupons: this.state.coupons.map((c) =>
         c.id === coupon.id && typeof c.stock === 'number' ? { ...c, stock: Math.max(0, c.stock - 1) } : c,
       ),
