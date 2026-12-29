@@ -13,6 +13,9 @@ export const regionActions = {
   setRegion(region: Region) {
     appStore.setRegion(region);
   },
+  setNotice(message: string) {
+    appStore.setRegionNotice(message);
+  },
 };
 
 export const filterActions = {

@@ -4,7 +4,7 @@ import CouponCard from '../components/CouponCard';
 import { CATEGORIES } from '../data/mockData';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { couponActions, filterActions, searchActions } from '../services/actions';
+import { couponActions, filterActions, regionActions, searchActions } from '../services/actions';
 
 interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
@@ -21,7 +21,7 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
 
 export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
   const state = useAppStore();
-  const { region, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
+  const { region, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
@@ -67,6 +67,21 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
 
   return (
     <div className="relative pb-28">
+      {regionNotice ? (
+        <div className="border-b border-line bg-white px-4 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3 ring-1 ring-line">
+            <p className="text-[15px] font-extrabold text-gray-800">{regionNotice}</p>
+            <button
+              type="button"
+              onClick={() => regionActions.setNotice('')}
+              aria-label="지역 안내 닫기"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sub active:bg-gray-200"
+            >
+              <X size={17} />
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="border-b border-line bg-white px-4 pb-2 pt-3">
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1" aria-label="대분류">
           {CATEGORIES.map((cat) => (

@@ -51,6 +51,7 @@ export interface CouponReview {
 
 export interface AppState {
   region: Region;
+  regionNotice: string;
   categoryId: string;
   subCategory: string | null;
   sort: SortKey;
@@ -89,6 +90,7 @@ export interface AppState {
 export function createInitialState(): AppState {
   return {
     region: DEFAULT_REGION,
+    regionNotice: '',
     categoryId: 'all',
     subCategory: null,
     sort: 'distance',
@@ -156,6 +158,10 @@ export class MockStore {
 
   setRegion(region: Region) {
     this.setState({ region });
+  }
+
+  setRegionNotice(regionNotice: string) {
+    this.setState({ regionNotice });
   }
 
   setCategory(categoryId: string) {
