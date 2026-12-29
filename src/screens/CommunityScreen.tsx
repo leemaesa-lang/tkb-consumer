@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Armchair,
   Baby,
@@ -23,6 +23,7 @@ import {
   Undo2,
   Users,
   Video,
+  X,
 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
 import RegionPanel from '../components/RegionPanel';
@@ -914,8 +915,15 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
         />
       </BottomSheet>
 
-      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="모임 만들기" topInset maxHeight="calc(100dvh - env(safe-area-inset-top) - 8px)">
-        <MeetingForm
+      {createOpen ? (
+        <div className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-white" role="dialog" aria-modal="true" aria-label="모임 만들기">
+          <header className="flex h-[58px] shrink-0 items-center justify-between border-b border-line px-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+            <h2 className="text-[19px] font-extrabold text-ink">모임 만들기</h2>
+            <button type="button" onClick={() => setCreateOpen(false)} aria-label="모임 만들기 닫기" className="flex h-11 w-11 items-center justify-center rounded-xl text-sub active:bg-gray-100">
+              <X size={22} />
+            </button>
+          </header>
+          <MeetingForm
           submitLabel="만들기"
           defaultRegionLabel={
             communitySelection.wholeGu
@@ -931,7 +939,8 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             setFeedFilter('동네모임');
           }}
         />
-      </BottomSheet>
+        </div>
+      ) : null}
 
       {/* 채팅방 */}
       <BottomSheet open={Boolean(activeChat)} onClose={closeActiveChat} title={activeChat?.title ?? '채팅'}>
@@ -1334,6 +1343,11 @@ function MeetingForm({
   const [maxMembersText, setMaxMembersText] = useState(initial ? String(initial.maxMembers) : '');
   const [partnerPlace, setPartnerPlace] = useState(Boolean(initial?.partnerPlace));
   const [partnerStore, setPartnerStore] = useState(initial?.partnerStore ?? '');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, []);
 
   const finalTopic = topic === '기타' ? customTopic.trim() || '기타' : topic;
   const introLength = description.replace(/\s/g, '').length;
@@ -1434,7 +1448,8 @@ function MeetingForm({
   }
 
   return (
-    <div className="px-5 pb-6">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div ref={scrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-3">
       <p className="text-[15px] font-extrabold text-sub">단계 {step} / 3</p>
 
       {step === 1 ? (
@@ -1704,7 +1719,8 @@ function MeetingForm({
           <div className="h-28" />
         </>
       ) : null}
-      <div className="sticky bottom-0 z-10 border-t border-line bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+      </div>
+      <div className="shrink-0 border-t border-line bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
         {step === 1 ? navButton('다음', !step1Valid, () => setStep(2)) : null}
         {step === 2 ? (
           <div className="flex gap-2">
