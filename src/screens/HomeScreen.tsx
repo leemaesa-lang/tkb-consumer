@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
+import InstallBanner from '../components/InstallBanner';
 import { CATEGORIES, REGIONS } from '../data/mockData';
 import { distanceMeters } from '../services/location';
 import type { Coupon, SortKey } from '../data/types';
@@ -98,6 +99,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
           </div>
         </div>
       ) : null}
+      <InstallBanner />
       <div className="border-b border-line bg-white px-4 pb-2 pt-3">
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1" aria-label="대분류">
           {CATEGORIES.map((cat) => (

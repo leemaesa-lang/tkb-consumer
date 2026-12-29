@@ -99,6 +99,12 @@ export interface AppState {
   nickname: string;
   favoriteRegions: string[];
   alarmSettings: { coupon: boolean; experience: boolean; community: boolean; marketing: boolean };
+  /** 홈 화면에 추가 배너를 이 세션에서 닫았는지(메모리 전용, 저장소 미사용) */
+  installBannerDismissed: boolean;
+  /** 설치 프롬프트 지원 브라우저에서 설치 이벤트를 받았는지 */
+  installPromptReady: boolean;
+  /** 이미 설치됐거나 standalone으로 열린 상태인지 */
+  appInstalled: boolean;
 }
 
 export function createInitialState(): AppState {
@@ -153,6 +159,9 @@ export function createInitialState(): AppState {
     nickname: '산본주민',
     favoriteRegions: ['산본동'],
     alarmSettings: { coupon: true, experience: true, community: false, marketing: false },
+    installBannerDismissed: false,
+    installPromptReady: false,
+    appInstalled: false,
   };
 }
 
@@ -728,6 +737,19 @@ export class MockStore {
 
   setAlarmSettings(patch: Partial<AppState['alarmSettings']>) {
     this.setState({ alarmSettings: { ...this.state.alarmSettings, ...patch } });
+  }
+
+  /** 설치 배너 닫기: 메모리 상태에만 기록해 현재 세션 동안 다시 보이지 않는다. */
+  dismissInstallBanner() {
+    this.setState({ installBannerDismissed: true });
+  }
+
+  setInstallPromptReady(ready: boolean) {
+    this.setState({ installPromptReady: ready });
+  }
+
+  markInstalled() {
+    this.setState({ appInstalled: true, installPromptReady: false });
   }
 }
 

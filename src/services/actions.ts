@@ -1,4 +1,5 @@
 import { appStore } from './store';
+import { promptInstall } from './installPrompt';
 import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
@@ -229,5 +230,19 @@ export const refreshActions = {
   async refreshExposure(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 450));
     appStore.refreshExposure();
+  },
+};
+
+/**
+ * 홈 화면에 추가(앱 설치) 배너 액션.
+ * 지원 브라우저에서는 브라우저 설치 확인창을 열고, 미지원 브라우저에서는
+ * false를 반환해 배너 안 수동 안내를 보여 준다. 상태는 메모리 스토어에만 둔다.
+ */
+export const installActions = {
+  dismissBanner() {
+    appStore.dismissInstallBanner();
+  },
+  async prompt(): Promise<boolean> {
+    return promptInstall();
   },
 };
