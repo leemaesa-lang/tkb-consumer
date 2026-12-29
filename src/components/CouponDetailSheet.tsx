@@ -257,7 +257,11 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
               onClick={() => {
                 const ok = onClaim(coupon);
                 if (!ok) {
-                  setClaimError('지금은 쿠폰을 받을 수 없어요. 마감되었거나 이미 받은 쿠폰인지 확인해 주세요.');
+                  setClaimError(
+                    coupon.originalPrice - coupon.salePrice >= 10000
+                      ? '혜택액 1만 원 이상 쿠폰은 정회원 멤버십이 필요해요. 설정에서 정회원으로 가입해 주세요.'
+                      : '지금은 쿠폰을 받을 수 없어요. 마감되었거나 이미 받은 쿠폰인지 확인해 주세요.',
+                  );
                 }
               }}
               className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"

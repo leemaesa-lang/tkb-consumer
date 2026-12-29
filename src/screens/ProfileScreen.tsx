@@ -63,7 +63,7 @@ export default function ProfileScreen() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] font-extrabold text-ink">{membershipActive ? '정회원 멤버십 이용 중' : '정회원 멤버십 가입'}</span>
-            <span className="block truncate text-[15px] font-semibold text-sub">마감 특가 우선 알림 · 체험단 우선 선정 혜택</span>
+            <span className="block truncate text-[15px] font-semibold text-sub">혜택액 1만 원 이상 쿠폰 발급 · 마감 특가 우선 알림</span>
           </span>
           <ChevronRight size={20} className="shrink-0 text-sub" />
         </button>
@@ -163,17 +163,18 @@ export default function ProfileScreen() {
               <Crown size={22} className="text-brand" /> 정회원 멤버십
             </p>
             <p className="mt-2 text-[16px] leading-relaxed text-white/90">
-              마감 특가 우선 알림, 체험단 우선 선정, 산본동 신규 쿠폰 먼저 받기 혜택을 제공합니다.
+              혜택액 1만 원 이상 쿠폰 발급, 마감 특가 우선 알림, 체험단 우선 검토 혜택을 제공합니다. 기본 기능은 일반회원도 이용할 수 있어요.
             </p>
             <p className="mt-3 text-[24px] font-extrabold">
-              월 2,900원 <span className="text-[15px] font-semibold text-white/85">/ 멤버십 이용료</span>
+              월 10,000원 <span className="text-[15px] font-semibold text-white/85">/ 멤버십 이용료</span>
             </p>
           </div>
           <ul className="mt-4 space-y-2.5 text-[16px] leading-relaxed font-extrabold text-gray-800">
+            <li>• 혜택액 1만 원 이상 쿠폰을 받을 수 있습니다.</li>
             <li>• 오늘 마감 특가 알림을 가장 먼저 받습니다.</li>
             <li>• 산본동 체험단 지원 시 우선 검토 대상이 됩니다.</li>
-            <li>• 멤버십 전용 쿠폰을 추가로 받을 수 있습니다.</li>
           </ul>
+          <p className="mt-3 text-[14px] leading-relaxed font-semibold text-sub">실제 결제는 서버 연동 후 진행돼요. 지금은 화면 미리보기로만 시작할 수 있어요.</p>
           <button
             type="button"
             onClick={() => {
@@ -266,6 +267,13 @@ export default function ProfileScreen() {
           <p className="font-extrabold text-ink">이용약관</p>
           <p className="mt-2">
             쿠폰, 체험단, 동네 모임, 동네 장터 정보를 제공합니다. 쿠폰 사용 시 매장 안내와 유효기간을 확인해 주세요.
+          </p>
+          <p className="mt-4 font-extrabold text-ink">회원 구분</p>
+          <p className="mt-2">
+            일반회원은 활성 멤버십이 없는 무료 이용자이고, 정회원은 월 멤버십 이용 기간이 남아 있는 회원입니다. 미성년 여부는 구독 등급이 아니라 본인확인으로 확인된 나이 정보입니다. 정회원 시작에는 만 19세 이상 본인확인이 필요해요.
+          </p>
+          <p className="mt-2">
+            혜택액 1만 원 이상 쿠폰은 활성 정회원에게 발급됩니다. 성인 전용 쿠폰은 정회원 여부와 관계없이 만 19세 이상 본인확인이 따로 필요하고, 확인된 미성년자는 받을 수 없어요.
           </p>
           <p className="mt-4 font-extrabold text-ink">개인정보처리방침</p>
           <p className="mt-2">

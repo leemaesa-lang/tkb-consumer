@@ -218,6 +218,9 @@ export class MockStore {
   /** 발급 성공 시 true. 이미 보유했거나 마감·품절이면 새 보유 건을 만들지 않고 false를 반환한다. */
   claimCoupon(coupon: Coupon): boolean {
     if (this.state.wallet.some((c) => c.id === coupon.id)) return false;
+    // 혜택액 1만원 이상 쿠폰은 활성 정회원만 발급한다(서버 연동 시 서버가 다시 검사).
+    const benefitAmount = coupon.originalPrice - coupon.salePrice;
+    if (benefitAmount >= 10000 && !this.state.membershipActive) return false;
     const current = this.state.coupons.find((c) => c.id === coupon.id) ?? coupon;
     if (current.status === 'ended') return false;
     if (typeof current.stock === 'number' && current.stock <= 0) return false;

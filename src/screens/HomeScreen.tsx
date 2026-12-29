@@ -63,6 +63,8 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
   const handleClaim = (coupon: Coupon) => {
     if (couponActions.claim(coupon)) {
       onGoWallet();
+    } else if (coupon.originalPrice - coupon.salePrice >= 10000) {
+      regionActions.setNotice('혜택액 1만 원 이상 쿠폰은 정회원 멤버십이 필요해요. 설정에서 정회원으로 가입해 주세요.');
     }
   };
 
