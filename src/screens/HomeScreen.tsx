@@ -36,14 +36,18 @@ export default function HomeScreen({
   onClearSearch,
 }: Props) {
   const [categoryId, setCategoryId] = useState('all');
+  const [subCategory, setSubCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>('distance');
   const [showDealFab, setShowDealFab] = useState(true);
+
+  const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
       if (region.id !== 'sanbon' && coupon.regionId !== region.id && coupon.regionId !== 'sanbon') return false;
       if (!coupon.regionLabel.includes('산본')) return false;
       if (categoryId !== 'all' && coupon.categoryId !== categoryId) return false;
+      if (subCategory && coupon.subCategory !== subCategory) return false;
       if (searchKeyword) {
         const haystack = `${coupon.storeName} ${coupon.benefit} ${coupon.subCategory} ${coupon.regionLabel}`.toLowerCase();
         if (!haystack.includes(searchKeyword.toLowerCase())) return false;
@@ -66,26 +70,47 @@ export default function HomeScreen({
       list = [...list].sort((a, b) => a.dday - b.dday);
     }
     return list;
-  }, [coupons, region.id, categoryId, sort, searchKeyword]);
+  }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword]);
 
   return (
     <div className="relative pb-28">
       <div className="border-b border-line bg-white px-4 py-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="업종 필터">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="대분류">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
-              onClick={() => setCategoryId(cat.id)}
+              onClick={() => {
+                setCategoryId(cat.id);
+                setSubCategory(null);
+              }}
               aria-pressed={categoryId === cat.id}
               className={`flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-bold ${
-                categoryId === cat.id ? 'bg-brand text-white' : 'bg-canvas text-sub ring-1 ring-line'
+                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-sub ring-1 ring-line'
               }`}
             >
               {cat.label}
             </button>
           ))}
         </div>
+
+        {categoryId !== 'all' && activeCategory.subs.length > 0 ? (
+          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" aria-label="소분류">
+            {activeCategory.subs.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => setSubCategory((prev) => (prev === sub ? null : sub))}
+                aria-pressed={subCategory === sub}
+                className={`flex h-9 shrink-0 items-center rounded-full px-3.5 text-[13px] font-bold ${
+                  subCategory === sub ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'
+                }`}
+              >
+                {sub}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div className="border-b border-line bg-white px-4 py-2.5">
@@ -98,7 +123,7 @@ export default function HomeScreen({
               aria-selected={sort === item.id}
               onClick={() => setSort(item.id)}
               className={`flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[13px] font-bold leading-none ${
-                sort === item.id ? 'bg-brand text-white' : 'bg-canvas text-sub ring-1 ring-line'
+                sort === item.id ? 'bg-ink text-white' : 'bg-canvas text-sub ring-1 ring-line'
               }`}
             >
               {item.label}
@@ -110,11 +135,11 @@ export default function HomeScreen({
       <section className="bg-white">
         {searchKeyword ? (
           <div className="px-4 pt-3">
-            <div className="flex items-center justify-between rounded-2xl bg-brand-light px-4 py-3">
+            <div className="flex items-center justify-between rounded-2xl bg-canvas px-4 py-3 ring-1 ring-line">
               <p className="text-[14px] text-gray-700">
                 ‘<b>{searchKeyword}</b>’ 검색 결과
               </p>
-              <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[13px] font-bold text-brand">
+              <button type="button" onClick={onClearSearch} className="flex h-10 items-center gap-1 text-[13px] font-bold text-ink">
                 <X size={16} /> 지우기
               </button>
             </div>

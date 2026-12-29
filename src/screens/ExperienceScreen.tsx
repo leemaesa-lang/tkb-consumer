@@ -40,7 +40,7 @@ function timeSlots(): string[] {
 
 export default function ExperienceScreen({ region, appliedIds, onApply, onToast }: Props) {
   const [categoryId, setCategoryId] = useState('all');
-  const [sub, setSub] = useState('전체');
+  const [sub, setSub] = useState<string | null>(null);
   const [selected, setSelected] = useState<Experience | null>(null);
   const [step, setStep] = useState(1);
   const [channel, setChannel] = useState('');
@@ -60,7 +60,7 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
       if (!exp.regionLabel.includes('산본')) return false;
       if (region.id !== 'sanbon' && exp.regionId !== region.id && exp.regionId !== 'sanbon') return false;
       if (categoryId !== 'all' && exp.categoryId !== categoryId) return false;
-      if (sub !== '전체' && exp.subCategory !== sub) return false;
+      if (sub && exp.subCategory !== sub) return false;
       return true;
     }).sort((a, b) => a.dday - b.dday);
   }, [categoryId, sub, region.id]);
@@ -104,30 +104,32 @@ export default function ExperienceScreen({ region, appliedIds, onApply, onToast 
               type="button"
               onClick={() => {
                 setCategoryId(cat.id);
-                setSub('전체');
+                setSub(null);
               }}
               className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold ${
-                categoryId === cat.id ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+                categoryId === cat.id ? 'bg-ink text-white' : 'bg-canvas text-sub ring-1 ring-line'
               }`}
             >
               <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
             </button>
           ))}
         </div>
+        {categoryId !== 'all' ? (
         <div className="no-scrollbar mt-2 flex h-11 gap-2 overflow-x-auto">
           {activeCategory.subs.map((chip) => (
             <button
               key={chip}
               type="button"
-              onClick={() => setSub(chip)}
+              onClick={() => setSub((prev) => (prev === chip ? null : chip))}
               className={`flex h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-semibold ${
-                sub === chip ? 'bg-ink text-white' : 'bg-gray-50 text-sub ring-1 ring-gray-200'
+                sub === chip ? 'bg-ink text-white' : 'bg-white text-sub ring-1 ring-line'
               }`}
             >
               {chip}
             </button>
           ))}
         </div>
+        ) : null}
       </section>
 
       <section className="px-4 pt-4">

@@ -19,14 +19,14 @@ export const REGIONS: Region[] = [
 export const DEFAULT_REGION: Region = REGIONS[0];
 
 export const CATEGORIES: Category[] = [
-  { id: 'all', label: '전체', subs: ['전체'] },
-  { id: 'food', label: '음식', subs: ['전체', '한식', '중식', '양식', '분식', '치킨', '피자'] },
-  { id: 'cafe', label: '카페', subs: ['전체', '커피', '디저트', '베이커리'] },
-  { id: 'golf', label: '골프', subs: ['전체'] },
-  { id: 'exercise', label: '운동', subs: ['전체', '헬스', '요가', '필라테스'] },
-  { id: 'beauty', label: '뷰티', subs: ['전체', '헤어', '네일', '피부관리'] },
-  { id: 'life', label: '생활', subs: ['전체', '마트', '생활용품', '꽃집', '세탁', '수리'] },
-  { id: 'hospital', label: '병원', subs: ['전체'] },
+  { id: 'all', label: '전체', subs: [] },
+  { id: 'food', label: '음식', subs: ['한식', '고기', '주점', '치킨', '분식', '반찬'] },
+  { id: 'cafe', label: '카페', subs: ['커피', '디저트', '베이커리', '음료'] },
+  { id: 'golf', label: '골프', subs: ['연습장', '스크린', '레슨', '용품'] },
+  { id: 'exercise', label: '운동', subs: ['헬스', '필라테스', '요가', '수영'] },
+  { id: 'beauty', label: '뷰티', subs: ['헤어', '네일', '피부관리', '메이크업'] },
+  { id: 'life', label: '생활', subs: ['세탁', '수선', '안경', '마트'] },
+  { id: 'hospital', label: '병원', subs: ['치과', '한의원', '피부과', '정형외과'] },
 ];
 
 export const SUB_CHIPS_BY_CATEGORY: Record<string, string[]> = Object.fromEntries(
@@ -46,7 +46,7 @@ export const COUPONS: Coupon[] = [
     id: 'c2', storeName: '수리산 커피랩', regionId: 'sanbon2', regionLabel: '산본2동',
     categoryId: 'cafe', subCategory: '커피', benefit: '아메리카노 2잔 + 조각 케이크',
     originalPrice: 14000, salePrice: 8900, discountRate: 36, distanceKm: 0.6,
-    rating: 4.9, reviewCount: 187, dday: 1, popularity: 95, status: 'available', thumbBg: '#E8F3FF', phone: '031-123-4502',
+    rating: 4.9, reviewCount: 187, dday: 1, popularity: 95, status: 'available', thumbBg: '#F1F3F5', phone: '031-123-4502',
     address: '경기 군포시 산본로 385, 산본2동', description: '수리산역 도보 3분. 직접 로스팅한 원두로 만든 커피와 수제 케이크를 합리적인 가격에 만나보세요.',
     notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
   },
@@ -92,9 +92,9 @@ export const COUPONS: Coupon[] = [
   },
   {
     id: 'c8', storeName: '산본2동 중화반점', regionId: 'sanbon2', regionLabel: '산본2동',
-    categoryId: 'food', subCategory: '중식', benefit: '짜장면 2인 세트',
+    categoryId: 'food', subCategory: '한식', benefit: '짜장면 2인 세트',
     originalPrice: 16000, salePrice: 9800, discountRate: 39, distanceKm: 1.4,
-    rating: 4.4, reviewCount: 198, dday: 7, popularity: 81, status: 'available', thumbBg: '#EDE9FE', phone: '031-123-4508',
+    rating: 4.4, reviewCount: 198, dday: 7, popularity: 81, status: 'available', thumbBg: '#F8F9FA', phone: '031-123-4508',
     address: '경기 군포시 산본천로 210, 산본2동', description: '산본2동 주민들이 자주 찾는 중화반점. 짜장면과 탕수육 미니 세트를 쿠폰으로 만나보세요.',
     notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
   },
@@ -107,11 +107,11 @@ export const COUPONS: Coupon[] = [
     notice: '예약 확정 후 방문 바랍니다.', isJob: false,
   },
   {
-    id: 'c10', storeName: '산본 로데오 피자', regionId: 'sanbon1', regionLabel: '산본1동',
-    categoryId: 'food', subCategory: '피자', benefit: '콤비네이션 피자 M 1판',
+    id: 'c10', storeName: '산본 고기집', regionId: 'sanbon1', regionLabel: '산본1동',
+    categoryId: 'food', subCategory: '고기', benefit: '삼겹살 2인 세트',
     originalPrice: 22000, salePrice: 14900, discountRate: 32, distanceKm: 0.35,
     rating: 4.6, reviewCount: 356, dday: 2, popularity: 91, status: 'ended', thumbBg: '#FFE8D6', phone: '031-123-4510',
-    address: '경기 군포시 산본로 322, 산본1동', description: '산본역 인근 피자 맛집. 콤비네이션 피자를 합리적인 가격에 즐겨보세요.',
+    address: '경기 군포시 산본로 322, 산본1동', description: '산본역 인근 고깃집. 삼겹살 세트를 합리적인 가격에 즐겨보세요.',
     notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false,
   },
 ];
@@ -134,7 +134,7 @@ export const EXPERIENCES: Experience[] = [
     id: 'e2', storeName: '수리산 커피랩', regionId: 'sanbon2', regionLabel: '산본2동',
     categoryId: 'cafe', subCategory: '커피', title: '시즌 음료 체험단',
     benefit: '시즌 음료 2잔 무료', dday: 4, recruitCount: 3, applicantCount: 18,
-    rating: 4.9, reviewCount: 187, thumbBg: '#E8F3FF',
+    rating: 4.9, reviewCount: 187, thumbBg: '#F1F3F5',
     channels: ['인스타그램', '블로그'], description: '수리산역 인근 카페의 시즌 메뉴를 체험하고 사진 리뷰를 작성해 주세요.',
   },
   {
@@ -175,7 +175,7 @@ export const MEETINGS: Meeting[] = [
 
 export const MARKET_ITEMS: MarketItem[] = [
   { id: 'mk1', title: '유모차 (상태 좋음)', category: '육아·생활', price: 45000, regionLabel: '산본1동', timeAgo: '20분 전', bg: '#FFF1E8', status: '판매중', description: '산본1동에서 직거래 가능합니다. 거의 새 제품입니다.', seller: '산본맘' },
-  { id: 'mk2', title: '책상 + 의자 세트', category: '가구', price: 30000, regionLabel: '산본2동', timeAgo: '1시간 전', bg: '#E8F3FF', status: '판매중', description: '수리산역 인근 직거래. 분해 후 전달 가능합니다.', seller: '동네주민' },
+  { id: 'mk2', title: '책상 + 의자 세트', category: '가구', price: 30000, regionLabel: '산본2동', timeAgo: '1시간 전', bg: '#F1F3F5', status: '판매중', description: '수리산역 인근 직거래. 분해 후 전달 가능합니다.', seller: '동네주민' },
   { id: 'mk3', title: '자전거 (성인용)', category: '스포츠', price: 70000, regionLabel: '산본동', timeAgo: '어제', bg: '#E6F7EE', status: '예약중', description: '타이어 상태 양호, 헬멧 포함입니다.', seller: '러닝맨' },
   { id: 'mk4', title: '전자레인지', category: '가전', price: 25000, regionLabel: '산본1동', timeAgo: '2일 전', bg: '#FFF3D6', status: '판매완료', description: '정상 작동합니다. 산본로데오 인근 전달.', seller: '주부9단' },
 ];
