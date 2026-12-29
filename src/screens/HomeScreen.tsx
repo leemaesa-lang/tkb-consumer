@@ -65,16 +65,16 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
 
   return (
     <div className="relative pb-28">
-      <div className="border-b border-line bg-white px-4 py-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="대분류">
+      <div className="border-b border-line bg-white px-4 pb-2 pt-3">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1" aria-label="대분류">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => filterActions.setCategory(cat.id)}
               aria-pressed={categoryId === cat.id}
-              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[17px] leading-none ${
-                categoryId === cat.id ? 'bg-ink text-white' : 'bg-soft text-ink'
+              className={`flex min-h-9 shrink-0 items-center justify-center rounded-full px-3 py-2 text-[15px] font-bold leading-[1.2] ${
+                categoryId === cat.id ? 'bg-[#212529] text-white' : 'border border-line bg-[#F8F9FA] font-semibold text-[#333D4B]'
               }`}
             >
               {cat.label}
@@ -83,15 +83,15 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
         </div>
 
         {categoryId !== 'all' && activeCategory.subs.length > 0 ? (
-          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" aria-label="소분류">
+          <div className="no-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-1" aria-label="소분류">
             {activeCategory.subs.map((sub) => (
               <button
                 key={sub}
                 type="button"
                 onClick={() => filterActions.setSubCategory(subCategory === sub ? null : sub)}
                 aria-pressed={subCategory === sub}
-                className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
-                  subCategory === sub ? 'bg-ink text-white' : 'bg-soft text-ink'
+                className={`flex min-h-9 shrink-0 items-center justify-center rounded-full px-3 py-2 text-[14px] font-bold leading-[1.2] ${
+                  subCategory === sub ? 'bg-[#212529] text-white' : 'border border-line bg-[#F8F9FA] font-semibold text-[#333D4B]'
                 }`}
               >
                 {sub}
@@ -101,8 +101,8 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
         ) : null}
       </div>
 
-      <div className="border-b border-line bg-white px-4 py-3">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto" role="tablist" aria-label="정렬">
+      <div className="border-b border-line bg-white px-0.5">
+        <div className="grid grid-cols-5 gap-0.5" role="tablist" aria-label="정렬">
           {SORTS.map((item) => (
             <button
               key={item.id}
@@ -110,8 +110,8 @@ export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
               role="tab"
               aria-selected={sort === item.id}
               onClick={() => filterActions.setSort(item.id)}
-              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[15px] font-extrabold leading-none ${
-                sort === item.id ? 'bg-ink text-white' : 'bg-soft text-ink'
+              className={`flex min-h-11 w-full items-center justify-center border-b-2 px-1 pb-2 pt-2.5 text-[14px] leading-[1.2] ${
+                sort === item.id ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-[#333D4B]'
               }`}
             >
               {item.label}

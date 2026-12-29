@@ -7,9 +7,10 @@ interface Props {
   title?: string;
   children: ReactNode;
   maxHeight?: string;
+  widthClass?: string;
 }
 
-export default function BottomSheet({ open, onClose, title, children, maxHeight = '86dvh' }: Props) {
+export default function BottomSheet({ open, onClose, title, children, maxHeight = '86dvh', widthClass = 'max-w-[430px]' }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -30,7 +31,7 @@ export default function BottomSheet({ open, onClose, title, children, maxHeight 
         className="animate-fade absolute inset-0 bg-black/45"
       />
       <section
-        className="animate-sheet relative flex w-full max-w-[430px] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-sheet"
+        className={`animate-sheet relative flex w-full ${widthClass} flex-col overflow-hidden rounded-t-[28px] bg-white shadow-sheet`}
         style={{ maxHeight, paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="mx-auto mt-2 h-1.5 w-11 shrink-0 rounded-full bg-gray-300" />

@@ -100,7 +100,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
   const renderExperienceRow = (exp: Experience) => (
     <li key={exp.id} className="border-b border-line bg-white px-4 py-3">
       <div className="flex gap-3">
-        <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+        <span className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]">
           <ThumbImage categoryId={exp.categoryId} subCategory={exp.subCategory} bg={exp.thumbBg} />
         </span>
         <div className="min-w-0 flex-1">
@@ -140,7 +140,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
   const renderJobRow = (coupon: Coupon) => (
     <li key={coupon.id} className="border-b border-line bg-white px-4 py-3">
       <div className="flex gap-3">
-        <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+        <span className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]">
           <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
         </span>
         <div className="min-w-0 flex-1">
@@ -190,7 +190,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           <button
             type="button"
             onClick={() => onOpenCoupon(coupon)}
-            className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl"
+            className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]"
             aria-label={`${coupon.storeName} 상세 보기`}
           >
             <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
@@ -252,16 +252,16 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
 
   return (
     <div className="pb-8">
-      <div className="border-b border-line bg-white px-4">
-        <div className="no-scrollbar flex gap-1 overflow-x-auto">
+      <div className="border-b border-line bg-white px-4 py-2">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto">
           {TABS.map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setTab(item)}
               aria-pressed={tab === item}
-              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
-                tab === item ? 'bg-ink text-white' : 'bg-soft text-ink'
+              className={`flex min-h-9 shrink-0 items-center justify-center rounded-full px-3 text-[15px] leading-[1.2] ${
+                tab === item ? 'bg-[#111827] font-bold text-white' : 'bg-[#F3F4F6] font-semibold text-[#374151]'
               }`}
             >
               {item}
@@ -302,7 +302,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                 {walletHistory.map((item) => (
                   <li key={item.id} className="border-b border-line bg-white px-4 py-3">
                     <div className="flex gap-3">
-                      <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+                      <span className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]">
                         <ThumbImage categoryId={item.categoryId} subCategory={item.subCategory} bg={item.thumbBg} />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -393,7 +393,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                   onClick={() => onOpenCoupon(coupon)}
                   className="flex w-full gap-3 text-left"
                 >
-                  <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl">
+                  <span className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]">
                     <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -514,7 +514,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
             type="password"
             autoComplete="off"
             placeholder="••••"
-            className="mt-4 h-[56px] w-full rounded-2xl border border-gray-200 text-center text-[24px] font-extrabold tracking-[0.5em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="mx-auto mt-4 block h-[42px] w-[116px] rounded-xl border border-gray-200 text-center text-[18px] font-extrabold tracking-[0.4em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             onKeyDown={(e) => {
               if (e.key === 'Enter') confirmPin();
             }}
@@ -526,7 +526,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
           <button
             type="button"
             onClick={confirmPin}
-            className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
+            className="mt-4 flex min-h-[50px] w-full items-center justify-center rounded-xl bg-brand px-3.5 py-3 text-[17px] font-extrabold text-white"
           >
             비밀번호 확인
           </button>

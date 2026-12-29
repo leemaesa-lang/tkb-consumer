@@ -52,7 +52,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-white sm:py-6">
-      <div className="phone-frame relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-canvas max-[430px]:h-dvh sm:h-[844px] sm:max-h-[92dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827] sm:shadow-2xl">
+      <div className="phone-frame relative flex h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-canvas max-[430px]:h-dvh max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827] sm:shadow-2xl">
         <TopBar
           region={state.region}
           hideRegion={tab === 'profile'}

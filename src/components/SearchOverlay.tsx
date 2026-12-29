@@ -20,9 +20,9 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col bg-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className="absolute inset-0 z-50 bg-black/30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <form
-        className="flex h-[58px] items-center gap-2 px-3"
+        className="absolute left-[14px] right-[14px] top-[52px] flex min-h-[48px] items-center gap-2 rounded-[14px] border border-[#D1D5DB] bg-white px-[11px] shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
         onSubmit={(e) => {
           e.preventDefault();
           submit(query);
@@ -32,36 +32,35 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
           type="button"
           onClick={onClose}
           aria-label="검색 닫기"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-gray-100"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-gray-100"
         >
-          <X size={22} />
+          <X size={20} />
         </button>
-        <div className="relative flex-1">
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sub" />
+        <div className="relative min-w-0 flex-1">
           <input
             autoFocus
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="산본동 매장, 메뉴, 쿠폰 검색"
-            className="h-11 w-full rounded-full bg-gray-100 pl-10 pr-10 text-[18px] outline-none focus:bg-gray-50 focus:ring-2 focus:ring-brand/40"
+            className="h-11 w-full min-w-0 text-[16px] font-bold leading-[1.4] outline-none placeholder:font-semibold placeholder:text-sub"
           />
           {query ? (
             <button
               type="button"
               aria-label="검색어 지우기"
               onClick={() => onQueryChange('')}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl text-sub active:bg-gray-200"
+              className="absolute right-0 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-sub active:bg-gray-200"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           ) : null}
         </div>
-        <button type="submit" className="flex h-11 shrink-0 items-center rounded-xl bg-brand px-4 text-[17px] font-extrabold text-white">
-          검색
+        <button type="submit" aria-label="검색" className="flex h-9 w-9 shrink-0 items-center justify-center text-ink">
+          <Search size={20} />
         </button>
       </form>
 
-      <div className="smooth-scroll flex-1 overflow-y-auto px-5 pb-6">
+      <div className="smooth-scroll absolute inset-x-0 bottom-0 top-[116px] overflow-y-auto bg-white px-5 pb-6 pt-2">
         <section className="mt-4">
           <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-ink">
             <TrendingUp size={17} className="text-brand" /> 인기 검색어
@@ -72,7 +71,7 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
                 key={kw}
                 type="button"
                 onClick={() => submit(kw)}
-                className="flex h-10 items-center gap-1.5 rounded-xl border border-gray-200 px-3.5 text-[16px] font-semibold active:bg-brand-light"
+                className="flex h-10 items-center gap-1.5 rounded-full border border-gray-200 px-3.5 text-[16px] font-semibold active:bg-brand-light"
               >
                 <span className="font-extrabold text-brand">{i + 1}</span> {kw}
               </button>

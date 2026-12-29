@@ -97,15 +97,15 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
   return (
     <div className="pb-8">
       <section className="bg-white px-4 pb-3 pt-3">
-        <div className="no-scrollbar flex gap-1 overflow-x-auto">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => filterActions.setCategory(cat.id)}
               aria-pressed={categoryId === cat.id}
-              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 gap-1.5 px-2.5 text-[17px] leading-none ${
-                categoryId === cat.id ? 'bg-ink text-white' : 'bg-soft text-ink'
+              className={`flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[15px] font-bold leading-[1.2] ${
+                categoryId === cat.id ? 'border-[#F97316] bg-[#FFF7ED] text-[#C2410C]' : 'border-line bg-[#F7F7F7] font-semibold text-[#4B5563]'
               }`}
             >
               <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
@@ -113,15 +113,15 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
           ))}
         </div>
         {categoryId !== 'all' ? (
-        <div className="no-scrollbar mt-1 flex gap-1 overflow-x-auto">
+        <div className="no-scrollbar mb-1 mt-1 flex gap-1.5 overflow-x-auto pb-2">
           {activeCategory.subs.map((chip) => (
             <button
               key={chip}
               type="button"
               onClick={() => filterActions.setSubCategory(sub === chip ? null : chip)}
               aria-pressed={sub === chip}
-              className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[16px] leading-none ${
-                sub === chip ? 'bg-ink text-white' : 'bg-soft text-ink'
+              className={`flex min-h-[29px] shrink-0 items-center justify-center rounded-full border px-2.5 py-1 text-[14px] font-bold leading-[1.2] ${
+                sub === chip ? 'border-[#111827] bg-[#111827] text-white' : 'border-line bg-white font-semibold text-[#4B5563]'
               }`}
             >
               {chip}
@@ -145,7 +145,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                     onClick={() => openDetail(exp)}
                     className="flex w-full gap-3 border-b border-line bg-white px-4 py-3 text-left"
                   >
-                    <span className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-xl">
+                    <span className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]">
                       <ThumbImage categoryId={exp.categoryId} subCategory={exp.subCategory} bg={exp.thumbBg} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -161,12 +161,13 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                           <Users size={13} /> 모집 {exp.recruitCount}명 · 지원 {exp.applicantCount}명
                         </span>
                       </span>
-                      <span
-                        className={`mt-2 inline-flex h-8 items-center text-[14px] font-extrabold ${
-                          applied ? 'text-sub' : 'text-brand'
-                        }`}
-                      >
-                        {applied ? '지원 완료' : '지원하기'}
+                      <span className="mt-2 flex items-center justify-between gap-1.5">
+                        <span className={`text-[14px] font-extrabold ${applied ? 'text-sub' : 'text-brand'}`}>
+                          {applied ? '지원 완료' : '지원하기'}
+                        </span>
+                        <span className="inline-flex min-h-[30px] items-center rounded-md border border-line bg-white px-2.5 py-1 text-[14px] font-semibold text-ink">
+                          상세 보기
+                        </span>
                       </span>
                     </span>
                   </button>
@@ -177,7 +178,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
         )}
       </section>
 
-      <BottomSheet open={Boolean(selected)} onClose={close}>
+      <BottomSheet open={Boolean(selected)} onClose={close} widthClass="max-w-[350px]">
         {selected ? (
           done ? (
             <div className="flex flex-col items-center px-6 pb-8 pt-10 text-center">

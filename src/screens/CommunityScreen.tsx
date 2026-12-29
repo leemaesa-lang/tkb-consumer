@@ -183,16 +183,16 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
   return (
     <div className="relative pb-24">
-      <div className="sticky top-0 z-20 border-b border-line bg-white px-4 py-3">
-        <div className="flex gap-2">
+      <div className="sticky top-0 z-20 border-b border-line bg-white px-4 pb-[11px] pt-[9px]">
+        <div className="flex gap-1.5 p-1">
           {(['모임', '장터'] as TopTab[]).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setTopTab(item)}
               aria-pressed={topTab === item}
-              className={`flex h-11 flex-1 items-center justify-center rounded-xl text-[17px] leading-none ${
-                topTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-soft font-bold text-sub'
+              className={`flex min-h-[42px] flex-1 items-center justify-center rounded-[9px] px-2.5 py-2 text-[16px] leading-[1.2] ${
+                topTab === item ? 'bg-[#242622] font-extrabold text-white' : 'bg-[#F0F1EB] font-bold text-[#70786F]'
               }`}
             >
               {item === '모임' ? '동네 모임' : '동네 장터'}
@@ -213,9 +213,9 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   setTopic(meeting.topic);
                   setSelectedMeetingId(meeting.id);
                 }}
-                className="w-[72px] shrink-0 text-left"
+                className="w-[112px] shrink-0 text-left"
               >
-                <span className="relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-2xl bg-soft">
+                <span className="relative flex h-[112px] w-[112px] items-center justify-center overflow-hidden rounded-[14px] bg-soft">
                   <MeetingIcon topic={meeting.topic} />
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-xl bg-brand" />
                 </span>
@@ -225,58 +225,48 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           </div>
 
           <div className="border-b border-line bg-white px-4">
-            <div className="flex gap-2 py-2.5" role="tablist" aria-label="모임 보기">
-              {(['홈', '참여', '내 모임'] as MeetingTab[]).map((item) => (
+            <div className="my-2 flex gap-0.5 rounded-xl bg-soft p-1" role="tablist" aria-label="모임 보기">
+              {(['홈', '참여', '내 모임', '채팅'] as MeetingTab[]).map((item) => (
                 <button
                   key={item}
                   type="button"
                   role="tab"
                   aria-selected={meetingTab === item}
                   onClick={() => setMeetingTab(item)}
-                  className={`flex h-10 flex-1 items-center justify-center rounded-xl text-[16px] leading-none ${
-                    meetingTab === item ? 'bg-[#111111] font-extrabold text-white' : 'bg-soft font-extrabold text-sub'
+                  className={`flex flex-1 items-center justify-center rounded-lg px-1 py-1.5 text-[15px] leading-[1.35] ${
+                    meetingTab === item ? 'bg-white font-extrabold text-ink shadow-sm' : 'font-semibold text-sub'
                   }`}
                 >
                   {item}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => setMeetingTab('채팅')}
-                aria-pressed={meetingTab === '채팅'}
-                className={`flex h-10 items-center justify-center px-2 text-[15px] font-extrabold leading-none ${
-                  meetingTab === '채팅' ? 'text-[#111111]' : 'text-sub'
-                }`}
-              >
-                채팅
-              </button>
             </div>
             {meetingTab !== '채팅' ? (
               <>
-                <div className="no-scrollbar flex gap-1 overflow-x-auto" aria-label="모임 카테고리">
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2 pt-1" aria-label="모임 카테고리">
                   {MEETING_TOPICS.map((item) => (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setTopic(item)}
                       aria-pressed={topic === item}
-                      className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${
-                        topic === item ? 'bg-ink text-white' : 'bg-soft text-ink'
+                      className={`flex min-h-9 shrink-0 items-center justify-center rounded-full border px-3 py-1.5 text-[14px] leading-[1.2] ${
+                        topic === item ? 'border-[#111827] bg-[#111827] font-bold text-white' : 'border-line bg-white font-semibold text-sub'
                       }`}
                     >
                       {item}
                     </button>
                   ))}
                 </div>
-                <div className="flex gap-1 pb-1" aria-label="모임 정렬">
+                <div className="flex gap-1.5 pb-2 pt-1" aria-label="모임 정렬">
                   {(['최신순', '거리순', '인기순'] as MeetingSort[]).map((item) => (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setMeetingSort(item)}
                       aria-pressed={meetingSort === item}
-                      className={`relative flex h-10 items-center px-2.5 text-[15px] leading-none ${
-                        meetingSort === item ? 'bg-ink text-white' : 'bg-soft text-ink'
+                      className={`flex h-9 min-h-9 flex-1 items-center justify-center rounded-lg px-2 text-[14px] leading-[1.2] ${
+                        meetingSort === item ? 'bg-[#1F2937] font-bold text-white' : 'bg-transparent font-semibold text-sub'
                       }`}
                     >
                       {item}
@@ -289,15 +279,15 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 
           {meetingTab === '채팅' ? (
             <section className="border-b border-line bg-white px-4">
-              <div className="flex gap-1">
+              <div className="flex gap-1.5 py-2">
                 {(['모임', '중고거래', '완료'] as ChatTab[]).map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => setChatTab(item)}
                     aria-pressed={chatTab === item}
-                    className={`relative flex h-11 flex-1 items-center justify-center text-[16px] leading-none ${
-                      chatTab === item ? 'bg-ink text-white' : 'bg-soft text-ink'
+                    className={`flex min-h-[42px] flex-1 items-center justify-center rounded-lg border px-2.5 text-[15px] leading-[1.2] ${
+                      chatTab === item ? 'border-[#242622] bg-[#242622] font-bold text-white' : 'border-[#E5E7EB] bg-white font-semibold text-[#4B5563]'
                     }`}
                   >
                     {item}
@@ -315,7 +305,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         onClick={() => communityActions.openChat(chat.id, { kind: '목록' })}
                         className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left"
                       >
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-soft"><ChatIcon type={chat.type} /></span>
+                        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-soft"><ChatIcon type={chat.type} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate text-[17px] font-extrabold text-ink">{chat.title}</span>
@@ -355,7 +345,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   return (
                     <li key={meeting.id} className="border-b border-line bg-white px-4 py-3">
                       <button type="button" onClick={() => setSelectedMeetingId(meeting.id)} className="flex w-full gap-3 text-left">
-                        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-soft"><MeetingIcon topic={meeting.topic} /></span>
+                        <span className="flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-xl bg-soft"><MeetingIcon topic={meeting.topic} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5 text-[14px] font-semibold leading-normal text-sub">
                             <span>{meeting.topic}</span>
@@ -375,7 +365,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                           type="button"
                           onClick={() => toggleJoin(meeting)}
                           aria-pressed={joined}
-                          className={`inline-flex h-10 flex-1 items-center justify-center rounded-xl text-[15px] font-extrabold ${
+                          className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-[14px] font-extrabold ${
                             joined ? 'bg-soft text-sub' : 'bg-brand text-white'
                           }`}
                         >
@@ -384,7 +374,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         <button
                           type="button"
                           onClick={() => setSelectedMeetingId(meeting.id)}
-                          className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub"
+                          className="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-soft px-3 text-[14px] font-extrabold text-sub"
                         >
                           모임 보기
                         </button>
@@ -400,7 +390,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
             type="button"
             onClick={() => setCreateOpen(true)}
             aria-label="모임 만들기"
-            className="absolute bottom-4 right-4 flex h-[52px] w-[52px] items-center justify-center rounded-xl bg-brand text-white shadow-fab"
+            className="sticky bottom-4 ml-auto mr-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
           >
             <Plus size={26} />
           </button>
@@ -408,31 +398,21 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       ) : (
         <>
           <div className="border-b border-line bg-white px-4">
-            <div className="no-scrollbar flex gap-1 overflow-x-auto">
+            <div className="no-scrollbar flex gap-[7px] overflow-x-auto pb-[7px] pt-3">
               {MARKET_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setMarketCategory(cat)}
                   aria-pressed={marketCategory === cat}
-                  className={`flex h-10 shrink-0 items-center justify-center rounded-full px-4 px-2.5 text-[15px] leading-none ${
-                    marketCategory === cat ? 'bg-ink text-white' : 'bg-soft text-ink'
+                  className={`flex min-h-9 shrink-0 items-center justify-center rounded-full border px-3 py-2 text-[14px] leading-[1.2] ${
+                    marketCategory === cat ? 'border-[#242622] bg-[#242622] font-bold text-white' : 'border-[#E1E2DB] bg-white font-semibold text-[#242622]'
                   }`}
                 >
                   {cat}
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingItem(null);
-                setSellOpen(true);
-              }}
-              className="flex h-10 items-center gap-1.5 text-[15px] font-extrabold text-sub"
-            >
-              <Camera size={16} /> 판매하기
-            </button>
           </div>
 
           <section className="bg-white">
@@ -450,7 +430,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       }}
                       className="flex w-full items-center gap-3 border-b border-line bg-white px-4 py-3 text-left"
                     >
-                      <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ backgroundColor: item.bg }}>
+                      <span className="relative flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ backgroundColor: item.bg }}>
                         <MarketIcon category={item.category} size={34} />
                         <span className="absolute left-1.5 top-1.5 rounded-lg bg-soft px-1.5 py-0.5 text-[13px] font-extrabold leading-none text-sub">
                           {item.status}
@@ -473,6 +453,19 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
               </ul>
             )}
           </section>
+          <div className="sticky bottom-4 flex justify-end pr-4 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingItem(null);
+                setSellOpen(true);
+              }}
+              aria-label="판매하기"
+              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
+            >
+              <Plus size={26} />
+            </button>
+          </div>
         </>
       )}
 

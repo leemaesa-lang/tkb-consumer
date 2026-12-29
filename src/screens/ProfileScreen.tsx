@@ -40,9 +40,9 @@ export default function ProfileScreen() {
 
   return (
     <div className="pb-8">
-      <section className="border-b border-line bg-white px-4 py-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-light px-1 text-center text-[16px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
+      <section className="border-b border-line bg-white px-4 pb-6 pt-3">
+        <div className="flex items-center gap-3 pb-4 pt-2">
+          <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-light px-1 text-center text-[16px] font-extrabold leading-tight text-brand">{profilePhotoLabel ?? avatarInitial}</span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[19px] font-extrabold text-ink">{nickname}님</p>
             <p className="text-[15px] font-semibold text-sub">산본동 · {membershipActive ? '정회원 멤버십 이용 중' : '정회원 준비 중'}</p>
@@ -59,7 +59,7 @@ export default function ProfileScreen() {
         <button
           type="button"
           onClick={() => setMembershipOpen(true)}
-          className="mt-2 flex w-full items-center gap-3 border-t border-line py-3 text-left"
+          className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-white p-4 text-left"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-brand">
             <Crown size={22} />
@@ -281,8 +281,8 @@ export default function ProfileScreen() {
 
 function MenuRow({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-[58px] w-full items-center gap-3 border-b border-line px-4 text-left last:border-0">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft text-sub">{icon}</span>
+    <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center gap-[9px] border-t border-line px-4 py-2 text-left first:border-t-0">
+      <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-sub">{icon}</span>
       <span className="flex-1 text-[17px] font-extrabold text-ink">{label}</span>
       <ChevronRight size={19} className="text-sub" />
     </button>
