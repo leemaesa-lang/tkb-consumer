@@ -17,6 +17,7 @@ import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { getCurrentRegion } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
   const [mediaCouponId, setMediaCouponId] = useState<string | null>(null);
   const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
@@ -69,9 +71,20 @@ export default function App() {
   };
 
   const handleLocation = () => {
-    // 산본동 고정 규칙을 지키기 위해 실제 위치 권한은 새로 띄우지 않는다.
-    // 허용된 위치가 없으면 현재 선택 지역을 유지하고 안내만 표시한다.
-    regionActions.setNotice('위치 권한이 이미 허용된 기기에서만 현 위치를 확인할 수 있어요. 검색 지역은 유지됩니다.');
+    // GPS로 기기 위치를 읽어 가장 가까운 산본 권역 동으로 바로 적용한다.
+    // 위치를 읽을 수 없으면 기존 선택을 유지하고 안내만 표시한다.
+    if (locating) return;
+    setLocating(true);
+    void getCurrentRegion()
+      .then((region) => {
+        if (region) {
+          regionActions.setRegionSelection({ regionIds: [region.id], wholeGu: false });
+          regionActions.setNotice('');
+        } else {
+          regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
+        }
+      })
+      .finally(() => setLocating(false));
     if (tab === 'profile') setTab('home');
   };
 

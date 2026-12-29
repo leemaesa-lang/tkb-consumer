@@ -7,6 +7,9 @@ export interface Region {
   id: RegionId;
   label: string;
   detail: string;
+  /** GPS로 가장 가까운 동을 고를 때 쓰는 동네 중심 좌표 */
+  lat: number;
+  lng: number;
 }
 
 /** 탐색 지역 선택: 같은 구 최대 3동 또는 구 전체. 비어 있으면 선택 없음. */

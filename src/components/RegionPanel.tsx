@@ -150,16 +150,16 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           <p className="mt-1 text-[15px] font-extrabold text-ink">시·도</p>
           <div className="mt-2 flex gap-1.5">
-            <button type="button" aria-pressed className="flex h-10 flex-1 items-center justify-center rounded-full bg-ink px-2 text-[15px] font-extrabold text-white">
+            <span aria-current="true" className="flex h-10 flex-1 items-center justify-center rounded-full bg-ink px-2 text-[15px] font-extrabold text-white">
               경기
-            </button>
+            </span>
           </div>
 
           <p className="mt-4 text-[15px] font-extrabold text-ink">시·군·구</p>
           <div className="mt-2 flex gap-1.5">
-            <button type="button" aria-pressed className="flex h-10 flex-1 items-center justify-center rounded-full bg-ink px-2 text-[15px] font-extrabold text-white">
+            <span aria-current="true" className="flex h-10 flex-1 items-center justify-center rounded-full bg-ink px-2 text-[15px] font-extrabold text-white">
               군포시
-            </button>
+            </span>
           </div>
 
           <div className="mt-4 flex h-12 items-center gap-2 rounded-2xl border border-gray-200 px-3">

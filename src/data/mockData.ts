@@ -11,9 +11,9 @@ import type {
 } from './types';
 
 export const REGIONS: Region[] = [
-  { id: 'sanbon', label: '산본동', detail: '산본1동 · 산본2동' },
-  { id: 'sanbon1', label: '산본1동', detail: '산본역 인근' },
-  { id: 'sanbon2', label: '산본2동', detail: '수리산역 인근' },
+  { id: 'sanbon', label: '산본동', detail: '산본1동 · 산본2동', lat: 37.3615, lng: 126.933 },
+  { id: 'sanbon1', label: '산본1동', detail: '산본역 인근', lat: 37.3585, lng: 126.9305 },
+  { id: 'sanbon2', label: '산본2동', detail: '수리산역 인근', lat: 37.3645, lng: 126.9355 },
 ];
 
 export const DEFAULT_REGION: Region = REGIONS[0];
