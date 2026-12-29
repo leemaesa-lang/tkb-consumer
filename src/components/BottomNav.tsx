@@ -17,7 +17,15 @@ const ITEMS: Array<{ id: MainTab; label: string; Icon: typeof Home }> = [
 
 export default function BottomNav({ active, onChange }: Props) {
   const state = useAppStore();
-  const chatUnread = state.chats.reduce((sum, chat) => sum + (chat.unread ?? 0), 0);
+  // 배지는 쿠폰함·체험단만 표시한다. 커뮤니티 버튼 자체에는 배지를 두지 않는다.
+  const couponBadge = state.notices.filter((n) => n.kind === 'coupon' && !n.read).length;
+  const experienceBadge = state.notices.some((n) => n.kind === 'experience' && !n.read) ? 1 : 0;
+
+  const badgeFor = (id: MainTab) => {
+    if (id === 'wallet') return couponBadge;
+    if (id === 'experience') return experienceBadge;
+    return 0;
+  };
 
   return (
     <nav
@@ -28,19 +36,21 @@ export default function BottomNav({ active, onChange }: Props) {
       <div className="flex h-[76px] px-1 pt-1">
         {ITEMS.map(({ id, label, Icon }) => {
           const isActive = active === id;
+          const badge = badgeFor(id);
           return (
             <button
               key={id}
               type="button"
               onClick={() => onChange(id)}
               aria-current={isActive ? 'page' : undefined}
+              aria-label={id === 'profile' ? '내 정보 열기' : label}
               className="flex flex-1 flex-col items-center justify-center gap-[3px] px-0.5 py-1.5"
             >
               <span className="relative">
-                <Icon size={24} strokeWidth={isActive ? 2.2 : 1.9} fill={isActive ? 'currentColor' : 'none'} className={isActive ? 'text-ink' : 'text-faint'} />
-                {id === 'community' && chatUnread > 0 ? (
-                  <span className="absolute -right-2.5 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-extrabold leading-none text-white ring-2 ring-white">
-                    {chatUnread > 9 ? '9+' : chatUnread}
+                <Icon size={20} strokeWidth={isActive ? 2.2 : 1.9} className={isActive ? 'text-ink' : 'text-faint'} />
+                {badge > 0 ? (
+                  <span className="absolute -right-[6px] -top-[4px] flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[14px] font-black leading-none text-white ring-2 ring-white">
+                    {badge}
                   </span>
                 ) : null}
               </span>

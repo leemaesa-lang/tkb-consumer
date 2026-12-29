@@ -49,6 +49,9 @@ export const noticeActions = {
   markAllRead() {
     appStore.markAllNoticesRead();
   },
+  markReadByKind(kind: 'coupon' | 'experience') {
+    appStore.markNoticesReadByKind(kind);
+  },
 };
 
 export const couponActions = {

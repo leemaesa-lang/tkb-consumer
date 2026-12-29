@@ -204,6 +204,10 @@ export class MockStore {
     this.setState({ notices: this.state.notices.map((n) => ({ ...n, read: true })) });
   }
 
+  markNoticesReadByKind(kind: NoticeItem['kind']) {
+    this.setState({ notices: this.state.notices.map((n) => (n.kind === kind ? { ...n, read: true } : n)) });
+  }
+
   toggleLike(id: string) {
     const likedIds = this.state.likedIds.includes(id)
       ? this.state.likedIds.filter((v) => v !== id)

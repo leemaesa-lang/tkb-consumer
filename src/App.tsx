@@ -38,9 +38,20 @@ export default function App() {
     setTab('wallet');
   };
 
-  // 하단 쿠폰함을 직접 누르면 항상 사용가능 탭이 열린다.
+  // 하단 메뉴를 누르면 알림·검색·상세 등 열려 있던 패널을 닫고 해당 탭으로 이동한다.
+  // 쿠폰함·체험단은 진입 시 미확인 배지를 해제한다.
   const handleMainTab = (next: MainTab) => {
-    if (next === 'wallet') setWalletTab('사용가능');
+    setRegionOpen(false);
+    setSearchOpen(false);
+    setNoticeOpen(false);
+    setDetailCouponId(null);
+    setReserveCouponId(null);
+    if (next === 'wallet') {
+      setWalletTab('사용가능');
+      noticeActions.markReadByKind('coupon');
+    }
+    if (next === 'experience') noticeActions.markReadByKind('experience');
+    if (next === 'community') communityActions.closeChat();
     setTab(next);
   };
 
