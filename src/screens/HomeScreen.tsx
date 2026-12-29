@@ -8,6 +8,7 @@ import { couponActions, filterActions, searchActions } from '../services/actions
 
 interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
+  onGoWallet: () => void;
 }
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
@@ -18,7 +19,7 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: 'jobs', label: '알바 모집' },
 ];
 
-export default function HomeScreen({ onOpenCoupon }: Props) {
+export default function HomeScreen({ onOpenCoupon, onGoWallet }: Props) {
   const state = useAppStore();
   const { region, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
   const [showDealFab, setShowDealFab] = useState(true);
@@ -57,9 +58,11 @@ export default function HomeScreen({ onOpenCoupon }: Props) {
     return list;
   }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword]);
 
-  // 홈 카드 받기: 상세를 열지 않고 발급만 요청한다. 성공해도 홈에 남으며 쿠폰함으로 자동 이동하지 않는다.
+  // 홈 카드 받기: 상세를 열지 않고 발급한다. 성공하면 바로 쿠폰함 사용가능으로 이동한다.
   const handleClaim = (coupon: Coupon) => {
-    couponActions.claim(coupon);
+    if (couponActions.claim(coupon)) {
+      onGoWallet();
+    }
   };
 
   return (

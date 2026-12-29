@@ -73,6 +73,7 @@ export default function App() {
           {tab === 'home' ? (
             <HomeScreen
               onOpenCoupon={(coupon) => { setDetailScrollToReview(false); setDetailCouponId(coupon.id); }}
+              onGoWallet={goWallet}
             />
           ) : null}
 
@@ -152,7 +153,11 @@ export default function App() {
           jobCancelled={detailCoupon ? state.cancelledJobIds.includes(detailCoupon.id) : false}
           onClose={() => { setDetailCouponId(null); setDetailScrollToReview(false); }}
           onToggleLike={couponActions.toggleLike}
-          onClaim={(coupon: Coupon) => couponActions.claim(coupon)}
+          onClaim={(coupon: Coupon) => {
+            const ok = couponActions.claim(coupon);
+            if (ok) goWallet();
+            return ok;
+          }}
           onGoWallet={goWallet}
           onApplyJob={(coupon: Coupon) => couponActions.applyJob(coupon.id)}
           onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
