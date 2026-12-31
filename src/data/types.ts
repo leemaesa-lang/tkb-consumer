@@ -52,6 +52,7 @@ export interface Coupon {
   popularity: number;
   status: CouponStatus;
   thumbBg: string;
+  imageUrl?: string;
   phone: string;
   address: string;
   description: string;

@@ -29,7 +29,7 @@ export function CategoryLineIcon({ categoryId, size = 24 }: { categoryId: string
   return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-export function ThumbImage({ categoryId, subCategory, bg }: { categoryId: string; subCategory: string; bg: string }) {
+export function ThumbImage({ categoryId, subCategory, bg, imageUrl }: { categoryId: string; subCategory: string; bg: string; imageUrl?: string }) {
   const Icon =
     categoryId === 'cafe'
       ? subCategory === '베이커리'
@@ -49,8 +49,17 @@ export function ThumbImage({ categoryId, subCategory, bg }: { categoryId: string
                   ? Briefcase
                   : UtensilsCrossed;
   return (
-    <span className="flex h-full w-full items-center justify-center" style={{ backgroundColor: bg }} aria-hidden="true">
+    <span className="relative flex h-full w-full items-center justify-center overflow-hidden" style={{ backgroundColor: bg }} aria-hidden="true">
       <Icon size={36} strokeWidth={1.5} className="text-ink/70" />
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={(event) => event.currentTarget.remove()}
+        />
+      ) : null}
     </span>
   );
 }

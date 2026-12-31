@@ -383,7 +383,7 @@ export const COUPONS: Coupon[] = [
     originalPrice: 12000, salePrice: 7900, discountRate: 34, distanceKm: 0.6,
     rating: 4.7, reviewCount: 98, dday: 6, popularity: 70, status: 'available', thumbBg: '#FCE7F3', phone: '031-123-4542',
     address: '경기 군포시 산본로 514, 산본동', description: '바지 밑단 수선 할인 쿠폰입니다.',
-    notice: '주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.', isJob: false, stock: 15, closedWeekdays: [1], openTime: '10:00', closeTime: '19:00',
+    notice: '바지 밑단 수선 할인 쿠폰입니다.', isJob: false, stock: 15, closedWeekdays: [1], openTime: '10:00', closeTime: '19:00',
   },
   {
     id: 'c43', storeName: '산본 청소서비스', regionId: 'sanbon1', regionLabel: '산본1동',

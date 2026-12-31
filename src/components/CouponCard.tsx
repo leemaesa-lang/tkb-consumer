@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import { ThumbImage } from './CategoryIcon';
 import type { Coupon } from '../data/types';
-import { ddayLabel, formatWon } from '../utils/format';
+import { formatWon } from '../utils/format';
 
 interface Props {
   coupon: Coupon;
@@ -19,12 +19,19 @@ interface Props {
 
 export default function CouponCard({ coupon, liked, owned, jobApplied = false, jobCancelled = false, onToggleLike, onOpen, onOpenMedia, onClaim, onApplyJob, onCancelJob }: Props) {
   const ended = coupon.status === 'ended' || coupon.stock === 0;
-  const distanceLabel = coupon.distanceKm < 1 ? `${Math.round(coupon.distanceKm * 1000)}m` : `${coupon.distanceKm.toFixed(1)}km`;
+  const discountRate = coupon.isJob
+    ? 0
+    : coupon.discountRate > 0
+      ? coupon.discountRate
+      : coupon.originalPrice > 0 && coupon.originalPrice > coupon.salePrice
+        ? Math.round(((coupon.originalPrice - coupon.salePrice) / coupon.originalPrice) * 100)
+        : 0;
+  const hasOriginalPrice = coupon.originalPrice > coupon.salePrice;
 
   return (
-    <article className="flex min-h-[112px] w-full gap-2.5 border-b border-line bg-white px-4 py-3.5">
+    <article className="flex min-h-[112px] w-full gap-2.5 rounded-[12px] border-b border-line bg-white p-3">
       <div
-        className="relative h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[10px]"
+        className="relative h-[84px] w-[84px] shrink-0 self-center overflow-hidden rounded-[10px]"
         style={{ backgroundColor: coupon.thumbBg }}
       >
         <button
@@ -33,11 +40,11 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, j
           className="block h-full w-full"
           aria-label={`${coupon.storeName} 사진 크게 보기`}
         >
-          <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
+          <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} imageUrl={coupon.imageUrl} />
         </button>
-        {coupon.discountRate > 0 ? (
+        {discountRate > 0 ? (
           <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-md bg-ink px-1.5 py-1 text-[15px] font-extrabold leading-none text-white">
-            {coupon.discountRate}%
+            {discountRate}%
           </span>
         ) : null}
         <button
@@ -52,46 +59,49 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, j
       </div>
 
       <button type="button" onClick={() => onOpen(coupon)} className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="block truncate text-[14px] font-semibold leading-[1.25] text-sub">
-          {coupon.storeName} · {distanceLabel}
-        </span>
-        <span className="mt-0.5 block truncate text-[17px] font-extrabold leading-[1.25] text-ink">{coupon.benefit}</span>
-        <span className="mt-auto flex items-baseline gap-x-1.5 pt-1 leading-none">
+        <span className="block truncate text-[14px] font-medium leading-[1.25] text-sub">{coupon.storeName}</span>
+        <span className="mt-0.5 block truncate text-[16px] font-bold leading-[1.25] text-ink">{coupon.benefit}</span>
+        {coupon.description ? (
+          <span className="mt-0.5 block truncate text-[13px] font-medium leading-[1.25] text-sub">{coupon.description}</span>
+        ) : null}
+        <span className="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-1 leading-none">
           {coupon.isJob ? (
             <>
-              <span className="truncate text-[17px] font-extrabold text-ink">{coupon.jobPay}</span>
+              <span className="truncate text-[17px] font-bold text-ink">{coupon.jobPay}</span>
               <span className="truncate text-[13px] font-medium text-sub">{coupon.jobTime}</span>
             </>
           ) : (
             <>
-              <span className="text-[17px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
-              <span className="text-[14px] font-medium text-sub line-through">{formatWon(coupon.originalPrice)}</span>
-              {coupon.discountRate > 0 ? (
-                <span className="text-[14px] font-extrabold text-[#EA580C]">{coupon.discountRate}%</span>
+              {hasOriginalPrice ? (
+                <span className="text-[13px] font-medium text-sub line-through">{formatWon(coupon.originalPrice)}</span>
               ) : null}
+              <span className="text-[17px] font-bold text-ink">{coupon.salePrice === 0 ? '무료' : formatWon(coupon.salePrice)}</span>
             </>
           )}
         </span>
+        {!coupon.isJob && discountRate > 0 ? (
+          <span className="mt-0.5 block text-[13px] font-semibold leading-none text-[#EA580C]">{discountRate}% 할인</span>
+        ) : null}
       </button>
 
-      <div className="flex shrink-0 flex-col items-end justify-between gap-2">
-        <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2 py-1 text-[12px] font-bold leading-none text-[#4B5563]">
-          {ddayLabel(coupon.dday)}
+      <div className="flex shrink-0 flex-col items-end justify-between">
+        <span className="inline-flex items-center rounded-[6px] bg-[#F3F4F6] px-2 py-1 text-[12px] font-bold leading-none text-[#4B5563]">
+          {coupon.dday > 0 ? `D-${coupon.dday}` : 'D-day'}
         </span>
         {ended ? (
-          <span className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-soft px-3 text-[15px] font-extrabold text-sub">
+          <span className="flex h-8 min-w-[72px] shrink-0 items-center justify-center rounded-[6px] bg-soft px-2 text-[14px] font-bold text-sub">
             마감
           </span>
         ) : coupon.isJob ? (
           jobCancelled ? (
-            <span className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-soft px-3 text-[15px] font-extrabold text-sub">
+            <span className="flex h-8 min-w-[72px] shrink-0 items-center justify-center rounded-[6px] bg-soft px-2 text-[13px] font-bold text-sub">
               지원 취소됨
             </span>
           ) : jobApplied ? (
             <button
               type="button"
               onClick={() => onCancelJob?.(coupon)}
-              className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-soft px-3 text-[15px] font-extrabold text-sub"
+              className="flex h-8 min-w-[72px] shrink-0 items-center justify-center rounded-[6px] bg-soft px-2 text-[13px] font-bold text-sub"
             >
               지원취소
             </button>
@@ -99,22 +109,22 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, j
             <button
               type="button"
               onClick={() => onApplyJob?.(coupon)}
-              className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-brand px-3 text-[15px] font-extrabold text-white"
+              className="flex h-8 min-w-[72px] shrink-0 items-center justify-center rounded-[6px] bg-soft px-2 text-[14px] font-bold text-sub"
             >
               지원하기
             </button>
           )
         ) : owned ? (
-          <span className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-soft px-3 text-[15px] font-extrabold text-sub">
+          <span className="flex h-8 min-w-[72px] shrink-0 items-center justify-center rounded-[6px] bg-soft px-2 text-[14px] font-bold text-sub">
             보유중
           </span>
         ) : (
           <button
             type="button"
             onClick={() => onClaim(coupon)}
-            className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-brand px-3 text-[15px] font-extrabold text-white"
+            className="flex h-8 min-w-[72px] shrink-0 items-center justify-center rounded-[6px] bg-soft px-2 text-[14px] font-bold text-sub"
           >
-            쿠폰받기
+            받기
           </button>
         )}
       </div>

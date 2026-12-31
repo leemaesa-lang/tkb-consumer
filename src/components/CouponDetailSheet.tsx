@@ -65,8 +65,8 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
 
   return (
     <BottomSheet open onClose={onClose} topInset maxHeight="calc(100dvh - env(safe-area-inset-top) - 8px)">
-      <div className="relative flex h-[176px] items-center justify-center" style={{ backgroundColor: coupon.thumbBg }}>
-        <span className="h-[120px] w-[120px] overflow-hidden rounded-2xl"><ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} /></span>
+      <div className="relative h-[176px] overflow-hidden" style={{ backgroundColor: coupon.thumbBg }}>
+        <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} imageUrl={coupon.imageUrl} />
         {coupon.discountRate > 0 ? (
           <span className="absolute left-4 top-4 rounded-xl bg-brand px-3 py-1.5 text-[15px] font-extrabold text-white">
             {coupon.discountRate}% 할인
@@ -85,10 +85,8 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
       <div className="px-5 pb-5 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[22px] font-extrabold text-ink">{coupon.storeName}</h2>
-            <p className="mt-1 text-[15px] font-semibold text-sub">
-              {coupon.regionLabel} · {coupon.distanceKm.toFixed(1)}km · 평점 {coupon.rating.toFixed(1)} · 리뷰 {coupon.reviewCount}개
-            </p>
+            <h2 className="text-[27px] font-extrabold leading-[1.2] text-ink">{coupon.benefit}</h2>
+            <p className="mt-1 text-[16px] font-semibold text-sub">{coupon.storeName}</p>
           </div>
           {coupon.isJob ? (
             <p className="shrink-0 text-right text-[17px] font-extrabold text-brand">
@@ -97,15 +95,18 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
             </p>
           ) : (
             <p className="shrink-0 text-right">
-              <span className="block text-[15px] font-semibold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
-              <span className="text-[22px] font-extrabold text-ink">{formatWon(coupon.salePrice)}</span>
+              {coupon.originalPrice > coupon.salePrice ? (
+                <span className="block text-[15px] font-semibold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
+              ) : null}
+              <span className="text-[22px] font-extrabold text-ink">{coupon.salePrice === 0 ? '무료' : formatWon(coupon.salePrice)}</span>
             </p>
           )}
         </div>
 
-        <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[17px] font-extrabold text-ink">{coupon.benefit}</p>
         <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p>
-        <p className="mt-3 whitespace-normal break-words rounded-xl bg-gray-50 px-4 py-3 text-[15px] leading-[1.6] text-sub">{coupon.notice}</p>
+        {coupon.notice && coupon.notice !== coupon.description ? (
+          <p className="mt-3 whitespace-normal break-words rounded-xl bg-gray-50 px-4 py-3 text-[15px] leading-[1.6] text-sub">{coupon.notice}</p>
+        ) : null}
         {!coupon.isJob && typeof coupon.stock === 'number' ? (
           <p className="mt-2 text-[14px] font-extrabold text-sub">
             {coupon.stock > 0 ? `발급 가능 ${coupon.stock}개 남았어요.` : '마감되어 발급할 수 없어요.'}
@@ -274,7 +275,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
               }}
               className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
             >
-              <Gift size={18} /> 쿠폰받기
+              <Gift size={18} /> 쿠폰 받기
             </button>
           )}
         </div>
