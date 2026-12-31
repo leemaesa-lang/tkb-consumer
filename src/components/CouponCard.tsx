@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import { ThumbImage } from './CategoryIcon';
 import type { Coupon } from '../data/types';
-import { couponDdayLabel, formatWon } from '../utils/format';
+import { ddayLabel, formatWon } from '../utils/format';
 
 interface Props {
   coupon: Coupon;
@@ -76,7 +76,7 @@ export default function CouponCard({ coupon, liked, owned, jobApplied = false, j
 
       <div className="flex shrink-0 flex-col items-end justify-between gap-2">
         <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2 py-1 text-[12px] font-bold leading-none text-[#4B5563]">
-          {ended ? '마감' : couponDdayLabel(coupon.usageEndDate)}
+          {ddayLabel(coupon.dday)}
         </span>
         {ended ? (
           <span className="flex h-9 min-w-[78px] shrink-0 items-center justify-center rounded-full bg-soft px-3 text-[15px] font-extrabold text-sub">

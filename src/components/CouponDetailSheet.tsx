@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Briefcase, CalendarCheck, Copy, Gift, MapPin, MessageCircle, Navigation, Phone, Star, ThumbsUp, X } from 'lucide-react';
 import type { Coupon } from '../data/types';
-import { couponDdayLabel, formatLocalDate, formatWon } from '../utils/format';
+import { formatWon } from '../utils/format';
 import BottomSheet from './BottomSheet';
 import { ThumbImage } from './CategoryIcon';
 
@@ -106,9 +106,6 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
         <p className="mt-3 rounded-2xl bg-brand-light px-4 py-3 text-[17px] font-extrabold text-ink">{coupon.benefit}</p>
         <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p>
         <p className="mt-3 whitespace-normal break-words rounded-xl bg-gray-50 px-4 py-3 text-[15px] leading-[1.6] text-sub">{coupon.notice}</p>
-        <p className="mt-3 text-[14px] font-extrabold text-sub">
-          사용 기간 {formatLocalDate(coupon.usageStartDate)} ~ {formatLocalDate(coupon.usageEndDate)} · 마감 {couponDdayLabel(coupon.usageEndDate)}
-        </p>
         {!coupon.isJob && typeof coupon.stock === 'number' ? (
           <p className="mt-2 text-[14px] font-extrabold text-sub">
             {coupon.stock > 0 ? `발급 가능 ${coupon.stock}개 남았어요.` : '마감되어 발급할 수 없어요.'}

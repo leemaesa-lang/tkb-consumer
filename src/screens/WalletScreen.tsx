@@ -16,7 +16,6 @@ import { ThumbImage } from '../components/CategoryIcon';
 import type { Coupon, Experience, WalletCoupon } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { couponActions, experienceActions } from '../services/actions';
-import { formatLocalDate } from '../utils/format';
 
 interface Props {
   onReserve: (coupon: Coupon) => void;
@@ -412,7 +411,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                     </span>
                     <span className="block truncate text-[15px] font-semibold text-sub">{coupon.benefit}</span>
                     <span className="mt-0.5 block text-[14px] font-semibold text-sub">
-                      {coupon.regionLabel} · 사용 기간 {formatLocalDate(coupon.usageStartDate)} ~ {formatLocalDate(coupon.usageEndDate)}
+                      {coupon.regionLabel} · 유효기간 {coupon.expiresAt}
                     </span>
                     {reservations[coupon.id] ? (
                       <span className="mt-1 block text-[14px] font-extrabold text-brand">

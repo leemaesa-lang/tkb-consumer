@@ -255,7 +255,8 @@ export class MockStore {
 
   /**
    * 노출 상태 다시 읽기.
-   * 메모리 공통 상태의 노출 버전을 바꿔 현재 화면을 즉시 다시 계산한다.
+   * 로컬 메모리 스토어에서는 즉시 반영하고, 향후 서버 연동 시에도
+   * 발행 후 3~5초 이내 노출 목표(COUPON_EXPOSURE_POLICY)를 같은 함수로 처리한다.
    */
   refreshExposure() {
     this.setState({ exposureVersion: this.state.exposureVersion + 1 });
@@ -310,7 +311,7 @@ export class MockStore {
     if (current.status === 'ended') return false;
     if (typeof current.stock === 'number' && current.stock <= 0) return false;
     this.setState({
-      wallet: [{ ...current, pinVerified: false }, ...this.state.wallet],
+      wallet: [{ ...current, expiresAt: '2027-01-31', pinVerified: false }, ...this.state.wallet],
       coupons: this.state.coupons.map((c) =>
         c.id === coupon.id && typeof c.stock === 'number' ? { ...c, stock: Math.max(0, c.stock - 1) } : c,
       ),

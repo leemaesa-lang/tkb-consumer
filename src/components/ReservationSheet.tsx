@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import type { Coupon, WalletCoupon } from '../data/types';
 import BottomSheet from './BottomSheet';
 import { couponActions } from '../services/actions';
-import { localDateKey } from '../utils/format';
 
 interface Props {
   coupon: (Coupon & Partial<WalletCoupon>) | null;
@@ -25,11 +24,11 @@ function toLabel(total: number) {
 }
 
 export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) {
-  const todayKey = localDateKey();
   const today = useMemo(() => {
-    const [year, month, day] = todayKey.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  }, [todayKey]);
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
   const [monthOffset, setMonthOffset] = useState(0);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -52,10 +51,10 @@ export default function ReservationSheet({ coupon, onClose, onConfirm }: Props) 
       const d = new Date(year, month, day);
       const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       const closed = coupon?.closedWeekdays?.includes(d.getDay()) ?? false;
-      const beforeToday = key < todayKey;
-      const beforeUsageStart = Boolean(coupon?.usageStartDate && key < coupon.usageStartDate);
-      const afterUsageEnd = Boolean(coupon?.usageEndDate && key > coupon.usageEndDate);
-      cells.push({ key, label: day, disabled: closed || beforeToday || beforeUsageStart || afterUsageEnd, isToday: d.getTime() === today.getTime() });
+      const beforeToday = d.getTime() < today.getTime();
+      const expiresAt = coupon?.expiresAt ? new Date(`${coupon.expiresAt}T00:00:00`) : null;
+      const afterExpiry = expiresAt ? d.getTime() > expiresAt.getTime() : false;
+      cells.push({ key, label: day, disabled: closed || beforeToday || afterExpiry, isToday: d.getTime() === today.getTime() });
     }
     return { year, month, cells };
   }, [today, monthOffset, coupon]);

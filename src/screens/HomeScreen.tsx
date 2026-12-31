@@ -7,7 +7,6 @@ import { distanceMeters } from '../services/location';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { couponActions, filterActions, regionActions, searchActions } from '../services/actions';
-import { daysUntilLocalDate, localDateKey } from '../utils/format';
 
 interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
@@ -29,7 +28,6 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
   const [showDealFab, setShowDealFab] = useState(true);
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
-  const todayKey = localDateKey();
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
@@ -70,10 +68,10 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
     } else if (sort === 'popular') {
       list = [...list].sort((a, b) => b.popularity - a.popularity);
     } else if (sort === 'deadline') {
-      list = [...list].sort((a, b) => (daysUntilLocalDate(a.usageEndDate) ?? Number.MAX_SAFE_INTEGER) - (daysUntilLocalDate(b.usageEndDate) ?? Number.MAX_SAFE_INTEGER));
+      list = [...list].sort((a, b) => a.dday - b.dday);
     }
     return list;
-  }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword, gpsPosition, todayKey]);
+  }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword]);
 
   // 홈 카드 받기: 상세를 열지 않고 발급한다. 성공하면 바로 쿠폰함 사용가능으로 이동한다.
   const handleClaim = (coupon: Coupon) => {
@@ -205,7 +203,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
             type="button"
             onClick={() => {
               filterActions.setSort('deadline');
-              onOpenCoupon(coupons.find((c) => daysUntilLocalDate(c.usageEndDate) === 0) ?? coupons[0]);
+              onOpenCoupon(coupons.find((c) => c.dday === 0) ?? coupons[0]);
             }}
             className="flex h-[52px] items-center gap-1.5 rounded-full bg-brand px-5 text-[16px] font-extrabold text-white shadow-fab"
           >

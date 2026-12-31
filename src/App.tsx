@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import BottomNav from './components/BottomNav';
 import CouponDetailSheet from './components/CouponDetailSheet';
@@ -20,11 +20,9 @@ import { communityActions, couponActions, noticeActions, regionActions, searchAc
 import { appStore } from './services/store';
 import { getCurrentRegion } from './services/location';
 import { refreshActions } from './services/actions';
-import { localDateKey } from './utils/format';
 
 export default function App() {
   const state = useAppStore();
-  const [, setLocalDay] = useState(() => localDateKey());
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -104,27 +102,6 @@ export default function App() {
   const [pullArmed, setPullArmed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const PULL_THRESHOLD = 64;
-
-  useEffect(() => {
-    let timerId: number | undefined;
-    const scheduleNextLocalDay = () => {
-      const now = new Date();
-      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      timerId = window.setTimeout(() => {
-        setLocalDay(localDateKey());
-        scheduleNextLocalDay();
-      }, Math.max(1, nextMidnight.getTime() - now.getTime() + 20));
-    };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') setLocalDay(localDateKey());
-    };
-    scheduleNextLocalDay();
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      if (timerId !== undefined) window.clearTimeout(timerId);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, []);
 
   const pullStart = (clientY: number) => {
     if (refreshing) return;
