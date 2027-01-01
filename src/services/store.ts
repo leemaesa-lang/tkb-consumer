@@ -217,6 +217,11 @@ export class MockStore {
     });
   }
 
+  /** 현 위치를 직접 요청한 사용자의 선택에 따라 GPS 자동 갱신을 다시 허용한다. */
+  resumeGpsFollow() {
+    if (this.state.manualRegionSelected) this.setState({ manualRegionSelected: false });
+  }
+
   /**
    * GPS 판정 결과를 쿠폰·커뮤니티 공통 지역으로 함께 적용한다.
    * 사용자가 직접 고른 지역이 있으면 덮어쓰지 않는다(수동 선택 우선).

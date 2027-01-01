@@ -9,7 +9,6 @@ import RegionPanel from './components/RegionPanel';
 import ReservationSheet from './components/ReservationSheet';
 import SearchOverlay from './components/SearchOverlay';
 import TopBar from './components/TopBar';
-import { DEFAULT_REGION } from './data/mockData';
 import type { Coupon, MainTab } from './data/types';
 import { useAppStore } from './hooks/useAppStore';
 import CommunityScreen from './screens/CommunityScreen';
@@ -20,23 +19,34 @@ import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
-import { getCurrentPosition, regionAtPosition, watchCurrentPosition } from './services/location';
+import { getCurrentPosition, regionAtPosition, watchVisibleCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
+  const gpsFixSequenceRef = useRef(0);
   useEffect(() => {
     void couponActions.loadPublicCoupons();
   }, []);
   const gpsPermissionErrorRef = useRef(false);
   useEffect(() => {
-    const stopWatching = watchCurrentPosition(
+    const invalidatePendingFix = () => {
+      gpsFixSequenceRef.current += 1;
+    };
+    document.addEventListener('visibilitychange', invalidatePendingFix);
+    const stopWatching = watchVisibleCurrentPosition(
       (position) => {
-        const regionChanged = appStore.updateGpsPosition(position, regionAtPosition(position));
-        if (regionChanged || gpsPermissionErrorRef.current) {
-          gpsPermissionErrorRef.current = false;
-          regionActions.setNotice('');
-        }
+        const sequence = ++gpsFixSequenceRef.current;
+        void regionAtPosition(position).then((mappedRegion) => {
+          if (sequence !== gpsFixSequenceRef.current || document.visibilityState === 'hidden') return;
+          const regionChanged = appStore.updateGpsPosition(position, mappedRegion);
+          if (regionChanged || (mappedRegion && gpsPermissionErrorRef.current)) {
+            gpsPermissionErrorRef.current = false;
+            regionActions.setNotice('');
+          } else if (!mappedRegion && !appStore.getState().manualRegionSelected) {
+            regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
+          }
+        });
       },
       (error) => {
         if (!error || error.code === 1) {
@@ -45,7 +55,11 @@ export default function App() {
         }
       },
     );
-    return stopWatching;
+    return () => {
+      document.removeEventListener('visibilitychange', invalidatePendingFix);
+      gpsFixSequenceRef.current += 1;
+      stopWatching();
+    };
   }, []);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
@@ -63,6 +77,13 @@ export default function App() {
   const [locating, setLocating] = useState(false);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
+  const regionLabel = state.regionSelection.wholeGu
+    ? `${state.region.sigungu || state.region.sido} 전체`
+    : state.regionSelection.regionIds.length > 0
+      ? (state.gpsPosition && !state.manualRegionSelected && state.region.sigungu
+        ? `${state.region.sigungu} ${state.region.label}`
+        : state.region.label)
+      : '동네 선택';
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
   const mediaCoupon = mediaCouponId ? (state.coupons.find((c) => c.id === mediaCouponId) ?? null) : null;
   const reserveCoupon = reserveCouponId
@@ -141,11 +162,14 @@ export default function App() {
     // GPS 좌표를 행정동 경계로 판정해 쿠폰·커뮤니티 공통 지역으로 함께 적용한다.
     // 권한 거부·오차 초과·경계 걸침이면 기존 지역을 그대로 유지한다.
     if (locating) return;
+    regionActions.resumeGpsFollow();
     setLocating(true);
+    const sequence = ++gpsFixSequenceRef.current;
     void getCurrentPosition()
-      .then((position) => {
+      .then(async (position) => {
         if (position) {
-          const mappedRegion = regionAtPosition(position);
+          const mappedRegion = await regionAtPosition(position);
+          if (sequence !== gpsFixSequenceRef.current || document.visibilityState === 'hidden') return;
           appStore.updateGpsPosition(position, mappedRegion);
           if (mappedRegion) {
             regionActions.setNotice('');
@@ -153,6 +177,7 @@ export default function App() {
             regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
           }
         } else {
+          if (sequence !== gpsFixSequenceRef.current) return;
           regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
         }
       })
@@ -220,7 +245,7 @@ export default function App() {
       <div className="phone-frame relative flex h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-canvas max-[430px]:h-dvh max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827] sm:shadow-2xl">
         <TopBar
           region={state.region}
-          regionLabel={state.regionSelection.wholeGu ? `${state.region.sigungu || state.region.sido} 전체` : (state.regionSelection.regionIds.length > 0 ? state.region.label : '동네 선택')}
+          regionLabel={regionLabel}
           hideRegion={tab === 'profile'}
           unreadCount={unreadCount}
           onRegionClick={() => setRegionOpen(true)}

@@ -19,6 +19,10 @@ export const regionActions = {
     appStore.setCommunityRegionSelection(selection);
   },
 
+  resumeGpsFollow() {
+    appStore.resumeGpsFollow();
+  },
+
   setExperienceRegion(regionId: RegionId | null) {
     appStore.setExperienceRegion(regionId);
   },
