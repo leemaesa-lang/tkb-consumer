@@ -220,7 +220,7 @@ export default function App() {
       <div className="phone-frame relative flex h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-canvas max-[430px]:h-dvh max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827] sm:shadow-2xl">
         <TopBar
           region={state.region}
-          regionLabel={state.regionSelection.wholeGu ? '군포시 전체' : (state.regionSelection.regionIds.length > 0 ? state.region.label : '동네 선택')}
+          regionLabel={state.regionSelection.wholeGu ? `${state.region.sigungu || state.region.sido} 전체` : (state.regionSelection.regionIds.length > 0 ? state.region.label : '동네 선택')}
           hideRegion={tab === 'profile'}
           unreadCount={unreadCount}
           onRegionClick={() => setRegionOpen(true)}
