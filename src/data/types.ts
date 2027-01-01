@@ -1,6 +1,6 @@
 export type MainTab = 'home' | 'wallet' | 'experience' | 'community' | 'profile';
 export type RegionId = string;
-export type CouponStatus = 'available' | 'owned' | 'ended';
+export type CouponStatus = 'available' | 'owned' | 'ended' | 'unavailable';
 export type SortKey = 'distance' | 'discount' | 'popular' | 'deadline' | 'jobs';
 
 export interface Region {
@@ -36,28 +36,40 @@ export interface Category {
 
 export interface Coupon {
   id: string;
-  storeName: string;
-  regionId: RegionId;
-  regionLabel: string;
-  categoryId: string;
-  subCategory: string;
-  benefit: string;
-  originalPrice: number;
-  salePrice: number;
-  discountRate: number;
-  distanceKm: number;
-  rating: number;
-  reviewCount: number;
+  title?: string;
+  apiStatus?: string;
+  storeName?: string;
+  discountType?: string | null;
+  discountValue?: string | number | null;
+  expiresAt?: string | null;
+  issuedCount?: number | null;
+  claimedCount?: number | null;
+  rules?: unknown;
+  regionId?: RegionId;
+  regionLabel?: string;
+  /** 쿠폰이 노출될 공식 행정동 코드(2026-07-01 기준 10자리) */
+  regionCodes?: string[];
+  categoryId?: string;
+  subCategory?: string;
+  benefit?: string;
+  originalPrice?: number;
+  salePrice?: number;
+  discountRate?: number;
+  distanceKm?: number;
+  rating?: number;
+  reviewCount?: number;
   usageStartDate?: string;
   usageEndDate?: string;
-  popularity: number;
+  popularity?: number;
   status: CouponStatus;
-  thumbBg: string;
+  thumbBg?: string;
   imageUrl?: string;
-  phone: string;
-  address: string;
-  description: string;
-  notice: string;
+  thumbnailUrl?: string;
+  videoUrl?: string;
+  phone?: string;
+  address?: string;
+  description?: string;
+  notice?: string;
   isJob?: boolean;
   jobPay?: string;
   jobTime?: string;
@@ -68,8 +80,9 @@ export interface Coupon {
 }
 
 export interface WalletCoupon extends Coupon {
-  expiresAt: string;
-  pinVerified: boolean;
+  /** Server-issued public claim ID; the wallet GET API is not implemented yet. */
+  claimId: string;
+  pinVerified?: boolean;
 }
 
 export interface Experience {

@@ -22,43 +22,41 @@ export default function TopBar({
   onSearchClick,
   onNoticeClick,
 }: Props) {
+  const label = regionLabel ?? region.label;
   return (
     <header
       className="z-30 shrink-0 border-b border-line bg-white"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="flex h-[58px] items-center gap-2 px-4">
+      <div className="flex h-[58px] items-center gap-2 px-3">
         {!hideRegion ? (
-          <>
+          <div className="flex min-w-0 shrink items-center gap-1.5">
             <button
               type="button"
               onClick={onRegionClick}
-              className="flex min-w-0 items-center gap-[5px] py-[5px] text-left active:opacity-70"
-              aria-label="지역 선택"
+              className="flex min-h-10 min-w-0 max-w-[158px] shrink items-center gap-1.5 rounded-xl border border-[#D1D6DB] bg-white px-2.5 text-left active:bg-soft"
+              aria-label={`지역 선택, ${label}`}
+              aria-haspopup="dialog"
             >
-              <span
-                className="truncate text-[18px] font-extrabold leading-[1.2] text-ink"
-                style={{ maxWidth: 'clamp(88px, 34vw, 148px)' }}
-              >
-                {regionLabel}
-              </span>
-              <ChevronDown size={16} className="shrink-0 text-ink" />
+              <MapPin size={15} className="shrink-0 text-brand" />
+              <span className="truncate text-[14px] font-bold leading-[1.2] text-[#212529]">{label}</span>
+              <ChevronDown size={14} className="shrink-0 text-sub" />
             </button>
             <button
               type="button"
               onClick={onLocationClick}
               aria-label="현 위치"
-              className="flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#D1D6DB] bg-white px-2.5 py-1.5 text-[14px] font-semibold leading-[1.2] text-[#212529]"
+              className="flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-[#D1D6DB] bg-white px-2.5 text-[13px] font-semibold leading-[1.2] text-[#212529] active:bg-soft"
             >
-              <MapPin size={15} className="shrink-0" />
+              <MapPin size={14} className="shrink-0" />
               현 위치
             </button>
-          </>
+          </div>
         ) : (
           <span className="px-1 text-[19px] font-extrabold text-ink">내 정보</span>
         )}
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onSearchClick}

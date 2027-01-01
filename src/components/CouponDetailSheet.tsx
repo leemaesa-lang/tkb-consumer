@@ -14,7 +14,7 @@ interface Props {
   jobCancelled?: boolean;
   onClose: () => void;
   onToggleLike: (id: string) => void;
-  onClaim: (coupon: Coupon) => boolean;
+  onClaim: (coupon: Coupon) => Promise<boolean> | boolean;
   onApplyJob?: (coupon: Coupon) => void;
   onCancelJob?: (coupon: Coupon) => void;
   onGoJobHistory?: () => void;
@@ -24,17 +24,14 @@ interface Props {
   onToggleRecommend?: (id: string) => void;
 }
 
-const REVIEWS = [
-  { name: '산본주민', rating: 5, text: '가성비 좋아요. 산본1동에서 자주 이용합니다.' },
-  { name: '수리산러버', rating: 4, text: '직원분들 친절하고 음식이 빨리 나와요.' },
-];
-
 export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, jobApplied = false, jobCancelled = false, onClose, onToggleLike, onClaim, onApplyJob, onCancelJob, onGoJobHistory, onReserve, onGoWallet, recommended = false, onToggleRecommend }: Props) {
   const [claimError, setClaimError] = useState('');
+  const [claiming, setClaiming] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [copyMessage, setCopyMessage] = useState('');
   useEffect(() => {
     setClaimError('');
+    setClaiming(false);
     setLocationOpen(false);
     setCopyMessage('');
   }, [coupon?.id]);
@@ -43,7 +40,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
   const exhausted = coupon.status === 'ended' || coupon.stock === 0;
 
   const giftCoupon = async () => {
-    const text = `${coupon.storeName} 쿠폰을 선물할게요. ${coupon.benefit} (${coupon.address})`;
+    const text = `${coupon.title ?? '쿠폰'}을 선물할게요.${coupon.address ? ` ${coupon.address}` : ''}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `${coupon.storeName} 쿠폰 선물`, text });
@@ -56,6 +53,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
   };
 
   const copyAddress = async () => {
+    if (!coupon.address) return;
     try {
       await navigator.clipboard.writeText(coupon.address);
       setCopyMessage('주소가 복사됐어요.');
@@ -66,9 +64,9 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
 
   return (
     <BottomSheet open onClose={onClose} topInset maxHeight="calc(100dvh - env(safe-area-inset-top) - 8px)">
-      <div className="relative h-[176px] overflow-hidden" style={{ backgroundColor: coupon.thumbBg }}>
-        <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} imageUrl={coupon.imageUrl} />
-        {coupon.discountRate > 0 ? (
+      <div className="relative h-[176px] overflow-hidden" style={coupon.thumbBg ? { backgroundColor: coupon.thumbBg } : undefined}>
+        <ThumbImage categoryId={coupon.categoryId ?? 'all'} subCategory={coupon.subCategory ?? ''} bg={coupon.thumbBg ?? '#F3F4F6'} imageUrl={coupon.imageUrl} thumbnailUrl={coupon.thumbnailUrl} />
+        {(coupon.discountRate ?? 0) > 0 ? (
           <span className="absolute left-4 top-4 rounded-xl bg-brand px-3 py-1.5 text-[15px] font-extrabold text-white">
             {coupon.discountRate}% 할인
           </span>
@@ -86,8 +84,8 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
       <div className="px-5 pb-5 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[27px] font-extrabold leading-[1.2] text-ink">{coupon.benefit}</h2>
-            <p className="mt-1 text-[16px] font-semibold text-sub">{coupon.storeName}</p>
+            <h2 className="text-[27px] font-extrabold leading-[1.2] text-ink">{coupon.title ?? coupon.benefit}</h2>
+            {coupon.storeName ? <p className="mt-1 text-[16px] font-semibold text-sub">{coupon.storeName}</p> : null}
           </div>
           {coupon.isJob ? (
             <p className="shrink-0 text-right text-[17px] font-extrabold text-brand">
@@ -96,15 +94,15 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
             </p>
           ) : (
             <p className="shrink-0 text-right">
-              {coupon.originalPrice > coupon.salePrice ? (
+              {coupon.originalPrice != null && coupon.salePrice != null && coupon.originalPrice > coupon.salePrice ? (
                 <span className="block text-[15px] font-semibold text-sub line-through">{formatWon(coupon.originalPrice)}</span>
               ) : null}
-              <span className="text-[22px] font-extrabold text-ink">{coupon.salePrice === 0 ? '무료' : formatWon(coupon.salePrice)}</span>
+              {coupon.salePrice != null ? <span className="text-[22px] font-extrabold text-ink">{coupon.salePrice === 0 ? '무료' : formatWon(coupon.salePrice)}</span> : null}
             </p>
           )}
         </div>
 
-        <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p>
+        {coupon.description ? <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{coupon.description}</p> : null}
         {coupon.notice && coupon.notice !== coupon.description ? (
           <p className="mt-3 whitespace-normal break-words rounded-xl bg-gray-50 px-4 py-3 text-[15px] leading-[1.6] text-sub">{coupon.notice}</p>
         ) : null}
@@ -115,9 +113,10 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
         ) : null}
 
         <div className="mt-4 grid grid-cols-4 gap-2">
-          <button
+          {coupon.phone ? <button
             type="button"
             onClick={async () => {
+              if (!coupon.phone) return;
               try {
                 await navigator.clipboard.writeText(coupon.phone);
               } catch {
@@ -128,21 +127,21 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
             className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <Phone size={19} className="text-brand" /> 전화
-          </button>
-          <button
+          </button> : null}
+          {coupon.address ? <button
             type="button"
             onClick={() => setLocationOpen(true)}
             className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <MapPin size={19} className="text-brand" /> 매장 위치
-          </button>
-          <button
+          </button> : null}
+          {coupon.address ? <button
             type="button"
             onClick={copyAddress}
             className="flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl bg-gray-50 text-[14px] font-extrabold text-gray-800"
           >
             <Copy size={19} className="text-brand" /> 주소복사
-          </button>
+          </button> : null}
           <button
             type="button"
             onClick={giftCoupon}
@@ -153,18 +152,18 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
         </div>
         {copyMessage ? <p className="mt-2 text-[14px] font-extrabold text-sub">{copyMessage}</p> : null}
 
-        <div className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-sub">
+        {coupon.address ? <div className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-sub">
           <MapPin size={15} className="shrink-0 text-sub" />
           <span className="truncate">{coupon.address}</span>
-        </div>
+        </div> : null}
 
-        <section className="mt-6">
+        {coupon.rating != null && coupon.reviewCount != null ? <section className="mt-6">
           <h3 className="text-[18px] font-extrabold text-ink">리뷰 요약</h3>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
             <span className="text-[28px] font-extrabold text-ink">{coupon.rating.toFixed(1)}</span>
             <div>
               <p className="flex items-center gap-1 text-[16px] font-extrabold text-gray-800"><Star size={16} className="fill-amber-400 text-amber-400" /> {coupon.rating.toFixed(1)} / 5.0</p>
-              <p className="text-[15px] font-semibold text-sub">리뷰 {coupon.reviewCount}개 · 산본동 주민 만족도 높음</p>
+              <p className="text-[15px] font-semibold text-sub">리뷰 {coupon.reviewCount}개</p>
             </div>
           </div>
           {reviews.length > 0 ? (
@@ -179,17 +178,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
               ))}
             </ul>
           ) : null}
-          <ul className="mt-3 space-y-3">
-            {REVIEWS.map((review) => (
-              <li key={review.name} className="border-b border-line pb-3 last:border-0">
-                <p className="text-[15px] font-extrabold text-ink">
-                  {review.name} <span className="ml-1 inline-flex items-center gap-0.5 text-amber-600"><Star size={14} className="fill-amber-400 text-amber-400" /> {review.rating}</span>
-                </p>
-                <p className="mt-1 text-[16px] leading-relaxed font-extrabold text-gray-800">{review.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </section> : null}
 
         {claimError ? (
           <p className="mt-3 text-[15px] leading-relaxed font-extrabold text-brand">{claimError}</p>
@@ -264,19 +253,21 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
           ) : (
             <button
               type="button"
-              onClick={() => {
-                const ok = onClaim(coupon);
-                if (!ok) {
-                  setClaimError(
-                    coupon.originalPrice - coupon.salePrice >= 10000
-                      ? '혜택액 1만 원 이상 쿠폰은 정회원 멤버십이 필요해요. 설정에서 정회원으로 가입해 주세요.'
-                      : '지금은 쿠폰을 받을 수 없어요. 마감되었거나 이미 받은 쿠폰인지 확인해 주세요.',
-                  );
+              disabled={claiming}
+              onClick={async () => {
+                if (claiming) return;
+                setClaiming(true);
+                setClaimError('');
+                try {
+                  const ok = await onClaim(coupon);
+                  if (!ok) setClaimError('쿠폰을 받을 수 없어요. 로그인 상태와 쿠폰 상태를 확인해 주세요.');
+                } finally {
+                  setClaiming(false);
                 }
               }}
               className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand text-[17px] font-extrabold text-white"
             >
-              <Gift size={18} /> 쿠폰 받기
+              <Gift size={18} /> {claiming ? '처리 중' : '쿠폰 받기'}
             </button>
           )}
         </div>

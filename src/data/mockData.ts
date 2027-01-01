@@ -7,7 +7,6 @@ import type {
   Meeting,
   NoticeItem,
   Region,
-  WalletCoupon,
 } from './types';
 import { ADMINISTRATIVE_DONGS } from './administrativeRegions';
 
@@ -534,12 +533,6 @@ export const COUPONS: Coupon[] = [
     address: '경기 군포시 산본로 634, 산본1동', description: '병원 상담 쿠폰입니다.',
     notice: '예약 확정 후 방문 바랍니다.', isJob: false, stock: 12, closedWeekdays: [1], openTime: '09:00', closeTime: '19:00',
   },
-];
-
-export const INITIAL_WALLET: WalletCoupon[] = [
-  { ...COUPONS[0], expiresAt: '2026-12-31', pinVerified: false },
-  { ...COUPONS[1], expiresAt: '2026-12-30', pinVerified: false },
-  { ...COUPONS[5], expiresAt: '2027-01-05', pinVerified: false },
 ];
 
 export const EXPERIENCES: Experience[] = [

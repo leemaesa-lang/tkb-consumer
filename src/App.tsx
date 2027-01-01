@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import BottomNav from './components/BottomNav';
+import ConsumerLoginSheet from './components/ConsumerLoginSheet';
 import CouponDetailSheet from './components/CouponDetailSheet';
 import CouponMediaViewer from './components/CouponMediaViewer';
 import NoticeSheet from './components/NoticeSheet';
@@ -8,7 +9,6 @@ import RegionPanel from './components/RegionPanel';
 import ReservationSheet from './components/ReservationSheet';
 import SearchOverlay from './components/SearchOverlay';
 import TopBar from './components/TopBar';
-import { DEFAULT_REGION } from './data/mockData';
 import type { Coupon, MainTab } from './data/types';
 import { useAppStore } from './hooks/useAppStore';
 import CommunityScreen from './screens/CommunityScreen';
@@ -17,23 +17,73 @@ import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
-import { getCurrentRegion } from './services/location';
+import { getCurrentPosition, regionAtPosition, watchVisibleCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
+  const gpsFixSequenceRef = useRef(0);
+  useEffect(() => {
+    void couponActions.loadPublicCoupons();
+  }, []);
+  const gpsPermissionErrorRef = useRef(false);
+  useEffect(() => {
+    const invalidatePendingFix = () => {
+      gpsFixSequenceRef.current += 1;
+    };
+    document.addEventListener('visibilitychange', invalidatePendingFix);
+    const stopWatching = watchVisibleCurrentPosition(
+      (position) => {
+        const sequence = ++gpsFixSequenceRef.current;
+        void regionAtPosition(position).then((mappedRegion) => {
+          if (sequence !== gpsFixSequenceRef.current || document.visibilityState === 'hidden') return;
+          const regionChanged = appStore.updateGpsPosition(position, mappedRegion);
+          if (regionChanged || (mappedRegion && gpsPermissionErrorRef.current)) {
+            gpsPermissionErrorRef.current = false;
+            regionActions.setNotice('');
+          } else if (!mappedRegion && !appStore.getState().manualRegionSelected) {
+            regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
+          }
+        });
+      },
+      (error) => {
+        if (!error || error.code === 1) {
+          gpsPermissionErrorRef.current = true;
+          regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
+        }
+      },
+    );
+    return () => {
+      document.removeEventListener('visibilitychange', invalidatePendingFix);
+      gpsFixSequenceRef.current += 1;
+      stopWatching();
+    };
+  }, []);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [detailCouponId, setDetailCouponId] = useState<string | null>(null);
+  useEffect(() => {
+    if (detailCouponId) void couponActions.loadPublicCouponDetail(detailCouponId);
+  }, [detailCouponId]);
   const [mediaCouponId, setMediaCouponId] = useState<string | null>(null);
   const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [pendingClaim, setPendingClaim] = useState<Coupon | null>(null);
   const [locating, setLocating] = useState(false);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
+  const regionLabel = state.gpsPosition && !state.manualRegionSelected
+    ? state.region.label
+    : state.regionSelection.wholeGu
+      ? `${state.region.sigungu || state.region.sido} 전체`
+      : state.regionSelection.regionIds.length > 0
+        ? state.region.label
+        : '동네 선택';
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
   const mediaCoupon = mediaCouponId ? (state.coupons.find((c) => c.id === mediaCouponId) ?? null) : null;
   const reserveCoupon = reserveCouponId
@@ -47,10 +97,47 @@ export default function App() {
     setTab('wallet');
   };
 
-  const handleMediaClaim = (coupon: Coupon) => {
-    const ok = couponActions.claim(coupon);
-    if (ok) goWallet();
-    return ok;
+  const handleClaim = async (coupon: Coupon): Promise<boolean> => {
+    if (!consumerAuth.isAuthenticated()) {
+      setPendingClaim(coupon);
+      setLoginOpen(true);
+      return false;
+    }
+    const ok = await couponActions.claim(coupon);
+    if (ok) return true;
+    if (!consumerAuth.isAuthenticated()) {
+      setPendingClaim(coupon);
+      setLoginOpen(true);
+    }
+    return false;
+  };
+
+  const handleClaimAndOpenWallet = async (coupon: Coupon): Promise<boolean> => {
+    const claimed = await handleClaim(coupon);
+    if (claimed) goWallet();
+    return claimed;
+  };
+
+  const handleLogin = async (loginId: string, password: string): Promise<string | null> => {
+    try {
+      await consumerAuth.login(loginId, password);
+      setLoginOpen(false);
+      const coupon = pendingClaim;
+      setPendingClaim(null);
+      if (coupon) {
+        const claimed = await couponActions.claim(coupon);
+        if (claimed) goWallet();
+        else if (!consumerAuth.isAuthenticated()) {
+          setPendingClaim(coupon);
+          setLoginOpen(true);
+        }
+      }
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return '아이디 또는 비밀번호를 확인해 주세요.';
+      if (error instanceof ApiError && error.status === 403 && error.code === 'secure_transport_required') return '현재 접속은 로그인 조건을 충족하지 않아요.';
+      return '로그인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+    }
   };
 
   // 하단 메뉴를 누르면 알림·검색·상세 등 열려 있던 패널을 닫고 해당 탭으로 이동한다.
@@ -75,13 +162,22 @@ export default function App() {
     // GPS 좌표를 행정동 경계로 판정해 쿠폰·커뮤니티 공통 지역으로 함께 적용한다.
     // 권한 거부·오차 초과·경계 걸침이면 기존 지역을 그대로 유지한다.
     if (locating) return;
+    regionActions.resumeGpsFollow();
     setLocating(true);
-    void getCurrentRegion()
-      .then((found) => {
-        if (found) {
-          appStore.applyGpsRegion(found.region, found.position);
-          regionActions.setNotice('');
+    const sequence = ++gpsFixSequenceRef.current;
+    void getCurrentPosition()
+      .then(async (position) => {
+        if (position) {
+          const mappedRegion = await regionAtPosition(position);
+          if (sequence !== gpsFixSequenceRef.current || document.visibilityState === 'hidden') return;
+          appStore.updateGpsPosition(position, mappedRegion);
+          if (mappedRegion) {
+            regionActions.setNotice('');
+          } else {
+            regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
+          }
         } else {
+          if (sequence !== gpsFixSequenceRef.current) return;
           regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
         }
       })
@@ -149,7 +245,7 @@ export default function App() {
       <div className="phone-frame relative flex h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-canvas max-[430px]:h-dvh max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827] sm:shadow-2xl">
         <TopBar
           region={state.region}
-          regionLabel={state.regionSelection.wholeGu ? '군포시 전체' : (state.regionSelection.regionIds.length > 0 ? state.region.label : '동네 선택')}
+          regionLabel={regionLabel}
           hideRegion={tab === 'profile'}
           unreadCount={unreadCount}
           onRegionClick={() => setRegionOpen(true)}
@@ -175,6 +271,7 @@ export default function App() {
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
               onOpenMedia={(coupon) => setMediaCouponId(coupon.id)}
               onGoWallet={goWallet}
+              onClaim={handleClaim}
             />
           ) : null}
 
@@ -187,6 +284,7 @@ export default function App() {
                 setTab('community');
               }}
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
+              onClaim={handleClaim}
               onExperienceChat={(exp) => {
                 const roomId = communityActions.ensureExperienceChat(exp);
                 communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
@@ -281,11 +379,7 @@ export default function App() {
           jobCancelled={detailCoupon ? state.cancelledJobIds.includes(detailCoupon.id) : false}
           onClose={() => setDetailCouponId(null)}
           onToggleLike={couponActions.toggleLike}
-          onClaim={(coupon: Coupon) => {
-            const ok = couponActions.claim(coupon);
-            if (ok) goWallet();
-            return ok;
-          }}
+          onClaim={handleClaimAndOpenWallet}
           onGoWallet={goWallet}
           onApplyJob={(coupon: Coupon) => couponActions.applyJob(coupon.id)}
           onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
@@ -301,13 +395,22 @@ export default function App() {
           coupon={mediaCoupon}
           owned={mediaCoupon ? state.wallet.some((c) => c.id === mediaCoupon.id) : false}
           onClose={() => setMediaCouponId(null)}
-          onClaim={handleMediaClaim}
+          onClaim={handleClaimAndOpenWallet}
         />
 
         <ReservationSheet
           coupon={reserveCoupon}
           onClose={() => setReserveCouponId(null)}
           onConfirm={goWallet}
+        />
+
+        <ConsumerLoginSheet
+          open={loginOpen}
+          onClose={() => {
+            setLoginOpen(false);
+            setPendingClaim(null);
+          }}
+          onSubmit={handleLogin}
         />
       </div>
     </div>

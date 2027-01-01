@@ -1,229 +1,29 @@
-import {
-  CHATS,
-  EXPERIENCES,
-  MARKET_ITEMS,
-  MEETINGS,
-} from '../data/mockData';
-import type { Experience } from '../data/types';
+import { CHATS, EXPERIENCES, MARKET_ITEMS, MEETINGS } from '../data/mockData';
+import type { Coupon, CouponStatus, Experience } from '../data/types';
 
-/**
- * 소비자 쿠폰 API의 실제 공개 DTO.
- * 서버가 제공하지 않는 가격·매장·지역 정보를 임의 생성하지 않습니다.
- */
-export type ConsumerCouponStatus = 'published' | 'claimed' | 'cancelled';
+export const COUPON_EXPOSURE_POLICY = {
+  localImmediate: false,
+  serverTargetMinSeconds: 3,
+  serverTargetMaxSeconds: 5,
+} as const;
 
-export interface ConsumerCoupon {
-  id: number;
-  title: string;
-  status: ConsumerCouponStatus;
-  createdAt: string;
-}
-
-export interface ConsumerClaim {
-  id: number;
-  couponId: number;
+export interface ConsumerClaimDto {
+  id: string;
+  coupon_id: string;
   status: 'claimed';
 }
 
-export interface ConsumerCancellation {
-  id: number;
+export interface ConsumerCancelDto {
+  id: string;
   status: 'cancelled';
 }
 
-export type CouponApiErrorCode =
-  | 'UNAUTHORIZED'
-  | 'FORBIDDEN'
-  | 'NOT_FOUND'
-  | 'CONFLICT'
-  | 'SERVICE_UNAVAILABLE'
-  | 'BAD_RESPONSE'
-  | 'NETWORK_ERROR'
-  | 'API_NOT_CONFIGURED';
-
-export class CouponApiError extends Error {
-  readonly status: number;
-  readonly code: CouponApiErrorCode;
-  readonly serverCode?: string;
-
-  constructor(
-    status: number,
-    code: CouponApiErrorCode,
-    message: string,
-    serverCode?: string,
-  ) {
-    super(message);
-    this.name = 'CouponApiError';
-    this.status = status;
-    this.code = code;
-    this.serverCode = serverCode;
-  }
-}
-
-export type AccessTokenProvider = () => string | null | Promise<string | null>;
-
 export interface CouponService {
-  listCoupons(): Promise<ConsumerCoupon[]>;
-  getCoupon(id: string): Promise<ConsumerCoupon | undefined>;
-  claimCoupon(couponId: number | string): Promise<ConsumerClaim>;
-  cancelClaim(claimId: number | string): Promise<ConsumerCancellation>;
+  listCoupons(): Promise<Coupon[]>;
+  getCoupon(id: string): Promise<Coupon | undefined>;
+  claimCoupon(id: string): Promise<ConsumerClaimDto>;
+  cancelClaim(claimId: string): Promise<ConsumerCancelDto>;
 }
-
-export interface HttpCouponServiceOptions {
-  baseUrl?: string;
-  getAccessToken?: AccessTokenProvider;
-  fetchFn?: typeof fetch;
-}
-
-function configuredApiBaseUrl(): string {
-  return import.meta.env?.VITE_API_BASE_URL?.trim() ?? '';
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
-function positiveInteger(value: unknown): number | null {
-  const number = typeof value === 'number' ? value : Number(value);
-  return Number.isSafeInteger(number) && number > 0 ? number : null;
-}
-
-function normalizeStatus(value: unknown): ConsumerCouponStatus | null {
-  if (typeof value !== 'string') return null;
-  const status = value.trim().toLowerCase();
-  return status === 'published' || status === 'claimed' || status === 'cancelled'
-    ? status
-    : null;
-}
-
-function couponDto(value: unknown): ConsumerCoupon | null {
-  const row = asRecord(value);
-  if (!row) return null;
-  const id = positiveInteger(row.id);
-  const status = normalizeStatus(row.status);
-  if (id === null || typeof row.title !== 'string' || !row.title.trim()
-      || status !== 'published' || typeof row.created_at !== 'string' || !row.created_at.trim()) {
-    return null;
-  }
-  return { id, title: row.title.trim(), status, createdAt: row.created_at };
-}
-
-function errorCode(status: number): CouponApiErrorCode {
-  switch (status) {
-    case 401: return 'UNAUTHORIZED';
-    case 403: return 'FORBIDDEN';
-    case 404: return 'NOT_FOUND';
-    case 409: return 'CONFLICT';
-    case 503: return 'SERVICE_UNAVAILABLE';
-    default: return 'BAD_RESPONSE';
-  }
-}
-
-function numericPathId(value: number | string, label: string): number {
-  const id = positiveInteger(value);
-  if (id === null) throw new CouponApiError(400, 'BAD_RESPONSE', `${label}는 양의 정수여야 합니다.`);
-  return id;
-}
-
-/** 실제 소비자 API 어댑터. 토큰이 없으면 네트워크 요청을 보내지 않습니다. */
-export class HttpCouponService implements CouponService {
-  private readonly baseUrl: string;
-  private readonly getAccessToken: AccessTokenProvider;
-  private readonly fetchFn: typeof fetch;
-
-  constructor(options: HttpCouponServiceOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? configuredApiBaseUrl()).replace(/\/+$/, '');
-    this.getAccessToken = options.getAccessToken ?? (async () => null);
-    this.fetchFn = options.fetchFn ?? fetch;
-  }
-
-  async listCoupons(): Promise<ConsumerCoupon[]> {
-    const payload = await this.request('/api/v1/coupons');
-    const response = asRecord(payload);
-    if (!response || !Array.isArray(response.coupons)) {
-      throw new CouponApiError(502, 'BAD_RESPONSE', '쿠폰 목록 응답 형식이 올바르지 않습니다.');
-    }
-    const coupons = response.coupons.map(couponDto);
-    if (coupons.some((coupon) => coupon === null)) {
-      throw new CouponApiError(502, 'BAD_RESPONSE', '쿠폰 항목 응답 형식이 올바르지 않습니다.');
-    }
-    return coupons as ConsumerCoupon[];
-  }
-
-  async getCoupon(id: string): Promise<ConsumerCoupon | undefined> {
-    const couponId = numericPathId(id, '쿠폰 ID');
-    return (await this.listCoupons()).find((coupon) => coupon.id === couponId);
-  }
-
-  async claimCoupon(couponId: number | string): Promise<ConsumerClaim> {
-    const id = numericPathId(couponId, '쿠폰 ID');
-    const payload = asRecord(await this.request(`/api/v1/coupons/${id}/claims`, { method: 'POST' }));
-    const claimId = positiveInteger(payload?.id);
-    const returnedCouponId = positiveInteger(payload?.coupon_id);
-    const status = normalizeStatus(payload?.status);
-    if (!payload || claimId === null || returnedCouponId !== id || status !== 'claimed') {
-      throw new CouponApiError(502, 'BAD_RESPONSE', '쿠폰 청구 응답 형식이 올바르지 않습니다.');
-    }
-    return { id: claimId, couponId: returnedCouponId, status };
-  }
-
-  async cancelClaim(claimId: number | string): Promise<ConsumerCancellation> {
-    const id = numericPathId(claimId, '청구 ID');
-    const payload = asRecord(await this.request(`/api/v1/claims/${id}/cancel`, { method: 'POST' }));
-    if (!payload || payload.updated !== true) {
-      throw new CouponApiError(502, 'BAD_RESPONSE', '청구 취소 응답 형식이 올바르지 않습니다.');
-    }
-    return { id, status: 'cancelled' };
-  }
-
-  private async request(path: string, init: { method?: 'GET' | 'POST' } = {}): Promise<unknown> {
-    if (!this.baseUrl) {
-      throw new CouponApiError(503, 'API_NOT_CONFIGURED', '소비자 API 주소가 설정되지 않았습니다.');
-    }
-    const token = await this.getAccessToken();
-    if (typeof token !== 'string' || !token.trim()) {
-      throw new CouponApiError(401, 'UNAUTHORIZED', '소비자 인증 토큰이 없어 요청을 보내지 않았습니다.');
-    }
-
-    let response: Response;
-    try {
-      response = await this.fetchFn(`${this.baseUrl}${path}`, {
-        method: init.method ?? 'GET',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token.trim()}` },
-        credentials: 'omit',
-      });
-    } catch {
-      throw new CouponApiError(0, 'NETWORK_ERROR', '네트워크에 연결할 수 없습니다.');
-    }
-
-    const text = await response.text();
-    let body: unknown = null;
-    if (text) {
-      try { body = JSON.parse(text); } catch { body = null; }
-    }
-    if (!response.ok) {
-      const record = asRecord(body);
-      const serverMessage = typeof record?.message === 'string' ? record.message : '';
-      const serverCode = typeof record?.code === 'string' ? record.code : undefined;
-      const code = errorCode(response.status);
-      throw new CouponApiError(response.status, code, serverMessage || `쿠폰 API 요청 실패 (${response.status})`, serverCode);
-    }
-    return body;
-  }
-}
-
-let accessTokenProvider: AccessTokenProvider = async () => null;
-
-/** 인증 모듈 연결 시 토큰 공급자를 명시적으로 주입합니다. */
-export function configureCouponApiAccessTokenProvider(provider: AccessTokenProvider): void {
-  accessTokenProvider = provider;
-}
-
-/** 기본 URL은 VITE_API_BASE_URL에서만 읽으며, 임의 운영·스테이징 호스트를 지정하지 않습니다. */
-export const couponService: CouponService = new HttpCouponService({
-  getAccessToken: () => accessTokenProvider(),
-});
 
 export interface ExperienceService {
   listExperiences(): Promise<Experience[]>;
@@ -233,6 +33,228 @@ export interface CommunityService {
   listMeetings(): Promise<typeof MEETINGS>;
   listMarketItems(): Promise<typeof MARKET_ITEMS>;
   listChats(): Promise<typeof CHATS>;
+}
+
+interface PublicCouponDto {
+  id: string | number;
+  title: string;
+  status: string;
+  image_url?: string | null;
+  video_url?: string | null;
+  thumbnail_url?: string | null;
+  discount_type?: string | null;
+  discount_value?: string | number | null;
+  expires_at?: string | null;
+  issued_count?: number | null;
+  claimed_count?: number | null;
+  region_codes?: string[] | null;
+  store_name?: string | null;
+  rules?: unknown;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+function mapStatus(value: string): CouponStatus {
+  const status = value.toLowerCase();
+  if (status === 'published' || status === 'available' || status === 'active') return 'available';
+  if (status === 'ended' || status === 'expired' || status === 'closed') return 'ended';
+  return 'unavailable';
+}
+
+function mapRegionCodes(value: unknown): string[] | undefined {
+  if (value == null) return undefined;
+  if (!Array.isArray(value) || value.length > 4000 || !value.every((code) => typeof code === 'string' && /^[0-9]{10}$/.test(code))) {
+    throw new Error('Invalid coupon region codes');
+  }
+  const codes = value as string[];
+  if (new Set(codes).size !== codes.length) throw new Error('Invalid coupon region codes');
+  return codes;
+}
+
+function mapPublicCoupon(value: unknown): Coupon {
+  if (!value || typeof value !== 'object') throw new Error('Invalid coupon record');
+  const dto = value as Partial<PublicCouponDto>;
+  if ((typeof dto.id !== 'string' && typeof dto.id !== 'number') || typeof dto.title !== 'string' || typeof dto.status !== 'string') {
+    throw new Error('Invalid coupon record');
+  }
+  const regionCodes = mapRegionCodes(dto.region_codes);
+  return {
+    id: String(dto.id),
+    title: dto.title,
+    status: mapStatus(dto.status),
+    apiStatus: dto.status,
+    ...(typeof dto.store_name === 'string' && dto.store_name ? { storeName: dto.store_name } : {}),
+    ...(typeof dto.image_url === 'string' && dto.image_url ? { imageUrl: dto.image_url } : {}),
+    ...(typeof dto.thumbnail_url === 'string' && dto.thumbnail_url ? { thumbnailUrl: dto.thumbnail_url } : {}),
+    ...(typeof dto.video_url === 'string' && dto.video_url ? { videoUrl: dto.video_url } : {}),
+    ...(regionCodes !== undefined ? { regionCodes } : {}),
+    ...(dto.discount_type !== undefined ? { discountType: dto.discount_type } : {}),
+    ...(dto.discount_value !== undefined ? { discountValue: dto.discount_value } : {}),
+    ...(dto.expires_at !== undefined ? { expiresAt: dto.expires_at } : {}),
+    ...(dto.issued_count !== undefined ? { issuedCount: dto.issued_count } : {}),
+    ...(dto.claimed_count !== undefined ? { claimedCount: dto.claimed_count } : {}),
+    ...(dto.rules !== undefined ? { rules: dto.rules } : {}),
+  };
+}
+
+async function parseBody(response: Response): Promise<unknown> {
+  if (response.status === 204) return null;
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+async function requestJson(
+  url: string,
+  init: RequestInit,
+): Promise<{ response: Response; body: unknown }> {
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 12_000);
+  try {
+    const response = await fetch(url, {
+      ...init,
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controller.signal,
+    });
+    return { response, body: await parseBody(response) };
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
+}
+
+async function getJson(url: string): Promise<{ response: Response; body: unknown }> {
+  return requestJson(url, { method: 'GET', headers: { Accept: 'application/json' } });
+}
+
+function errorCode(body: unknown): string | undefined {
+  if (body && typeof body === 'object' && 'error' in body && typeof (body as { error?: unknown }).error === 'string') {
+    return (body as { error: string }).error;
+  }
+  return undefined;
+}
+
+let accessToken: string | null = null;
+let accessTokenExpiresAt = 0;
+const claimKeys = new Map<string, string>();
+
+export const consumerAuth = {
+  isAuthenticated(): boolean {
+    if (!accessToken || Date.now() >= accessTokenExpiresAt) {
+      this.clear();
+      return false;
+    }
+    return true;
+  },
+  clear(): void {
+    accessToken = null;
+    accessTokenExpiresAt = 0;
+  },
+  async login(loginId: string, password: string): Promise<void> {
+    const { response, body } = await requestJson('/api/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        // Backend's current loopback-only contract marker; this header does not itself provide TLS.
+        'X-Forwarded-Proto': 'https',
+      },
+      body: JSON.stringify({ login_id: loginId, password }),
+    });
+    const dto = body as { access_token?: unknown; token_type?: unknown; expires_in?: unknown } | null;
+    if (!response.ok) throw new ApiError('Login failed', response.status, errorCode(body));
+    if (!dto || typeof dto.access_token !== 'string' || dto.token_type !== 'Bearer' || typeof dto.expires_in !== 'number') {
+      throw new ApiError('Invalid login response', response.status);
+    }
+    accessToken = dto.access_token;
+    accessTokenExpiresAt = Date.now() + Math.max(0, dto.expires_in) * 1000;
+  },
+};
+
+class PublicCouponService implements CouponService {
+  async listCoupons(): Promise<Coupon[]> {
+    const { response, body } = await getJson('/api/public/coupons');
+    if (!response.ok) throw new ApiError('Public coupon list failed', response.status, errorCode(body));
+    if (!body || typeof body !== 'object' || !Array.isArray((body as { coupons?: unknown }).coupons)) {
+      throw new ApiError('Invalid public coupon list response', response.status);
+    }
+    return (body as { coupons: unknown[] }).coupons.map(mapPublicCoupon);
+  }
+
+  async getCoupon(id: string): Promise<Coupon | undefined> {
+    const { response, body } = await getJson(`/api/public/coupons/${encodeURIComponent(id)}`);
+    if (response.status === 404) return undefined;
+    if (!response.ok) throw new ApiError('Public coupon detail failed', response.status, errorCode(body));
+    if (!body || typeof body !== 'object' || !('coupon' in body)) {
+      throw new ApiError('Invalid public coupon detail response', response.status);
+    }
+    return mapPublicCoupon((body as { coupon: unknown }).coupon);
+  }
+
+  async claimCoupon(id: string): Promise<ConsumerClaimDto> {
+    if (!consumerAuth.isAuthenticated() || !accessToken) throw new ApiError('Unauthorized', 401, 'unauthorized');
+    let idempotencyKey = claimKeys.get(id);
+    if (!idempotencyKey) {
+      if (!globalThis.crypto?.randomUUID) throw new Error('Secure UUID generation is unavailable');
+      idempotencyKey = globalThis.crypto.randomUUID();
+      claimKeys.set(id, idempotencyKey);
+    }
+    const { response, body } = await requestJson(`/api/v1/coupons/${encodeURIComponent(id)}/claims`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: '{}',
+    });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Coupon claim failed', response.status, errorCode(body));
+    const dto = body as { id?: unknown; coupon_id?: unknown; status?: unknown } | null;
+    const claimId = dto && (typeof dto.id === 'string' || (typeof dto.id === 'number' && Number.isSafeInteger(dto.id)))
+      ? String(dto.id)
+      : '';
+    if (!dto || !claimId || typeof dto.coupon_id !== 'string' || dto.status !== 'claimed') {
+      throw new ApiError('Invalid claim response', response.status);
+    }
+    claimKeys.delete(id);
+    return { id: claimId, coupon_id: dto.coupon_id, status: 'claimed' };
+  }
+
+  async cancelClaim(claimId: string): Promise<ConsumerCancelDto> {
+    if (!/^[1-9][0-9]*$/.test(claimId)) {
+      throw new ApiError('Unsupported claim ID', 400, 'invalid_claim_id');
+    }
+    if (!consumerAuth.isAuthenticated() || !accessToken) throw new ApiError('Unauthorized', 401, 'unauthorized');
+    const { response, body } = await requestJson(`/api/v1/claims/${claimId}/cancel`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: '{}',
+    });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Coupon cancellation failed', response.status, errorCode(body));
+    const dto = body as { id?: unknown; status?: unknown } | null;
+    if (!dto || String(dto.id) !== claimId || dto.status !== 'cancelled') {
+      throw new ApiError('Invalid cancellation response', response.status);
+    }
+    return { id: claimId, status: 'cancelled' };
+  }
 }
 
 class MockExperienceService implements ExperienceService {
@@ -253,5 +275,6 @@ class MockCommunityService implements CommunityService {
   }
 }
 
+export const couponService: CouponService = new PublicCouponService();
 export const experienceService: ExperienceService = new MockExperienceService();
 export const communityService: CommunityService = new MockCommunityService();

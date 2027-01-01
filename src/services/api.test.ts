@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  CouponApiError,
-  HttpCouponService,
-} from './api.ts';
-import {
-  markCouponCancelled,
-  markCouponClaimed,
-  mergeCouponRows,
-} from './couponPresentation.ts';
+import { ApiError, consumerAuth, couponService } from './api.ts';
+
+type FetchHandler = (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>;
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -17,106 +11,207 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-test('GET 쿠폰 목록은 Bearer 인증을 사용하고 실제 DTO만 소문자 상태로 매핑한다', async () => {
-  const requests: Array<{ url: string; init?: RequestInit }> = [];
-  const service = new HttpCouponService({
-    baseUrl: 'https://api.example.test/',
-    getAccessToken: () => 'consumer-token',
-    fetchFn: (async (input: RequestInfo | URL, init?: RequestInit) => {
-      requests.push({ url: String(input), init });
-      return jsonResponse({ coupons: [{ id: 7, title: '쿠폰', status: 'PUBLISHED', created_at: '2027-01-01T00:00:00Z' }] });
-    }) as typeof fetch,
-  });
-
-  assert.deepEqual(await service.listCoupons(), [{
-    id: 7,
-    title: '쿠폰',
-    status: 'published',
-    createdAt: '2027-01-01T00:00:00Z',
-  }]);
-  assert.equal(requests[0].url, 'https://api.example.test/api/v1/coupons');
-  assert.equal(requests[0].init?.method, 'GET');
-  assert.equal((requests[0].init?.headers as Record<string, string>).Authorization, 'Bearer consumer-token');
-});
-
-test('토큰 공급자가 없으면 인증 API 호출을 보내지 않고 fail-closed 처리한다', async () => {
-  let calls = 0;
-  const service = new HttpCouponService({
-    baseUrl: 'https://api.example.test',
-    fetchFn: (async () => { calls += 1; return jsonResponse({ coupons: [] }); }) as typeof fetch,
-  });
-
-  await assert.rejects(service.listCoupons(), (error: unknown) =>
-    error instanceof CouponApiError && error.status === 401 && error.code === 'UNAUTHORIZED');
-  assert.equal(calls, 0);
-});
-
-test('claim은 실제 POST 경로와 claimed DTO를 사용하고 redeemed 메서드를 제공하지 않는다', async () => {
-  let request: { url: string; init?: RequestInit } | undefined;
-  const service = new HttpCouponService({
-    baseUrl: 'https://api.example.test',
-    getAccessToken: () => 'token',
-    fetchFn: (async (input: RequestInfo | URL, init?: RequestInit) => {
-      request = { url: String(input), init };
-      return jsonResponse({ id: 19, coupon_id: 7, status: 'CLAIMED' }, 201);
-    }) as typeof fetch,
-  });
-
-  assert.deepEqual(await service.claimCoupon(7), { id: 19, couponId: 7, status: 'claimed' });
-  assert.equal(request?.url, 'https://api.example.test/api/v1/coupons/7/claims');
-  assert.equal(request?.init?.method, 'POST');
-  assert.equal('redeemCoupon' in service, false);
-});
-
-test('cancel은 숫자 청구 ID 경로만 호출하고 updated=true를 cancelled로 변환한다', async () => {
-  let request: { url: string; init?: RequestInit } | undefined;
-  const service = new HttpCouponService({
-    baseUrl: 'https://api.example.test',
-    getAccessToken: () => 'token',
-    fetchFn: (async (input: RequestInfo | URL, init?: RequestInit) => {
-      request = { url: String(input), init };
-      return jsonResponse({ updated: true });
-    }) as typeof fetch,
-  });
-
-  assert.deepEqual(await service.cancelClaim('19'), { id: 19, status: 'cancelled' });
-  assert.equal(request?.url, 'https://api.example.test/api/v1/claims/19/cancel');
-  assert.equal(request?.init?.method, 'POST');
-  await assert.rejects(service.cancelClaim('19x'), CouponApiError);
-});
-
-test('401·403·404·409·503 응답 상태와 서버 오류 코드를 보존한다', async () => {
-  for (const status of [401, 403, 404, 409, 503]) {
-    const service = new HttpCouponService({
-      baseUrl: 'https://api.example.test',
-      getAccessToken: () => 'token',
-      fetchFn: (async () => jsonResponse({ error: 'request_failed', code: 'PIN_VERIFIER_UNAVAILABLE' }, status)) as typeof fetch,
-    });
-    await assert.rejects(service.listCoupons(), (error: unknown) =>
-      error instanceof CouponApiError && error.status === status
-      && error.serverCode === 'PIN_VERIFIER_UNAVAILABLE');
+async function withFetch(handler: FetchHandler, run: () => Promise<void>): Promise<void> {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => handler(input, init)) as typeof fetch;
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = originalFetch;
+    consumerAuth.clear();
   }
+}
+
+test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형식에 맞춰 매핑한다', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    requests.push({ url: String(input), init });
+    return jsonResponse({ coupons: [{
+      id: 'coupon-uuid',
+      title: '할인 쿠폰',
+      status: 'published',
+      store_name: '가게',
+      region_codes: ['1168010100', '1168010300'],
+      image_url: 'https://assets.example.test/coupon.webp',
+      discount_type: 'fixed',
+      discount_value: 2500,
+      rules: ['1인 1회'],
+    }] });
+  }, async () => {
+    const coupons = await couponService.listCoupons();
+    assert.equal(coupons.length, 1);
+    assert.equal(coupons[0].id, 'coupon-uuid');
+    assert.equal(coupons[0].title, '할인 쿠폰');
+    assert.equal(coupons[0].status, 'available');
+    assert.equal(coupons[0].apiStatus, 'published');
+    assert.equal(coupons[0].storeName, '가게');
+    assert.deepEqual(coupons[0].regionCodes, ['1168010100', '1168010300']);
+    assert.equal(coupons[0].imageUrl, 'https://assets.example.test/coupon.webp');
+    assert.deepEqual(coupons[0].rules, ['1인 1회']);
+    assert.equal(requests[0].url, '/api/public/coupons');
+    assert.equal(requests[0].init?.method, 'GET');
+    assert.equal(new Headers(requests[0].init?.headers).has('Authorization'), false);
+    assert.equal(requests[0].init?.credentials, 'omit');
+    assert.equal(requests[0].init?.cache, 'no-store');
+  });
 });
 
-test('서버 쿠폰 행은 실제 제공 필드만 표시하고 claim/cancel 성공 상태를 메모리에서 관리한다', () => {
-  const coupon = {
-    id: 7,
-    title: '쿠폰',
-    status: 'published' as const,
-    createdAt: '2027-01-01T00:00:00Z',
-  };
-  const listed = mergeCouponRows([coupon], []);
-  assert.deepEqual(listed, [{ ...coupon, claimId: null }]);
-  assert.equal('storeName' in listed[0], false);
-  assert.equal('price' in listed[0], false);
-  assert.equal('expiresAt' in listed[0], false);
+test('공개 쿠폰 단건은 인코딩된 ID로 조회하고 없는 쿠폰은 undefined로 반환한다', async () => {
+  const requests: string[] = [];
+  await withFetch((input) => {
+    requests.push(String(input));
+    return jsonResponse({ error: 'not_found' }, 404);
+  }, async () => {
+    assert.equal(await couponService.getCoupon('id/with space'), undefined);
+    assert.equal(requests[0], '/api/public/coupons/id%2Fwith%20space');
+  });
+});
 
-  const claimed = markCouponClaimed(listed, { id: 19, couponId: 7, status: 'claimed' });
-  assert.equal(claimed[0].status, 'claimed');
-  assert.equal(claimed[0].claimId, 19);
-  assert.deepEqual(mergeCouponRows([coupon], claimed), [{ ...coupon, status: 'claimed', claimId: 19 }]);
+test('공개 쿠폰 상세는 대상 행정동 코드 목록을 같은 계약으로 매핑한다', async () => {
+  await withFetch(() => jsonResponse({ coupon: {
+    id: 'coupon-yeoksam',
+    title: '역삼 쿠폰',
+    status: 'published',
+    region_codes: ['1168010100'],
+  } }), async () => {
+    const coupon = await couponService.getCoupon('coupon-yeoksam');
+    assert.deepEqual(coupon?.regionCodes, ['1168010100']);
+  });
+});
 
-  const cancelled = markCouponCancelled(claimed, { id: 19, status: 'cancelled' });
-  assert.equal(cancelled[0].status, 'cancelled');
-  assert.equal(cancelled[0].claimId, null);
+test('공개 쿠폰 지역 코드는 10자리 공식 코드 형식이 아니면 거부한다', async () => {
+  await withFetch(() => jsonResponse({ coupons: [{
+    id: 'coupon-invalid-region',
+    title: '지역 미확인 쿠폰',
+    status: 'published',
+    region_codes: ['강남구'],
+  }] }), async () => {
+    await assert.rejects(couponService.listCoupons(), /Invalid coupon region codes/);
+  });
+});
+
+test('로그인은 전달 표식과 실제 응답 계약을 사용하고 청구는 Bearer·멱등 키를 보낸다', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ id: 'claim-uuid', coupon_id: 'coupon-uuid', status: 'claimed' });
+  }, async () => {
+    await consumerAuth.login('merchant-consumer-id', 'password-not-persisted');
+    assert.equal(consumerAuth.isAuthenticated(), true);
+    const loginRequest = requests[0];
+    assert.equal(loginRequest.url, '/api/v1/auth/login');
+    assert.equal(loginRequest.init?.method, 'POST');
+    assert.equal(new Headers(loginRequest.init?.headers).get('X-Forwarded-Proto'), 'https');
+    assert.deepEqual(JSON.parse(String(loginRequest.init?.body)), {
+      login_id: 'merchant-consumer-id',
+      password: 'password-not-persisted',
+    });
+
+    const claim = await couponService.claimCoupon('coupon-uuid');
+    assert.deepEqual(claim, { id: 'claim-uuid', coupon_id: 'coupon-uuid', status: 'claimed' });
+    const claimRequest = requests[1];
+    assert.equal(claimRequest.url, '/api/v1/coupons/coupon-uuid/claims');
+    assert.equal(claimRequest.init?.method, 'POST');
+    assert.equal(new Headers(claimRequest.init?.headers).get('Authorization'), 'Bearer memory-only-token');
+    assert.ok(new Headers(claimRequest.init?.headers).get('Idempotency-Key'));
+    assert.equal(claimRequest.init?.credentials, 'omit');
+  });
+});
+
+test('청구 실패 후 재시도는 같은 멱등 키를 재사용하고 인증 오류를 보존한다', async () => {
+  const claimKeys: string[] = [];
+  let call = 0;
+  await withFetch((input, init) => {
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    claimKeys.push(new Headers(init?.headers).get('Idempotency-Key') ?? '');
+    call += 1;
+    if (call === 1) return jsonResponse({ error: 'temporarily_unavailable' }, 503);
+    return jsonResponse({ id: 'claim-uuid-2', coupon_id: 'coupon-retry', status: 'claimed' });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    await assert.rejects(couponService.claimCoupon('coupon-retry'), (error: unknown) =>
+      error instanceof ApiError && error.status === 503 && error.code === 'temporarily_unavailable');
+    const result = await couponService.claimCoupon('coupon-retry');
+    assert.equal(result.status, 'claimed');
+    assert.equal(claimKeys.length, 2);
+    assert.ok(claimKeys[0]);
+    assert.equal(claimKeys[0], claimKeys[1]);
+  });
+});
+
+test('토큰 없는 청구는 네트워크 요청 없이 거부한다', async () => {
+  let calls = 0;
+  await withFetch(() => {
+    calls += 1;
+    return jsonResponse({});
+  }, async () => {
+    consumerAuth.clear();
+    await assert.rejects(couponService.claimCoupon('coupon-uuid'), (error: unknown) =>
+      error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
+    assert.equal(calls, 0);
+  });
+});
+
+test('숫자 서버 청구 ID를 문자열로 정규화해 쿠폰함에 보관한다', async () => {
+  await withFetch((input) => {
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ id: 19, coupon_id: 'coupon-uuid', status: 'claimed' });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    assert.deepEqual(await couponService.claimCoupon('coupon-uuid'), {
+      id: '19', coupon_id: 'coupon-uuid', status: 'claimed',
+    });
+  });
+});
+
+test('숫자 청구 ID 취소는 인증 Bearer와 확정된 경로를 사용하고 소문자 cancelled를 검증한다', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ id: 19, status: 'cancelled' });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    assert.deepEqual(await couponService.cancelClaim('19'), { id: '19', status: 'cancelled' });
+    assert.equal(requests[1].url, '/api/v1/claims/19/cancel');
+    assert.equal(requests[1].init?.method, 'POST');
+    assert.equal(new Headers(requests[1].init?.headers).get('Authorization'), 'Bearer memory-only-token');
+  });
+});
+
+test('UUID 청구 ID는 숫자 전용 취소 경로에 보내지 않는다', async () => {
+  let calls = 0;
+  await withFetch(() => {
+    calls += 1;
+    return jsonResponse({});
+  }, async () => {
+    await assert.rejects(couponService.cancelClaim('claim-uuid'), (error: unknown) =>
+      error instanceof ApiError && error.status === 400 && error.code === 'invalid_claim_id');
+    assert.equal(calls, 0);
+  });
+});
+
+test('취소 API 오류는 HTTP 상태와 서버 오류 코드를 보존하고 401이면 메모리 토큰을 비운다', async () => {
+  await withFetch((input) => {
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ error: 'unauthorized' }, 401);
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    await assert.rejects(couponService.cancelClaim('19'), (error: unknown) =>
+      error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
+    assert.equal(consumerAuth.isAuthenticated(), false);
+  });
 });

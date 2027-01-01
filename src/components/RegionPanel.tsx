@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, MapPin, Search, X } from 'lucide-react';
+import { Check, ChevronDown, MapPin, Search, X } from 'lucide-react';
 import { DEFAULT_REGION, REGIONS } from '../data/mockData';
 import type { RegionId, RegionSelection } from '../data/types';
 
@@ -21,33 +21,39 @@ const regionsFor = (sido: string, gu: string) => REGIONS.filter((region) => regi
 
 export default function RegionPanel({ open, selection, single = false, onClose, onApply, onNotice, onPickRecent }: Props) {
   const initialRegion = REGIONS.find((region) => region.id === selection.regionIds[0]) ?? DEFAULT_REGION;
-  const [draftIds, setDraftIds] = useState<RegionId[]>(selection.regionIds);
+  const [draftIds, setDraftIds] = useState<RegionId[]>(selection.wholeGu ? [] : selection.regionIds);
   const [wholeGu, setWholeGu] = useState(selection.wholeGu);
   const [query, setQuery] = useState('');
   const [selectedSido, setSelectedSido] = useState(initialRegion.sido);
   const [selectedGu, setSelectedGu] = useState(guKey(initialRegion.sido, initialRegion.sigungu));
+  const [pickerOpen, setPickerOpen] = useState<'SIDO' | 'GU' | null>(null);
   const [recent, setRecent] = useState<RegionId[]>([]);
   const [limitNotice, setLimitNotice] = useState('');
 
   useEffect(() => {
     if (!open) return;
     const chosen = REGIONS.find((region) => region.id === selection.regionIds[0]) ?? DEFAULT_REGION;
-    setDraftIds(selection.regionIds);
+    setDraftIds(selection.wholeGu ? [] : selection.regionIds);
     setWholeGu(selection.wholeGu);
     setQuery('');
+    setPickerOpen(null);
     setSelectedSido(chosen.sido);
     setSelectedGu(guKey(chosen.sido, chosen.sigungu));
     setLimitNotice('');
     setRecent(recentRegionsMemory.filter((id) => REGIONS.some((region) => region.id === id)).slice(0, 6));
   }, [open, selection.regionIds, selection.wholeGu]);
 
-  const sigunguOptions = useMemo(() => [...new Set(REGIONS.filter((region) => region.sido === selectedSido).map((region) => guKey(region.sido, region.sigungu)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')), [selectedSido]);
+  const sigunguOptions = useMemo(
+    () => [...new Set(REGIONS.filter((region) => region.sido === selectedSido).map((region) => guKey(region.sido, region.sigungu)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')),
+    [selectedSido],
+  );
   const dongOptions = useMemo(() => regionsFor(selectedSido, selectedGu), [selectedSido, selectedGu]);
   const results = useMemo(() => {
     const q = normalize(query);
     if (!q) return dongOptions;
     return REGIONS.filter((region) => normalize(`${region.sido} ${region.sigungu} ${region.dong} ${region.label}`).includes(q)).slice(0, 40);
   }, [query, dongOptions]);
+  const selectedRegions = useMemo(() => draftIds.map((id) => REGIONS.find((region) => region.id === id)).filter((region) => region !== undefined), [draftIds]);
 
   const toggle = (id: RegionId) => {
     const target = REGIONS.find((region) => region.id === id);
@@ -63,8 +69,8 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
       setDraftIds((previous) => previous.filter((value) => value !== id));
       return;
     }
-    const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter(Boolean);
-    if (current.length && current.some((region) => region!.sido !== target.sido || guKey(region!.sido, region!.sigungu) !== guKey(target.sido, target.sigungu))) {
+    const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter((region) => region !== undefined);
+    if (current.length && current.some((region) => region.sido !== target.sido || guKey(region.sido, region.sigungu) !== guKey(target.sido, target.sigungu))) {
       setDraftIds([id]);
       return;
     }
@@ -85,14 +91,15 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
     setSelectedSido(target.sido);
     setSelectedGu(guKey(target.sido, target.sigungu));
     setQuery('');
+    setPickerOpen(null);
     setLimitNotice('');
     if (single) {
       setDraftIds([id]);
       setWholeGu(false);
       return;
     }
-    const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter(Boolean);
-    if (wholeGu || current.some((region) => region!.sido !== target.sido || guKey(region!.sido, region!.sigungu) !== guKey(target.sido, target.sigungu))) {
+    const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter((region) => region !== undefined);
+    if (wholeGu || current.some((region) => region.sido !== target.sido || guKey(region.sido, region.sigungu) !== guKey(target.sido, target.sigungu))) {
       setDraftIds([id]);
       setWholeGu(false);
     } else if (draftIds.includes(id)) {
@@ -112,6 +119,7 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
     setDraftIds(firstDong ? [firstDong.id] : []);
     setWholeGu(false);
     setQuery('');
+    setPickerOpen(null);
     setLimitNotice('');
   };
 
@@ -121,6 +129,7 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
     setDraftIds(firstDong ? [firstDong.id] : []);
     setWholeGu(false);
     setQuery('');
+    setPickerOpen(null);
     setLimitNotice('');
   };
 
@@ -134,42 +143,135 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
     onClose();
   };
 
-  const summary = wholeGu ? `${selectedSido} ${selectedGu} 전체` : draftIds.length ? draftIds.map((id) => REGIONS.find((region) => region.id === id)?.label ?? id).join(' · ') : '동네 선택 없음';
+  const summary = wholeGu
+    ? `${selectedSido} ${selectedGu} 전체`
+    : draftIds.length
+      ? draftIds.map((id) => REGIONS.find((region) => region.id === id)?.label ?? id).join(' · ')
+      : '동네 선택 없음';
+  const showResults = results.length > 0;
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-center" role="dialog" aria-modal="true" aria-label="지역 선택">
+    <div className="fixed inset-0 z-[80] flex items-end justify-center" role="dialog" aria-modal="true" aria-label="지역 선택">
       <button type="button" aria-label="지역 선택 닫기" onClick={onClose} className="absolute inset-0 bg-black/45" />
-      <div className="relative flex h-full w-full max-w-[430px] flex-col bg-white">
-        <div className="flex items-center justify-between px-4 pb-2 pt-4">
-          <h2 className="text-[19px] font-extrabold text-ink">지역 선택</h2>
-          <button type="button" onClick={onClose} aria-label="지역 선택 닫기" className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink"><X size={20} /></button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <label className="mt-2 block text-[15px] font-extrabold text-ink" htmlFor="region-sido">시·도</label>
-          <select id="region-sido" value={selectedSido} onChange={(event) => selectSido(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] font-bold text-ink">
-            {SIDO_OPTIONS.map((sido) => <option key={sido} value={sido}>{sido}</option>)}
-          </select>
-          <label className="mt-4 block text-[15px] font-extrabold text-ink" htmlFor="region-sigungu">시·군·구</label>
-          <select id="region-sigungu" value={selectedGu} onChange={(event) => selectGu(event.target.value)} disabled={!sigunguOptions.length} className="mt-2 h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] font-bold text-ink disabled:opacity-50">
-            {sigunguOptions.map((gu) => <option key={gu} value={gu}>{gu}</option>)}
-          </select>
-          <div className="mt-4 flex h-12 items-center gap-2 rounded-2xl border border-gray-200 px-3">
-            <Search size={18} className="shrink-0 text-sub" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="시·도, 시·군·구, 읍·면·동 검색" aria-label="전국 행정구역 검색" className="min-w-0 flex-1 text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub" />
+      <section className="animate-sheet relative flex max-h-[92dvh] min-h-[340px] w-full max-w-[430px] flex-col rounded-t-[22px] bg-white shadow-xl">
+        <header className="flex shrink-0 items-center justify-between border-b border-line px-4 pb-3 pt-4">
+          <h2 className="text-[18px] font-extrabold text-ink">지역 선택</h2>
+          <button type="button" onClick={onClose} aria-label="지역 선택 닫기" className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink active:opacity-70"><X size={20} /></button>
+        </header>
+
+        <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <label className="mb-1.5 block text-[13px] font-bold text-sub" htmlFor="region-sido-button">시·도</label>
+              <button
+                id="region-sido-button"
+                type="button"
+                aria-label="시·도 선택"
+                aria-expanded={pickerOpen === 'SIDO'}
+                onClick={() => setPickerOpen((current) => current === 'SIDO' ? null : 'SIDO')}
+                className="flex min-h-[52px] w-full items-center gap-2 rounded-xl border border-line bg-white px-3 text-left active:bg-soft"
+              >
+                <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-ink">{selectedSido}</span>
+                <ChevronDown size={16} className="shrink-0 text-sub" />
+              </button>
+            </div>
+            <div className="min-w-0">
+              <label className="mb-1.5 block text-[13px] font-bold text-sub" htmlFor="region-gu-button">시·군·구</label>
+              <button
+                id="region-gu-button"
+                type="button"
+                aria-label="시·군·구 선택"
+                aria-expanded={pickerOpen === 'GU'}
+                disabled={!sigunguOptions.length}
+                onClick={() => setPickerOpen((current) => current === 'GU' ? null : 'GU')}
+                className="flex min-h-[52px] w-full items-center gap-2 rounded-xl border border-line bg-white px-3 text-left active:bg-soft disabled:opacity-50"
+              >
+                <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-ink">{selectedGu || '시·군·구 선택'}</span>
+                <ChevronDown size={16} className="shrink-0 text-sub" />
+              </button>
+            </div>
           </div>
-          <p className="mt-4 text-[15px] font-extrabold text-ink">읍·면·동</p>
-          {results.length ? <ul className="mt-2 divide-y divide-line" aria-label="읍면동 목록">{results.map((region) => {
-            const active = draftIds.includes(region.id);
-            return <li key={region.id}><button type="button" onClick={() => pickFromSearch(region.id)} aria-pressed={active} className="flex min-h-14 w-full items-center gap-2 text-left"><MapPin size={18} className="shrink-0 text-brand" /><span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-extrabold text-ink">{region.label}</span><span className="block truncate text-[13px] font-semibold text-sub">{region.detail}</span></span>{active ? <Check size={17} className="text-brand" /> : null}</button></li>;
-          })}</ul> : <p className="py-8 text-center text-[15px] font-bold text-sub">검색 결과가 없어요.</p>}
-          {!single && selectedGu ? <button type="button" aria-pressed={wholeGu} onClick={() => { setWholeGu((value) => !value); setDraftIds([]); }} className="mt-3 min-h-12 w-full rounded-xl border border-line px-4 text-left text-[15px] font-bold text-ink">{wholeGu ? `${selectedGu} 전체 선택됨` : `${selectedGu} 전체 선택`}</button> : null}
-          {limitNotice ? <p className="mt-3 text-[14px] font-bold text-brand">{limitNotice}</p> : null}
-          <p className="mt-4 text-[14px] font-bold text-sub">{summary}</p>
-          {recent.length ? <div className="mt-4"><div className="flex items-center justify-between"><p className="text-[15px] font-extrabold text-ink">최근 검색</p><button type="button" onClick={() => { setRecent([]); recentRegionsMemory = []; }} className="text-[14px] font-bold text-sub">전체 삭제</button></div><div className="mt-2 flex flex-wrap gap-1.5">{recent.map((id) => { const region = REGIONS.find((region) => region.id === id); return region ? <button key={id} type="button" onClick={() => pickFromSearch(id)} className="rounded-full bg-soft px-3 py-2 text-[14px] font-bold text-sub">{region.label}</button> : null; })}</div></div> : null}
+
+          {pickerOpen === 'SIDO' ? (
+            <div className="no-scrollbar mt-2 max-h-56 overflow-y-auto rounded-xl border border-line bg-white p-1.5" role="listbox" aria-label="시·도 목록">
+              {SIDO_OPTIONS.map((sido) => {
+                const active = selectedSido === sido;
+                return <button key={sido} type="button" role="option" aria-selected={active} onClick={() => selectSido(sido)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-[14px] font-semibold ${active ? 'bg-soft text-ink' : 'text-sub hover:bg-soft'}`}>
+                  <span>{sido}</span>{active ? <Check size={16} className="text-brand" /> : null}
+                </button>;
+              })}
+            </div>
+          ) : null}
+          {pickerOpen === 'GU' ? (
+            <div className="no-scrollbar mt-2 max-h-56 overflow-y-auto rounded-xl border border-line bg-white p-1.5" role="listbox" aria-label="시·군·구 목록">
+              {sigunguOptions.map((gu) => {
+                const active = selectedGu === gu;
+                return <button key={gu} type="button" role="option" aria-selected={active} onClick={() => selectGu(gu)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-[14px] font-semibold ${active ? 'bg-soft text-ink' : 'text-sub hover:bg-soft'}`}>
+                  <span>{gu}</span>{active ? <Check size={16} className="text-brand" /> : null}
+                </button>;
+              })}
+            </div>
+          ) : null}
+
+          <div className="mt-3 flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-3">
+            <Search size={18} className="shrink-0 text-sub" />
+            <input value={query} onChange={(event) => { setQuery(event.target.value); setPickerOpen(null); }} placeholder="시·도, 시·군·구, 읍·면·동 검색" aria-label="전국 행정구역 검색" className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub" />
+            {query ? <button type="button" onClick={() => setQuery('')} aria-label="검색어 지우기" className="flex h-8 w-8 items-center justify-center text-sub"><X size={16} /></button> : null}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between">
+            <h3 className="text-[14px] font-extrabold text-ink">읍·면·동 선택</h3>
+            {!single ? <span className="text-[12px] font-semibold text-sub">같은 구 최대 3곳</span> : null}
+          </div>
+          {!single && selectedGu ? <button type="button" aria-pressed={wholeGu} onClick={() => { setWholeGu((value) => !value); setDraftIds([]); setLimitNotice(''); }} className="mt-2 flex min-h-11 w-full items-center gap-2 text-left">
+            <span className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[4px] border ${wholeGu ? 'border-brand bg-brand text-white' : 'border-[#AEB4BA] bg-white'}`}>{wholeGu ? <Check size={14} strokeWidth={3} /> : null}</span>
+            <span className="text-[14px] font-semibold text-ink">{selectedGu} 전체</span>
+          </button> : null}
+
+          {showResults ? <div className="mt-2 grid grid-cols-3 gap-2" aria-label="읍면동 목록">
+            {results.map((region) => {
+              const active = !wholeGu && draftIds.includes(region.id);
+              return <button
+                key={region.id}
+                type="button"
+                disabled={wholeGu}
+                onClick={() => query ? pickFromSearch(region.id) : toggle(region.id)}
+                aria-label={`${region.sido} ${region.sigungu} ${region.dong}`}
+                aria-pressed={active}
+                className={`flex min-h-[50px] min-w-0 flex-col items-center justify-center rounded-[10px] border px-1.5 py-1.5 text-center disabled:opacity-40 ${active ? 'border-brand bg-[#FFF4ED] text-brand' : 'border-line bg-[#F7F8F9] text-ink'}`}
+              >
+                <span className="block w-full truncate text-[13px] font-bold leading-4">{region.label}</span>
+                {query ? <span className="block w-full truncate text-[10px] font-medium leading-3 text-sub">{region.detail}</span> : null}
+                {active ? <span className="mt-0.5 text-[10px] font-bold leading-3">선택됨</span> : null}
+              </button>;
+            })}
+          </div> : <p className="py-7 text-center text-[14px] font-semibold text-sub">검색 결과가 없어요.</p>}
+          {limitNotice ? <p role="status" className="mt-2 text-[13px] font-bold text-brand">{limitNotice}</p> : null}
+
+          {selectedRegions.length || wholeGu ? <div className="mt-4 border-t border-line pt-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[14px] font-extrabold text-ink">선택한 지역</h3>
+              {!wholeGu ? <span className="text-[12px] font-semibold text-sub">{selectedRegions.length}곳</span> : null}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {wholeGu ? <span className="rounded-lg bg-[#FFF4ED] px-3 py-2 text-[13px] font-bold text-brand">{selectedGu} 전체</span> : selectedRegions.map((region) => <button key={region.id} type="button" onClick={() => { setDraftIds((previous) => previous.filter((id) => id !== region.id)); setLimitNotice(''); }} className="flex min-h-9 items-center gap-1 rounded-lg bg-[#FFF4ED] px-2.5 text-[13px] font-bold text-brand">{region.label}<X size={13} /></button>)}
+            </div>
+          </div> : null}
+
+          {recent.length ? <div className="mt-4 border-t border-line pt-3">
+            <div className="flex items-center justify-between"><h3 className="text-[14px] font-extrabold text-ink">최근 선택</h3><button type="button" onClick={() => { setRecent([]); recentRegionsMemory = []; }} className="min-h-9 text-[13px] font-bold text-sub">전체 삭제</button></div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">{recent.map((id) => { const region = REGIONS.find((item) => item.id === id); return region ? <button key={id} type="button" onClick={() => pickFromSearch(id)} className="min-h-9 rounded-lg bg-soft px-2.5 text-[13px] font-semibold text-sub">{region.label}</button> : null; })}</div>
+          </div> : null}
         </div>
-        <div className="shrink-0 px-4 pb-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}><button type="button" onClick={apply} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">설정 완료</button></div>
-      </div>
+
+        <footer className="shrink-0 border-t border-line bg-white px-4 pt-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-[13px] font-bold text-sub">{summary}</p>
+            <button type="button" onClick={apply} className="flex h-[50px] shrink-0 items-center justify-center rounded-xl bg-brand px-6 text-[16px] font-extrabold text-white active:opacity-90">설정 완료</button>
+          </div>
+        </footer>
+      </section>
     </div>
   );
 }
