@@ -3,6 +3,7 @@ import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
 import { CATEGORIES, REGIONS } from '../data/mockData';
 import { distanceMeters } from '../services/location';
+import { couponMatchesRegion } from '../services/coupon-region';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { couponActions, filterActions, regionActions, searchActions } from '../services/actions';
@@ -32,7 +33,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onCl
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
-      if (regionSelection.regionIds.length > 0 && coupon.regionId && !regionSelection.regionIds.includes(coupon.regionId)) return false;
+      if (!couponMatchesRegion(coupon, regionSelection.regionIds)) return false;
       if (categoryId !== 'all' && coupon.categoryId !== categoryId) return false;
       if (subCategory && coupon.subCategory !== subCategory) return false;
       if (searchKeyword) {
@@ -68,7 +69,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onCl
   }, [coupons, region.id, regionSelection, gpsPosition, categoryId, subCategory, sort, searchKeyword]);
 
   const closingTodayCoupon = coupons.find((coupon) =>
-    (!regionSelection.regionIds.length || Boolean(coupon.regionId && regionSelection.regionIds.includes(coupon.regionId))) && couponDday(coupon) === 0,
+    couponMatchesRegion(coupon, regionSelection.regionIds) && couponDday(coupon) === 0,
   );
 
   // 홈 카드 받기: 상세를 열지 않고 발급한다. 성공하면 바로 쿠폰함 사용가능으로 이동한다.

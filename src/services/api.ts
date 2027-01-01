@@ -41,6 +41,7 @@ interface PublicCouponDto {
   expires_at?: string | null;
   issued_count?: number | null;
   claimed_count?: number | null;
+  region_codes?: string[] | null;
   store_name?: string | null;
   rules?: unknown;
 }
@@ -63,12 +64,23 @@ function mapStatus(value: string): CouponStatus {
   return 'unavailable';
 }
 
+function mapRegionCodes(value: unknown): string[] | undefined {
+  if (value == null) return undefined;
+  if (!Array.isArray(value) || value.length > 4000 || !value.every((code) => typeof code === 'string' && /^[0-9]{10}$/.test(code))) {
+    throw new Error('Invalid coupon region codes');
+  }
+  const codes = value as string[];
+  if (new Set(codes).size !== codes.length) throw new Error('Invalid coupon region codes');
+  return codes;
+}
+
 function mapPublicCoupon(value: unknown): Coupon {
   if (!value || typeof value !== 'object') throw new Error('Invalid coupon record');
   const dto = value as Partial<PublicCouponDto>;
   if ((typeof dto.id !== 'string' && typeof dto.id !== 'number') || typeof dto.title !== 'string' || typeof dto.status !== 'string') {
     throw new Error('Invalid coupon record');
   }
+  const regionCodes = mapRegionCodes(dto.region_codes);
   return {
     id: String(dto.id),
     title: dto.title,
@@ -78,6 +90,7 @@ function mapPublicCoupon(value: unknown): Coupon {
     ...(typeof dto.image_url === 'string' && dto.image_url ? { imageUrl: dto.image_url } : {}),
     ...(typeof dto.thumbnail_url === 'string' && dto.thumbnail_url ? { thumbnailUrl: dto.thumbnail_url } : {}),
     ...(typeof dto.video_url === 'string' && dto.video_url ? { videoUrl: dto.video_url } : {}),
+    ...(regionCodes !== undefined ? { regionCodes } : {}),
     ...(dto.discount_type !== undefined ? { discountType: dto.discount_type } : {}),
     ...(dto.discount_value !== undefined ? { discountValue: dto.discount_value } : {}),
     ...(dto.expires_at !== undefined ? { expiresAt: dto.expires_at } : {}),

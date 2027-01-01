@@ -47,6 +47,8 @@ export interface Coupon {
   rules?: unknown;
   regionId?: RegionId;
   regionLabel?: string;
+  /** 쿠폰이 노출될 공식 행정동 코드(2026-07-01 기준 10자리) */
+  regionCodes?: string[];
   categoryId?: string;
   subCategory?: string;
   benefit?: string;

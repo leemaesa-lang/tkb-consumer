@@ -31,6 +31,7 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
       title: '할인 쿠폰',
       status: 'published',
       store_name: '가게',
+      region_codes: ['1168010100', '1168010300'],
       image_url: 'https://assets.example.test/coupon.webp',
       discount_type: 'fixed',
       discount_value: 2500,
@@ -44,6 +45,7 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
     assert.equal(coupons[0].status, 'available');
     assert.equal(coupons[0].apiStatus, 'published');
     assert.equal(coupons[0].storeName, '가게');
+    assert.deepEqual(coupons[0].regionCodes, ['1168010100', '1168010300']);
     assert.equal(coupons[0].imageUrl, 'https://assets.example.test/coupon.webp');
     assert.deepEqual(coupons[0].rules, ['1인 1회']);
     assert.equal(requests[0].url, '/api/public/coupons');
@@ -62,6 +64,29 @@ test('공개 쿠폰 단건은 인코딩된 ID로 조회하고 없는 쿠폰은 u
   }, async () => {
     assert.equal(await couponService.getCoupon('id/with space'), undefined);
     assert.equal(requests[0], '/api/public/coupons/id%2Fwith%20space');
+  });
+});
+
+test('공개 쿠폰 상세는 대상 행정동 코드 목록을 같은 계약으로 매핑한다', async () => {
+  await withFetch(() => jsonResponse({ coupon: {
+    id: 'coupon-yeoksam',
+    title: '역삼 쿠폰',
+    status: 'published',
+    region_codes: ['1168010100'],
+  } }), async () => {
+    const coupon = await couponService.getCoupon('coupon-yeoksam');
+    assert.deepEqual(coupon?.regionCodes, ['1168010100']);
+  });
+});
+
+test('공개 쿠폰 지역 코드는 10자리 공식 코드 형식이 아니면 거부한다', async () => {
+  await withFetch(() => jsonResponse({ coupons: [{
+    id: 'coupon-invalid-region',
+    title: '지역 미확인 쿠폰',
+    status: 'published',
+    region_codes: ['강남구'],
+  }] }), async () => {
+    await assert.rejects(couponService.listCoupons(), /Invalid coupon region codes/);
   });
 });
 
