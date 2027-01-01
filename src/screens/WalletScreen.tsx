@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   CalendarCheck,
-  Check,
+  Copy,
   ChevronRight,
   MessageCircle,
   Phone,
   ShieldCheck,
   Star,
   Ticket,
-  Trash2,
   Undo2,
 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
@@ -21,6 +20,7 @@ interface Props {
   onReserve: (coupon: Coupon) => void;
   onChat: (coupon: Coupon) => void;
   onOpenCoupon: (coupon: Coupon) => void;
+  onClaim: (coupon: Coupon) => Promise<boolean>;
   onExperienceChat?: (exp: Experience) => void;
   walletTab?: string;
   onWalletTabChange?: (tab: string) => void;
@@ -29,7 +29,7 @@ interface Props {
 const TABS = ['사용가능', '찜', '지원알바', '체험단', '완료'] as const;
 type Tab = (typeof TABS)[number];
 
-export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperienceChat, walletTab, onWalletTabChange }: Props) {
+export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim, onExperienceChat, walletTab, onWalletTabChange }: Props) {
   const state = useAppStore();
   const {
     wallet,
@@ -48,9 +48,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
     setInternalTab(next as Tab);
     onWalletTabChange?.(next);
   };
-  const [pinTarget, setPinTarget] = useState<WalletCoupon | null>(null);
-  const [pin, setPin] = useState('');
-  const [pinError, setPinError] = useState('');
+  const [claimTarget, setClaimTarget] = useState<WalletCoupon | null>(null);
+  const [claimCopied, setClaimCopied] = useState(false);
   const [reviewTargetId, setReviewTargetId] = useState<string | null>(null);
   const [reviewText, setReviewText] = useState('');
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
@@ -79,16 +78,6 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
   );
 
   const usable = useMemo(() => wallet.filter((c) => !c.isJob), [wallet]);
-
-  const confirmPin = () => {
-    if (!pinTarget) return;
-    if (pin.length !== 4) {
-      setPinError('비밀번호 4자리를 입력해 주세요.');
-      return;
-    }
-    // 실제 서버 검증 API가 아직 연결되지 않았다. 임의로 사용 완료로 처리하지 않는다.
-    setPinError('매장 확인 서버가 아직 연결되지 않아 사용 완료로 처리할 수 없어요.');
-  };
 
   const submitReview = () => {
     if (!reviewTargetId || !reviewText.trim()) return;
@@ -231,8 +220,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
           ) : (
             <button
               type="button"
-              onClick={() => {
-                if (couponActions.claim(coupon)) {
+              onClick={async () => {
+                if (await onClaim(coupon)) {
                   setTab('사용가능');
                 }
               }}
@@ -398,15 +387,13 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span>
+                      <span className="truncate text-[17px] font-extrabold text-ink">{coupon.storeName ?? coupon.title}</span>
                       {likedIds.includes(coupon.id) ? (
                         <Star size={15} className="shrink-0 fill-amber-400 text-amber-400" />
                       ) : null}
                     </span>
                     <span className="block truncate text-[15px] font-semibold text-sub">{coupon.benefit}</span>
-                    <span className="mt-0.5 block text-[14px] font-semibold text-sub">
-                      {coupon.regionLabel} · 유효기간 {coupon.expiresAt}
-                    </span>
+                    {coupon.expiresAt ? <span className="mt-0.5 block text-[14px] font-semibold text-sub">유효기간 {coupon.expiresAt}</span> : null}
                     {reservations[coupon.id] ? (
                       <span className="mt-1 block text-[14px] font-extrabold text-brand">
                         예약 · {reservations[coupon.id]}
@@ -417,17 +404,16 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
                   </span>
                 </button>
 
-                <div className="mt-3 grid grid-cols-4 gap-2">
+                <div className="mt-3 grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setPin('');
-                      setPinError('');
-                      setPinTarget(coupon);
+                      setClaimCopied(false);
+                      setClaimTarget(coupon);
                     }}
                     className="flex h-11 items-center justify-center rounded-xl bg-brand text-[15px] font-extrabold text-white"
                   >
-                    매장확인
+                    쿠폰 코드
                   </button>
                   {reservations[coupon.id] ? (
                     <>
@@ -461,6 +447,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
                     type="button"
                     disabled={!coupon.phone}
                     onClick={async () => {
+                      if (!coupon.phone) return;
                       try {
                         await navigator.clipboard.writeText(coupon.phone);
                       } catch {
@@ -473,21 +460,7 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
                   >
                     <Phone size={16} /> 전화
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      couponActions.cancelOwned(coupon.id, '회수됨');
-                    }}
-                    className="flex h-11 items-center justify-center rounded-xl bg-soft text-[15px] font-extrabold text-sub"
-                  >
-                    <Trash2 size={16} /> 보유취소
-                  </button>
                 </div>
-                {coupon.pinVerified ? (
-                  <p className="mt-2 flex items-center gap-1 text-[14px] font-extrabold text-sub">
-                    <Check size={14} /> 매장 확인 완료
-                  </p>
-                ) : null}
               </li>
             ))}
           </ul>
@@ -495,54 +468,33 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperi
       </section>
 
       <BottomSheet
-        open={Boolean(pinTarget)}
+        open={Boolean(claimTarget)}
         onClose={() => {
-          setPinTarget(null);
-          setPin('');
-          setPinError('');
+          setClaimTarget(null);
+          setClaimCopied(false);
         }}
-        title="쿠폰 사용 확인"
+        title="쿠폰 코드"
       >
         <div className="px-5 pb-6">
           <div className="rounded-2xl bg-gray-50 px-4 py-3">
-            <p className="truncate text-[17px] font-extrabold text-ink">{pinTarget?.storeName}</p>
-            <p className="mt-0.5 truncate text-[15px] font-semibold text-sub">{pinTarget?.benefit}</p>
+            <p className="truncate text-[17px] font-extrabold text-ink">{claimTarget?.storeName ?? claimTarget?.title}</p>
+            <p className="mt-2 break-all text-[15px] font-semibold text-sub">{claimTarget?.claimId}</p>
           </div>
-          <p className="mt-4 text-[16px] leading-relaxed font-extrabold text-gray-800">매장 직원에게 이 화면을 보여 주세요.</p>
-          <p className="mt-1 text-[15px] leading-relaxed font-semibold text-sub">
-            직원이 매장 고유 비밀번호 4자리를 입력하면 쿠폰 사용이 완료됩니다.
-          </p>
-          <input
-            value={pin}
-            onChange={(e) => {
-              setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 4));
-              setPinError('');
-            }}
-            inputMode="numeric"
-            type="password"
-            autoComplete="off"
-            placeholder="••••"
-            aria-label="매장 고유 비밀번호 4자리"
-            className="mx-auto mt-4 block h-[52px] w-[180px] rounded-xl border border-gray-200 text-center text-[20px] font-extrabold tracking-[0.4em] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') confirmPin();
-            }}
-          />
-          {pinError ? <p className="mt-2 text-[14px] font-extrabold text-brand">{pinError}</p> : null}
           <button
             type="button"
-            disabled={pin.length !== 4}
-            onClick={confirmPin}
-            className={`mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl px-3.5 py-3 text-[17px] font-extrabold text-white ${pin.length === 4 ? 'bg-brand' : 'bg-gray-300'}`}
+            onClick={async () => {
+              if (!claimTarget?.claimId) return;
+              try {
+                await navigator.clipboard.writeText(claimTarget.claimId);
+                setClaimCopied(true);
+              } catch {
+                setClaimCopied(false);
+              }
+            }}
+            className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-3.5 py-3 text-[17px] font-extrabold text-white"
           >
-            매장 확인 완료
+            <Copy size={18} /> {claimCopied ? '복사 완료' : '코드 복사'}
           </button>
-          <p className="mt-3 text-center text-[14px] leading-relaxed font-semibold text-sub">
-            고객이 임의로 사용 완료할 수 없고 매장 비밀번호 인증 후 처리됩니다.
-          </p>
-          <p className="mt-1 text-center text-[13px] leading-relaxed text-sub">
-            입력한 비밀번호는 이 화면을 벗어나면 사라지며, 브라우저 저장소에 저장하지 않습니다.
-          </p>
         </div>
       </BottomSheet>
 

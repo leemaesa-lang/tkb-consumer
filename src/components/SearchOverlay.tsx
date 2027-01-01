@@ -35,8 +35,8 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
 
   const q = query.trim().toLowerCase();
   const results = q
-    ? state.coupons.filter((coupon) =>
-        `${coupon.storeName} ${coupon.benefit} ${coupon.subCategory} ${coupon.regionLabel} ${coupon.address}`.toLowerCase().includes(q),
+      ? state.coupons.filter((coupon) =>
+        `${coupon.title ?? ''} ${coupon.storeName ?? ''} ${coupon.benefit ?? ''} ${coupon.subCategory ?? ''} ${coupon.regionLabel ?? ''} ${coupon.address ?? ''}`.toLowerCase().includes(q),
       )
     : [];
 
@@ -100,10 +100,10 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
                       className="flex w-full items-center gap-3 py-3 text-left"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span>
-                        <span className="block truncate text-[15px] font-semibold text-sub">{coupon.benefit}</span>
+                        {coupon.storeName ? <span className="block truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span> : null}
+                        {coupon.title || coupon.benefit ? <span className="block truncate text-[15px] font-semibold text-sub">{coupon.title || coupon.benefit}</span> : null}
                       </span>
-                      <span className="shrink-0 text-[16px] font-extrabold text-ink">{coupon.isJob ? '알바 모집' : formatWon(coupon.salePrice)}</span>
+                      {coupon.salePrice != null ? <span className="shrink-0 text-[16px] font-extrabold text-ink">{coupon.isJob ? '알바 모집' : formatWon(coupon.salePrice)}</span> : null}
                     </button>
                   </li>
                 ))}

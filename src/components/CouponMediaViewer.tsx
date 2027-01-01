@@ -8,13 +8,14 @@ interface Props {
   coupon: Coupon | null;
   owned: boolean;
   onClose: () => void;
-  onClaim: (coupon: Coupon) => boolean;
+  onClaim: (coupon: Coupon) => Promise<boolean> | boolean;
 }
 
 export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: Props) {
   const [copyMessage, setCopyMessage] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
   const [claimError, setClaimError] = useState('');
+  const [claiming, setClaiming] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 사진을 눌러 뷰어가 열리면 아래로 내려가지 않고 무조건 최상단에서 시작한다.
@@ -23,6 +24,7 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
     setCopyMessage('');
     setLocationOpen(false);
     setClaimError('');
+    setClaiming(false);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
       scrollRef.current.scrollLeft = 0;
@@ -32,9 +34,10 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
 
   if (!coupon) return null;
 
-  const ended = coupon.status === 'ended' || coupon.stock === 0;
+  const ended = coupon.status === 'ended' || coupon.status === 'unavailable' || coupon.stock === 0;
 
   const copyAddress = async () => {
+    if (!coupon.address) return;
     try {
       await navigator.clipboard.writeText(coupon.address);
       setCopyMessage('주소가 복사되었습니다.');
@@ -49,8 +52,8 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
       <div className="relative flex max-h-[calc(100dvh-24px)] w-full max-w-[390px] flex-col overflow-hidden rounded-[18px] bg-[#111111] text-white shadow-2xl">
         <div className="flex items-start justify-between gap-3 bg-[#2B2B2B] px-4 py-3">
           <div className="min-w-0">
-            <p className="truncate text-[18px] font-extrabold leading-[1.25]">{coupon.storeName}</p>
-            <p className="mt-0.5 truncate text-[15px] font-semibold leading-[1.3] text-white/80">{coupon.benefit}</p>
+            {coupon.storeName ? <p className="truncate text-[18px] font-extrabold leading-[1.25]">{coupon.storeName}</p> : null}
+            {coupon.title || coupon.benefit ? <p className="mt-0.5 truncate text-[15px] font-semibold leading-[1.3] text-white/80">{coupon.title || coupon.benefit}</p> : null}
           </div>
           <button type="button" onClick={onClose} aria-label="사진 뷰어 닫기" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4B4B4B] text-white active:opacity-70">
             <X size={18} />
@@ -58,18 +61,29 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
         </div>
 
         <div className="relative h-[34dvh] min-h-[120px] max-h-[220px] shrink-0 overflow-hidden bg-black">
-          <div className="h-full w-full" style={{ backgroundColor: coupon.thumbBg }}>
-            <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} imageUrl={coupon.imageUrl} />
-          </div>
+          {coupon.videoUrl ? (
+            <video
+              src={coupon.videoUrl}
+              poster={coupon.thumbnailUrl || coupon.imageUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <div className="h-full w-full" style={coupon.thumbBg ? { backgroundColor: coupon.thumbBg } : undefined}>
+              <ThumbImage categoryId={coupon.categoryId ?? 'all'} subCategory={coupon.subCategory ?? ''} bg={coupon.thumbBg ?? '#F3F4F6'} imageUrl={coupon.imageUrl} thumbnailUrl={coupon.thumbnailUrl} />
+            </div>
+          )}
         </div>
 
         <div ref={scrollRef} className="smooth-scroll min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
-          <p className="flex items-start gap-1.5 text-[15px] font-semibold leading-relaxed text-white/90">
+          <p className={`flex items-start gap-1.5 text-[15px] font-semibold leading-relaxed text-white/90 ${coupon.address ? '' : 'hidden'}`}>
             <MapPin size={16} className="mt-0.5 shrink-0 text-white/80" />
             <span>{coupon.address}</span>
           </p>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className={`mt-3 grid grid-cols-2 gap-2 ${coupon.address ? '' : 'hidden'}`}>
             <button type="button" onClick={copyAddress} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
               <Copy size={15} /> 주소 복사
             </button>
@@ -85,14 +99,14 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
                 <p className="text-[19px] font-extrabold text-white">{coupon.jobPay}</p>
               ) : coupon.salePrice === 0 ? (
                 <p className="text-[20px] font-extrabold text-white">0원 (무료)</p>
-              ) : (
+              ) : coupon.salePrice != null ? (
                 <>
-                  <p className="text-[14px] font-semibold text-white/60 line-through">{formatWon(coupon.originalPrice)}</p>
+                  {coupon.originalPrice != null && coupon.originalPrice > coupon.salePrice ? <p className="text-[14px] font-semibold text-white/60 line-through">{formatWon(coupon.originalPrice)}</p> : null}
                   <p className="text-[21px] font-extrabold leading-[1.15] text-white">{formatWon(coupon.salePrice)}</p>
                 </>
-              )}
+              ) : null}
             </div>
-            {coupon.discountRate > 0 ? (
+            {(coupon.discountRate ?? 0) > 0 ? (
               <span className="shrink-0 rounded-md bg-brand px-2 py-1 text-[14px] font-extrabold text-white">{coupon.discountRate}% 할인</span>
             ) : null}
           </div>
@@ -108,14 +122,20 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
             <button
               type="button"
               disabled={ended}
-              onClick={() => {
-                if (ended) return;
-                const ok = onClaim(coupon);
-                if (!ok) setClaimError('지금은 쿠폰을 받을 수 없어요. 마감되었거나 이미 받은 쿠폰인지 확인해 주세요.');
+              onClick={async () => {
+                if (ended || claiming) return;
+                setClaiming(true);
+                setClaimError('');
+                try {
+                  const ok = await onClaim(coupon);
+                  if (!ok) setClaimError('쿠폰을 받을 수 없어요. 로그인 상태와 쿠폰 상태를 확인해 주세요.');
+                } finally {
+                  setClaiming(false);
+                }
               }}
               className={`flex h-12 items-center justify-center rounded-xl px-2 text-[16px] font-extrabold active:opacity-70 ${ended ? 'bg-white/20 text-white/60' : 'bg-brand text-white'}`}
             >
-              {ended ? '마감' : '쿠폰 받기'}
+              {ended ? '마감' : claiming ? '처리 중' : '쿠폰 받기'}
             </button>
           </div>
         ) : null}

@@ -29,8 +29,8 @@ export function CategoryLineIcon({ categoryId, size = 24 }: { categoryId: string
   return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />;
 }
 
-export function ThumbImage({ categoryId, subCategory, bg, imageUrl }: { categoryId: string; subCategory: string; bg: string; imageUrl?: string }) {
-  const Icon =
+export function ThumbImage({ categoryId, subCategory, bg, imageUrl, thumbnailUrl }: { categoryId?: string; subCategory?: string; bg?: string; imageUrl?: string; thumbnailUrl?: string }) {
+  const Icon = categoryId ? (
     categoryId === 'cafe'
       ? subCategory === '베이커리'
         ? CakeSlice
@@ -47,13 +47,14 @@ export function ThumbImage({ categoryId, subCategory, bg, imageUrl }: { category
                 ? HeartPulse
                 : categoryId === 'etc'
                   ? Briefcase
-                  : UtensilsCrossed;
+                  : UtensilsCrossed
+  ) : null;
   return (
-    <span className="relative flex h-full w-full items-center justify-center overflow-hidden" style={{ backgroundColor: bg }} aria-hidden="true">
-      <Icon size={36} strokeWidth={1.5} className="text-ink/70" />
-      {imageUrl ? (
+    <span className="relative flex h-full w-full items-center justify-center overflow-hidden" style={bg ? { backgroundColor: bg } : undefined} aria-hidden="true">
+      {Icon ? <Icon size={36} strokeWidth={1.5} className="text-ink/70" /> : null}
+      {thumbnailUrl || imageUrl ? (
         <img
-          src={imageUrl}
+          src={thumbnailUrl || imageUrl}
           alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import BottomNav from './components/BottomNav';
+import ConsumerLoginSheet from './components/ConsumerLoginSheet';
 import CouponDetailSheet from './components/CouponDetailSheet';
 import CouponMediaViewer from './components/CouponMediaViewer';
 import NoticeSheet from './components/NoticeSheet';
@@ -17,20 +18,29 @@ import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
 import { getCurrentRegion } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
+  useEffect(() => {
+    void couponActions.loadPublicCoupons();
+  }, []);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [detailCouponId, setDetailCouponId] = useState<string | null>(null);
+  useEffect(() => {
+    if (detailCouponId) void couponActions.loadPublicCouponDetail(detailCouponId);
+  }, [detailCouponId]);
   const [mediaCouponId, setMediaCouponId] = useState<string | null>(null);
   const [walletTab, setWalletTab] = useState<string>('사용가능');
   const [reserveCouponId, setReserveCouponId] = useState<string | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [pendingClaim, setPendingClaim] = useState<Coupon | null>(null);
   const [locating, setLocating] = useState(false);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
@@ -47,10 +57,47 @@ export default function App() {
     setTab('wallet');
   };
 
-  const handleMediaClaim = (coupon: Coupon) => {
-    const ok = couponActions.claim(coupon);
-    if (ok) goWallet();
-    return ok;
+  const handleClaim = async (coupon: Coupon): Promise<boolean> => {
+    if (!consumerAuth.isAuthenticated()) {
+      setPendingClaim(coupon);
+      setLoginOpen(true);
+      return false;
+    }
+    const ok = await couponActions.claim(coupon);
+    if (ok) return true;
+    if (!consumerAuth.isAuthenticated()) {
+      setPendingClaim(coupon);
+      setLoginOpen(true);
+    }
+    return false;
+  };
+
+  const handleClaimAndOpenWallet = async (coupon: Coupon): Promise<boolean> => {
+    const claimed = await handleClaim(coupon);
+    if (claimed) goWallet();
+    return claimed;
+  };
+
+  const handleLogin = async (loginId: string, password: string): Promise<string | null> => {
+    try {
+      await consumerAuth.login(loginId, password);
+      setLoginOpen(false);
+      const coupon = pendingClaim;
+      setPendingClaim(null);
+      if (coupon) {
+        const claimed = await couponActions.claim(coupon);
+        if (claimed) goWallet();
+        else if (!consumerAuth.isAuthenticated()) {
+          setPendingClaim(coupon);
+          setLoginOpen(true);
+        }
+      }
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return '아이디 또는 비밀번호를 확인해 주세요.';
+      if (error instanceof ApiError && error.status === 403 && error.code === 'secure_transport_required') return '현재 접속은 로그인 조건을 충족하지 않아요.';
+      return '로그인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+    }
   };
 
   // 하단 메뉴를 누르면 알림·검색·상세 등 열려 있던 패널을 닫고 해당 탭으로 이동한다.
@@ -175,6 +222,7 @@ export default function App() {
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
               onOpenMedia={(coupon) => setMediaCouponId(coupon.id)}
               onGoWallet={goWallet}
+              onClaim={handleClaim}
             />
           ) : null}
 
@@ -187,6 +235,7 @@ export default function App() {
                 setTab('community');
               }}
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
+              onClaim={handleClaim}
               onExperienceChat={(exp) => {
                 const roomId = communityActions.ensureExperienceChat(exp);
                 communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
@@ -281,11 +330,7 @@ export default function App() {
           jobCancelled={detailCoupon ? state.cancelledJobIds.includes(detailCoupon.id) : false}
           onClose={() => setDetailCouponId(null)}
           onToggleLike={couponActions.toggleLike}
-          onClaim={(coupon: Coupon) => {
-            const ok = couponActions.claim(coupon);
-            if (ok) goWallet();
-            return ok;
-          }}
+          onClaim={handleClaimAndOpenWallet}
           onGoWallet={goWallet}
           onApplyJob={(coupon: Coupon) => couponActions.applyJob(coupon.id)}
           onCancelJob={(coupon: Coupon) => couponActions.cancelJob(coupon.id)}
@@ -301,13 +346,22 @@ export default function App() {
           coupon={mediaCoupon}
           owned={mediaCoupon ? state.wallet.some((c) => c.id === mediaCoupon.id) : false}
           onClose={() => setMediaCouponId(null)}
-          onClaim={handleMediaClaim}
+          onClaim={handleClaimAndOpenWallet}
         />
 
         <ReservationSheet
           coupon={reserveCoupon}
           onClose={() => setReserveCouponId(null)}
           onConfirm={goWallet}
+        />
+
+        <ConsumerLoginSheet
+          open={loginOpen}
+          onClose={() => {
+            setLoginOpen(false);
+            setPendingClaim(null);
+          }}
+          onSubmit={handleLogin}
         />
       </div>
     </div>

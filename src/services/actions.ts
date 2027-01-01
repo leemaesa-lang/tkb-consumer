@@ -1,14 +1,10 @@
 import { appStore } from './store';
 import { promptInstall } from './installPrompt';
+import { consumerAuth, couponService } from './api';
 import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
-/**
- * 화면이 데이터를 읽고 쓰는 유일한 통로.
- * 지금은 안전 플래그 기반 목업 스토어로 동작하고,
- * 실제 API 연결 시 이 함수들만 서버 호출로 갈아끼우면 화면 코드는 그대로 둔다.
- */
-export const USE_MOCK_API = true;
+/** 화면 상태 변경과 공개 API 호출을 한 곳에서 관리한다. */
 
 export const regionActions = {
   setRegion(region: Region) {
@@ -68,11 +64,39 @@ export const noticeActions = {
 };
 
 export const couponActions = {
+  async loadPublicCoupons(): Promise<boolean> {
+    appStore.setCouponLoadState('loading');
+    try {
+      const coupons = await couponService.listCoupons();
+      appStore.setCoupons(coupons);
+      return true;
+    } catch {
+      appStore.setCouponLoadState('error', '쿠폰 정보를 불러오지 못했어요.');
+      return false;
+    }
+  },
+  async loadPublicCouponDetail(id: string): Promise<boolean> {
+    try {
+      const coupon = await couponService.getCoupon(id);
+      if (!coupon) return false;
+      appStore.upsertCoupon(coupon);
+      return true;
+    } catch {
+      return false;
+    }
+  },
   toggleLike(id: string) {
     appStore.toggleLike(id);
   },
-  claim(coupon: Coupon): boolean {
-    return appStore.claimCoupon(coupon);
+  async claim(coupon: Coupon): Promise<boolean> {
+    if (!consumerAuth.isAuthenticated() || coupon.status !== 'available' || coupon.isJob) return false;
+    if (appStore.getState().wallet.some((item) => item.id === coupon.id)) return false;
+    try {
+      const claim = await couponService.claimCoupon(coupon.id);
+      return appStore.claimCoupon(coupon, claim.id, claim.coupon_id);
+    } catch {
+      return false;
+    }
   },
   cancelOwned(id: string, kind: WalletHistoryKind = '반환') {
     appStore.cancelWalletCoupon(id, kind);
@@ -221,8 +245,8 @@ export const profileActions = {
  */
 export const refreshActions = {
   async refreshExposure(): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    appStore.refreshExposure();
+    const loaded = await couponActions.loadPublicCoupons();
+    if (loaded) appStore.refreshExposure();
   },
 };
 

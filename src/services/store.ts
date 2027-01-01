@@ -1,10 +1,8 @@
 import {
   CHATS,
-  COUPONS,
   DEFAULT_REGION,
   EXPERIENCES,
   INITIAL_NOTICES,
-  INITIAL_WALLET,
   MARKET_ITEMS,
   MEETINGS,
   REGIONS,
@@ -29,7 +27,7 @@ import type {
 /**
  * 소비자앱 공통 상태.
  * - 화면마다 상태를 따로 두지 않고 이 한 곳에서 관리한다.
- * - 실제 서버 연결 전에는 메모리 목업으로 동작한다 (브라우저 저장소 미사용).
+ * - 브라우저 저장소를 사용하지 않으며, 쿠폰함은 서버 claim 성공 응답만 메모리에 둔다.
  * - PIN 평문은 상태에 보관하지 않는다. 매장 확인 완료 여부만 둔다.
  */
 export type WalletHistoryKind = '반환' | '예약 취소' | '사용 완료' | '회수됨' | '만료';
@@ -37,13 +35,13 @@ export type WalletHistoryKind = '반환' | '예약 취소' | '사용 완료' | '
 export interface WalletHistoryItem {
   id: string;
   couponId: string;
-  storeName: string;
-  benefit: string;
+  storeName?: string;
+  benefit?: string;
   kind: WalletHistoryKind;
   date: string;
-  thumbBg: string;
-  categoryId: string;
-  subCategory: string;
+  thumbBg?: string;
+  categoryId?: string;
+  subCategory?: string;
 }
 
 export interface CouponReview {
@@ -76,6 +74,8 @@ export interface AppState {
   coupons: Coupon[];
   wallet: WalletCoupon[];
   walletHistory: WalletHistoryItem[];
+  couponLoadState: 'idle' | 'loading' | 'loaded' | 'error';
+  couponLoadError: string | null;
   reservations: Record<string, string>;
   likedIds: string[];
   appliedIds: string[];
@@ -128,11 +128,13 @@ export function createInitialState(): AppState {
     searchInput: '',
     recentKeywords: ['산본역 맛집'],
     notices: INITIAL_NOTICES,
-    coupons: COUPONS,
-    wallet: INITIAL_WALLET,
+    coupons: [],
+    wallet: [],
     walletHistory: [],
+    couponLoadState: 'idle',
+    couponLoadError: null,
     reservations: {},
-    likedIds: ['c2'],
+    likedIds: [],
     appliedIds: [],
     jobAppliedIds: [],
     cancelledJobIds: [],
@@ -253,6 +255,23 @@ export class MockStore {
     this.setState({ sort });
   }
 
+  setCoupons(coupons: Coupon[]) {
+    this.setState({ coupons, couponLoadState: 'loaded', couponLoadError: null });
+  }
+
+  upsertCoupon(coupon: Coupon) {
+    const exists = this.state.coupons.some((item) => item.id === coupon.id);
+    this.setState({
+      coupons: exists
+        ? this.state.coupons.map((item) => item.id === coupon.id ? { ...item, ...coupon } : item)
+        : [coupon, ...this.state.coupons],
+    });
+  }
+
+  setCouponLoadState(couponLoadState: AppState['couponLoadState'], couponLoadError: string | null = null) {
+    this.setState({ couponLoadState, couponLoadError });
+  }
+
   /**
    * 노출 상태 다시 읽기.
    * 로컬 메모리 스토어에서는 즉시 반영하고, 향후 서버 연동 시에도
@@ -301,21 +320,18 @@ export class MockStore {
     this.setState({ likedIds });
   }
 
-  /** 발급 성공 시 true. 이미 보유했거나 마감·품절이면 새 보유 건을 만들지 않고 false를 반환한다. */
-  claimCoupon(coupon: Coupon): boolean {
-    if (this.state.wallet.some((c) => c.id === coupon.id)) return false;
-    // 혜택액 1만원 이상 쿠폰은 활성 정회원만 발급한다(서버 연동 시 서버가 다시 검사).
-    const benefitAmount = coupon.originalPrice - coupon.salePrice;
-    if (benefitAmount >= 10000 && !this.state.membershipActive) return false;
-    const current = this.state.coupons.find((c) => c.id === coupon.id) ?? coupon;
-    if (current.status === 'ended') return false;
-    if (typeof current.stock === 'number' && current.stock <= 0) return false;
-    this.setState({
-      wallet: [{ ...current, expiresAt: '2027-01-31', pinVerified: false }, ...this.state.wallet],
-      coupons: this.state.coupons.map((c) =>
-        c.id === coupon.id && typeof c.stock === 'number' ? { ...c, stock: Math.max(0, c.stock - 1) } : c,
-      ),
-    });
+  /** 서버에서 발급된 claim ID만 쿠폰함에 반영한다. */
+  claimCoupon(coupon: Coupon, claimId: string, responseCouponId: string): boolean {
+    if (!claimId || responseCouponId !== coupon.id || this.state.wallet.some((item) => item.id === coupon.id)) return false;
+    if (coupon.status !== 'available' || coupon.isJob) return false;
+    const walletCoupon: WalletCoupon = {
+      ...coupon,
+      id: responseCouponId,
+      claimId,
+      status: 'owned',
+      ...(coupon.expiresAt ? { expiresAt: coupon.expiresAt } : {}),
+    };
+    this.setState({ wallet: [walletCoupon, ...this.state.wallet] });
     return true;
   }
 
@@ -410,8 +426,8 @@ export class MockStore {
     this.setState({
       recommendedCouponIds: ids,
       coupons: this.state.coupons.map((c) =>
-        c.id === couponId
-          ? { ...c, popularity: Math.max(0, c.popularity + (ids.includes(couponId) ? 1 : -1)) }
+      c.id === couponId
+          ? { ...c, popularity: Math.max(0, (c.popularity ?? 0) + (ids.includes(couponId) ? 1 : -1)) }
           : c,
       ),
     });

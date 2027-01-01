@@ -12,6 +12,7 @@ interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
   onOpenMedia?: (coupon: Coupon) => void;
   onGoWallet: () => void;
+  onClaim: (coupon: Coupon) => Promise<boolean>;
 }
 
 const SORTS: Array<{ id: SortKey; label: string }> = [
@@ -22,20 +23,20 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
   { id: 'jobs', label: '알바 모집' },
 ];
 
-export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Props) {
+export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onClaim }: Props) {
   const state = useAppStore();
-  const { region, regionSelection, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, likedIds, wallet, jobAppliedIds, cancelledJobIds, gpsPosition } = state;
+  const { region, regionSelection, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, couponLoadState, couponLoadError, likedIds, wallet, jobAppliedIds, cancelledJobIds, gpsPosition } = state;
   const [showDealFab, setShowDealFab] = useState(true);
 
   const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
-      if (regionSelection.regionIds.length > 0 && !regionSelection.regionIds.includes(coupon.regionId)) return false;
+      if (regionSelection.regionIds.length > 0 && coupon.regionId && !regionSelection.regionIds.includes(coupon.regionId)) return false;
       if (categoryId !== 'all' && coupon.categoryId !== categoryId) return false;
       if (subCategory && coupon.subCategory !== subCategory) return false;
       if (searchKeyword) {
-        const haystack = `${coupon.storeName} ${coupon.benefit} ${coupon.subCategory} ${coupon.regionLabel}`.toLowerCase();
+        const haystack = `${coupon.title ?? ''} ${coupon.storeName ?? ''} ${coupon.benefit ?? ''} ${coupon.subCategory ?? ''} ${coupon.regionLabel ?? ''}`.toLowerCase();
         if (!haystack.includes(searchKeyword.toLowerCase())) return false;
       }
       return true;
@@ -47,19 +48,19 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
       if (gpsPosition) {
         const regionById = new Map(REGIONS.map((r) => [r.id, r]));
         list = [...list].sort((a, b) => {
-          const ra = regionById.get(a.regionId);
-          const rb = regionById.get(b.regionId);
-          const da = ra?.lat != null && ra.lng != null ? distanceMeters(gpsPosition.lat, gpsPosition.lng, ra.lat, ra.lng) : a.distanceKm * 1000;
-          const db = rb?.lat != null && rb.lng != null ? distanceMeters(gpsPosition.lat, gpsPosition.lng, rb.lat, rb.lng) : b.distanceKm * 1000;
+          const ra = a.regionId ? regionById.get(a.regionId) : undefined;
+          const rb = b.regionId ? regionById.get(b.regionId) : undefined;
+          const da = ra?.lat != null && ra.lng != null ? distanceMeters(gpsPosition.lat, gpsPosition.lng, ra.lat, ra.lng) : (a.distanceKm ?? Number.POSITIVE_INFINITY) * 1000;
+          const db = rb?.lat != null && rb.lng != null ? distanceMeters(gpsPosition.lat, gpsPosition.lng, rb.lat, rb.lng) : (b.distanceKm ?? Number.POSITIVE_INFINITY) * 1000;
           return da - db;
         });
       } else {
-        list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
+        list = [...list].sort((a, b) => (a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY));
       }
     } else if (sort === 'discount') {
-      list = [...list].sort((a, b) => b.discountRate - a.discountRate);
+      list = [...list].sort((a, b) => (b.discountRate ?? 0) - (a.discountRate ?? 0));
     } else if (sort === 'popular') {
-      list = [...list].sort((a, b) => b.popularity - a.popularity);
+      list = [...list].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
     } else if (sort === 'deadline') {
       list = [...list].sort((a, b) => (couponDday(a) ?? Number.POSITIVE_INFINITY) - (couponDday(b) ?? Number.POSITIVE_INFINITY));
     }
@@ -67,14 +68,14 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
   }, [coupons, region.id, regionSelection, gpsPosition, categoryId, subCategory, sort, searchKeyword]);
 
   const closingTodayCoupon = coupons.find((coupon) =>
-    (!regionSelection.regionIds.length || regionSelection.regionIds.includes(coupon.regionId)) && couponDday(coupon) === 0,
+    (!regionSelection.regionIds.length || Boolean(coupon.regionId && regionSelection.regionIds.includes(coupon.regionId))) && couponDday(coupon) === 0,
   );
 
   // 홈 카드 받기: 상세를 열지 않고 발급한다. 성공하면 바로 쿠폰함 사용가능으로 이동한다.
-  const handleClaim = (coupon: Coupon) => {
-    if (couponActions.claim(coupon)) {
+  const handleClaim = async (coupon: Coupon) => {
+    if (await onClaim(coupon)) {
       onGoWallet();
-    } else if (coupon.originalPrice - coupon.salePrice >= 10000) {
+    } else if (coupon.originalPrice != null && coupon.salePrice != null && coupon.originalPrice - coupon.salePrice >= 10000) {
       regionActions.setNotice('혜택액 1만 원 이상 쿠폰은 정회원 멤버십이 필요해요. 설정에서 정회원으로 가입해 주세요.');
     }
   };
@@ -152,6 +153,12 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
       </div>
 
       <section className="bg-white">
+        {couponLoadState === 'error' && coupons.length > 0 ? (
+          <div role="alert" className="flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
+            <p className="text-[14px] font-bold text-sub">{couponLoadError}</p>
+            <button type="button" onClick={() => void couponActions.loadPublicCoupons()} className="min-h-9 shrink-0 rounded-full bg-ink px-4 text-[14px] font-bold text-white">다시 불러오기</button>
+          </div>
+        ) : null}
         {searchKeyword ? (
           <div className="px-4 pt-3">
             <div className="flex items-center justify-between rounded-2xl bg-soft px-4 py-3 ring-1 ring-line">
@@ -165,7 +172,15 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
           </div>
         ) : null}
 
-        {filtered.length === 0 ? (
+        {couponLoadState === 'loading' && coupons.length === 0 ? (
+          <p className="px-4 py-16 text-center text-[16px] font-bold text-sub">쿠폰 정보를 불러오는 중이에요.</p>
+        ) : couponLoadState === 'error' && coupons.length === 0 ? (
+          <div className="flex flex-col items-center px-4 py-16 text-center">
+            <SearchX size={44} className="text-sub" />
+            <p className="mt-3 text-[17px] font-extrabold text-gray-700">{couponLoadError}</p>
+            <button type="button" onClick={() => void couponActions.loadPublicCoupons()} className="mt-4 min-h-10 rounded-full bg-ink px-5 text-[15px] font-bold text-white">다시 불러오기</button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-16 text-center">
             <SearchX size={44} className="text-sub" />
             <p className="mt-3 text-[17px] font-extrabold text-gray-700">조건에 맞는 쿠폰이 없어요.</p>
