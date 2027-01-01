@@ -101,7 +101,7 @@ async function requestJson(
   init: RequestInit,
 ): Promise<{ response: Response; body: unknown }> {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), 12_000);
   try {
     const response = await fetch(url, {
       ...init,
@@ -111,7 +111,7 @@ async function requestJson(
     });
     return { response, body: await parseBody(response) };
   } finally {
-    window.clearTimeout(timeoutId);
+    globalThis.clearTimeout(timeoutId);
   }
 }
 
