@@ -557,6 +557,8 @@ export class MockStore {
   }
 
   toggleEventAttending(id: string) {
+    const event = this.state.meetingEvents.find((item) => item.id === id);
+    if (!event || (!event.attending && event.attendeeCount >= event.capacity)) return;
     this.setState({
       meetingEvents: this.state.meetingEvents.map((e) =>
         e.id === id
@@ -622,6 +624,7 @@ export class MockStore {
   }
 
   appendChatPhoto(roomId: string, label: string) {
+    if (this.state.chats.find((c) => c.id === roomId)?.blocked) return;
     const msg: ChatMessage = { id: `cm-p-${Date.now()}`, roomId, from: 'me', text: label, kind: '사진', photoLabel: label };
     this.setState({
       chatMessages: [...this.state.chatMessages, msg],
@@ -631,6 +634,7 @@ export class MockStore {
 
   appendChatSchedule(roomId: string, title: string, when: string, place: string, capacity: number) {
     const room = this.state.chats.find((c) => c.id === roomId);
+    if (!room || room.blocked || !Number.isFinite(capacity) || capacity < 1) return;
     const eventId = room?.meetingId ? `ev-chat-${Date.now()}` : undefined;
     const spaceAt = when.lastIndexOf(' ');
     const eventDate = spaceAt > 0 ? when.slice(0, spaceAt) : when;
