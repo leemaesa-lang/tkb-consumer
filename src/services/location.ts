@@ -89,27 +89,14 @@ function minBoundaryDistanceMeters(pos: GpsPosition, region: Region): number {
  */
 export function regionAtPosition(pos: GpsPosition): Region | null {
   if (!isValidKoreaPosition(pos)) return null;
-  // 전체 권역(sanbon)은 하위 동을 감싸는 묶음이므로 판정 후보에서 제외한다.
-  const dongRegions = REGIONS.filter((region) => region.id !== 'sanbon');
+  // 경계 자료가 있는 행정동만 판정한다. 경계·좌표가 없는 지역은 임의 지정하지 않는다.
+  const dongRegions = REGIONS.filter((region) => Boolean(region.boundary?.length));
   const hits = dongRegions.filter((region) => (region.boundary ?? []).some((ring) => pointInPolygon(pos.lat, pos.lng, ring)));
   if (hits.length !== 1) return null;
   const hit = hits[0];
   if (!/^\d{10}$/.test(hit.code)) return null;
   if (minBoundaryDistanceMeters(pos, hit) <= pos.accuracy) return null;
   return REGIONS.find((r) => r.code === hit.code) ?? null;
-}
-
-export function nearestSanbonRegion(lat: number, lng: number): Region {
-  let best = REGIONS[0];
-  let bestDist = Number.POSITIVE_INFINITY;
-  for (const region of REGIONS) {
-    const d = distanceKm(lat, lng, region.lat, region.lng);
-    if (d < bestDist) {
-      bestDist = d;
-      best = region;
-    }
-  }
-  return best;
 }
 
 export async function getCurrentPosition(): Promise<GpsPosition | null> {

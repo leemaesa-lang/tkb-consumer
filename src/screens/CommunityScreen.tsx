@@ -118,8 +118,8 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const activeMessages = activeChat ? chatMessages.filter((m) => m.roomId === activeChat.id) : [];
 
   const meetings = useMemo(() => {
-    let list = MEETINGS.filter((m) => m.regionLabel.includes('산본'));
-    if (!communitySelection.wholeGu && communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); list = list.filter((m) => labels.some((l) => m.regionLabel.includes(l)) || m.regionLabel === '산본동'); }
+    let list = [...MEETINGS];
+    if (communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); list = list.filter((m) => labels.some((l) => m.regionLabel.includes(l))); }
     if (meetingTab === '홈') {
       if (feedFilter === '밥·술 번개') list = list.filter((m) => m.topic.includes('맛집'));
       else if (feedFilter === '운동·취미') list = list.filter((m) => ['운동·산책', '운동·러닝', '취미', '취미·생활', '공부', '독서·스터디'].includes(m.topic));
@@ -131,25 +131,24 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
     if (meetingSort === '거리순') list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
     if (meetingSort === '인기순') list = [...list].sort((a, b) => b.memberCount - a.memberCount);
     return list;
-  }, [MEETINGS, feedFilter, meetingTab, joinedIds, meetingSort, meetingEvents]);
+  }, [MEETINGS, feedFilter, meetingTab, joinedIds, meetingSort, meetingEvents, communitySelection]);
 
   const participationEvents = useMemo(() => {
     if (meetingTab !== '참여') return [];
     return meetingEvents
       .map((event) => ({ event, meeting: MEETINGS.find((m) => m.id === event.meetingId) ?? null }))
-      .filter((x) => x.meeting && x.meeting.regionLabel.includes('산본'));
-  }, [meetingTab, meetingEvents, MEETINGS]);
+      .filter((x) => x.meeting && (!communitySelection.regionIds.length || communitySelection.regionIds.some((id) => x.meeting!.regionLabel.includes(REGIONS.find((r) => r.id === id)?.label ?? id))));
+  }, [meetingTab, meetingEvents, MEETINGS, communitySelection]);
 
   const chatUnreadTotal = CHATS.reduce((sum, c) => sum + (c.unread ?? 0), 0);
 
   const marketItems = useMemo(() => {
     return MARKET_ITEMS.filter((item) => {
-      if (!item.regionLabel.includes('산본')) return false;
-      if (!communitySelection.wholeGu && communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); if (!labels.some((l) => item.regionLabel.includes(l)) && item.regionLabel !== '산본동') return false; }
+      if (communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); if (!labels.some((l) => item.regionLabel.includes(l))) return false; }
       if (marketCategory !== '전체' && item.category !== marketCategory) return false;
       return true;
     });
-  }, [MARKET_ITEMS, marketCategory]);
+  }, [MARKET_ITEMS, marketCategory, communitySelection]);
 
   const chats = useMemo(() => CHATS.filter((c) => c.type === chatTab), [CHATS, chatTab]);
 
@@ -202,7 +201,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const photosOf = (item: MarketItem) => item.photos && item.photos.length > 0 ? item.photos : ['대표 사진'];
 
   const similarItems = selectedItem
-    ? state.marketItems.filter((m) => m.id !== selectedItemLive!.id && m.regionLabel.includes('산본')).slice(0, 4)
+    ? state.marketItems.filter((m) => m.id !== selectedItemLive!.id && (!communitySelection.regionIds.length || communitySelection.regionIds.some((id) => m.regionLabel.includes(REGIONS.find((r) => r.id === id)?.label ?? id)))).slice(0, 4)
     : [];
 
   return (
@@ -579,7 +578,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 <Users size={15} /> {selectedMeeting.memberCount}명 참여 중{selectedMeeting.maxMembers >= 999 ? ' · 정원 제한 없음' : ` · 정원 ${selectedMeeting.maxMembers}명`}
               </p>
               <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">
-                {selectedMeeting.description ?? '산본동 모임입니다. 일정과 장소를 확인하고 편하게 참여해 주세요.'}
+                {selectedMeeting.description ?? '모임 일정과 장소를 확인하고 참여해 주세요.'}
               </p>
               <p className="mt-2 text-[15px] font-semibold text-sub">
                 다음 일정 · {selectedMeeting.nextDate} · {selectedMeeting.place}
@@ -927,10 +926,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           submitLabel="만들기"
           defaultRegionLabel={
             communitySelection.wholeGu
-              ? '산본동'
+              ? (state.region.label || '내 지역')
               : communitySelection.regionIds.length > 0
-                ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '산본동')
-                : '산본동'
+                ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '내 지역')
+                : (state.region.label || '내 지역')
           }
           onDone={(meeting) => {
             communityActions.createMeeting(meeting);
@@ -1245,7 +1244,7 @@ function SellForm({
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="상품명을 입력하세요 (산본동 직거래)"
+        placeholder="상품명을 입력하세요 (동네 직거래)"
         className="mt-3 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
       />
       <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[15px] font-extrabold text-gray-800">
@@ -1292,12 +1291,12 @@ function SellForm({
             price: free ? 0 : Number(price) || 0,
             free,
             photos: photos.length > 0 ? photos : ['대표 사진'],
-            regionLabel: initial?.regionLabel ?? '산본동',
+            regionLabel: initial?.regionLabel ?? '내 지역',
             timeAgo: initial?.timeAgo ?? '방금 전',
             bg: initial?.bg ?? '#FFF1E8',
             status: initial?.status ?? '판매중',
-            description: description.trim() || '산본동 직거래 상품입니다.',
-            seller: initial?.seller ?? '산본주민',
+            description: description.trim() || '내 지역에서 직거래 가능합니다.',
+            seller: initial?.seller ?? '회원',
             mine: true,
             likeCount: initial?.likeCount ?? 0,
             chatCount: initial?.chatCount ?? 0,
@@ -1327,7 +1326,7 @@ function MeetingForm({
   const [title, setTitle] = useState(initial?.title ?? '');
   const [topic, setTopic] = useState(initial?.topic ?? '운동·러닝');
   const [customTopic, setCustomTopic] = useState('');
-  const [regionLabel, setRegionLabel] = useState(initial?.regionLabel ?? defaultRegionLabel ?? '산본동');
+  const regionLabel = initial?.regionLabel ?? defaultRegionLabel ?? '내 지역';
   const [description, setDescription] = useState(initial?.description ?? '');
   const [photos, setPhotos] = useState<string[]>([]);
   const [representativeIndex, setRepresentativeIndex] = useState(0);
@@ -1371,7 +1370,7 @@ function MeetingForm({
       memberCount: initial?.memberCount ?? 1,
       maxMembers: unlimitedMembers ? 999 : maxMembers,
       nextDate: initial?.nextDate ?? '일정 협의 중',
-      place: partnerPlace && partnerStore.trim() ? partnerStore.trim() : initial?.place ?? '산본동',
+      place: partnerPlace && partnerStore.trim() ? partnerStore.trim() : initial?.place ?? defaultRegionLabel ?? '내 지역',
       distanceKm: initial?.distanceKm ?? 0.5,
       createdOrder: initial?.createdOrder ?? 999,
       joined: true,
@@ -1403,7 +1402,7 @@ function MeetingForm({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
+          placeholder="모임 이름을 입력하세요 (예: 주말 산책 모임)"
           className="h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         />
         <textarea
@@ -1488,24 +1487,12 @@ function MeetingForm({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value.slice(0, 50))}
-            placeholder="모임 이름을 입력하세요 (예: 산본동 산책 모임)"
+            placeholder="모임 이름을 입력하세요 (예: 주말 산책 모임)"
             className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
           <p className="mt-1 text-[13px] font-semibold text-sub">이름은 2자 이상 50자까지 입력할 수 있어요. 지금 {title.trim().length}자예요.</p>
           <p className="mt-4 text-[15px] font-extrabold text-ink">활동 지역</p>
-          <div className="mt-2 flex gap-1.5">
-            {['산본동', '산본1동', '산본2동'].map((label) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setRegionLabel(label)}
-                aria-pressed={regionLabel === label}
-                className={`flex h-10 flex-1 items-center justify-center rounded-full px-2 text-[15px] leading-none ${regionLabel === label ? 'bg-ink text-white' : 'bg-soft text-ink'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <p className="mt-2 text-[15px] font-semibold text-ink">{regionLabel}</p>
           <div className="h-20" />
         </>
       ) : null}

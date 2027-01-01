@@ -103,7 +103,7 @@ export default function ProfileScreen() {
           <ul className="mt-4 space-y-2.5 text-[16px] leading-relaxed font-extrabold text-gray-800">
             <li>• 혜택액 1만 원 이상 쿠폰을 받을 수 있습니다.</li>
             <li>• 오늘 마감 특가 알림을 가장 먼저 받습니다.</li>
-            <li>• 산본동 체험단 지원 시 우선 검토 대상이 됩니다.</li>
+            <li>• 체험단 지원 시 우선 검토 대상이 됩니다.</li>
           </ul>
           <p className="mt-3 text-[14px] leading-relaxed font-semibold text-sub">실제 결제는 서버 연동 후 진행돼요. 지금은 화면 미리보기로만 시작할 수 있어요.</p>
           <button
@@ -160,7 +160,7 @@ export default function ProfileScreen() {
         <div className="px-5 pb-6">
           <div className="rounded-2xl bg-brand-light p-4 text-[16px] leading-relaxed font-extrabold text-gray-800">
             <p className="font-extrabold text-ink">파트너 지원 안내</p>
-            <p className="mt-2">산본동 매장과 함께 성장할 파트너를 모집합니다. 지원 조건과 혜택은 신청 화면에서 확인해 주세요.</p>
+            <p className="mt-2">지역 매장과 함께 성장할 파트너를 모집합니다. 지원 조건과 혜택은 신청 화면에서 확인해 주세요.</p>
             <p className="mt-2">• 매장 쿠폰·체험단 운영 지원</p>
             <p>• 파트너 정산 내역 확인</p>
           </div>
@@ -219,7 +219,7 @@ export default function ProfileScreen() {
         <div className="space-y-1">
           <AlarmRow
             label="쿠폰 알림"
-            desc="산본동 신규 쿠폰과 마감 특가"
+            desc={`${state.region.label} 신규 쿠폰과 마감 특가`}
             checked={alarmSettings.coupon}
             onChange={(v) => profileActions.setAlarmSettings({ coupon: v })}
           />

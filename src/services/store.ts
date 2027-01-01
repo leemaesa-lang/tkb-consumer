@@ -113,8 +113,8 @@ export interface AppState {
 export function createInitialState(): AppState {
   return {
     region: DEFAULT_REGION,
-    regionSelection: { regionIds: ['sanbon'], wholeGu: false },
-    communityRegionSelection: { regionIds: ['sanbon'], wholeGu: false },
+    regionSelection: { regionIds: [DEFAULT_REGION.id], wholeGu: false },
+    communityRegionSelection: { regionIds: [DEFAULT_REGION.id], wholeGu: false },
     commonRegionCode: DEFAULT_REGION.code,
     manualRegionSelected: false,
     gpsPosition: null,

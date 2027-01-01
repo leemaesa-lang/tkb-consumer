@@ -59,8 +59,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
 
   const filtered = useMemo(() => {
     return EXPERIENCES.filter((exp) => {
-      if (!exp.regionLabel.includes('산본')) return false;
-      if (experienceRegionId && exp.regionId !== experienceRegionId && exp.regionId !== 'sanbon') return false;
+      if (experienceRegionId && exp.regionId !== experienceRegionId) return false;
       if (categoryId !== 'all' && exp.categoryId !== categoryId) return false;
       if (sub && exp.subCategory !== sub) return false;
       return true;

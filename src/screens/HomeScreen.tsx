@@ -6,6 +6,7 @@ import { distanceMeters } from '../services/location';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { couponActions, filterActions, regionActions, searchActions } from '../services/actions';
+import { couponDday } from '../utils/format';
 
 interface Props {
   onOpenCoupon: (coupon: Coupon) => void;
@@ -30,9 +31,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
-      if (!regionSelection.wholeGu && regionSelection.regionIds.length > 0 && !regionSelection.regionIds.includes(coupon.regionId) && coupon.regionId !== 'sanbon') return false;
-      if (!regionSelection.wholeGu && regionSelection.regionIds.length === 0 && coupon.regionId !== 'sanbon' && !coupon.regionLabel.includes('전국')) return false;
-      if (!coupon.regionLabel.includes('산본')) return false;
+      if (regionSelection.regionIds.length > 0 && !regionSelection.regionIds.includes(coupon.regionId)) return false;
       if (categoryId !== 'all' && coupon.categoryId !== categoryId) return false;
       if (subCategory && coupon.subCategory !== subCategory) return false;
       if (searchKeyword) {
@@ -55,8 +54,8 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
         list = [...list].sort((a, b) => {
           const ra = regionById.get(a.regionId);
           const rb = regionById.get(b.regionId);
-          const da = ra ? distanceMeters(gpsPosition.lat, gpsPosition.lng, ra.lat, ra.lng) : a.distanceKm * 1000;
-          const db = rb ? distanceMeters(gpsPosition.lat, gpsPosition.lng, rb.lat, rb.lng) : b.distanceKm * 1000;
+          const da = ra?.lat != null && ra.lng != null ? distanceMeters(gpsPosition.lat, gpsPosition.lng, ra.lat, ra.lng) : a.distanceKm * 1000;
+          const db = rb?.lat != null && rb.lng != null ? distanceMeters(gpsPosition.lat, gpsPosition.lng, rb.lat, rb.lng) : b.distanceKm * 1000;
           return da - db;
         });
       } else {
@@ -67,10 +66,14 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
     } else if (sort === 'popular') {
       list = [...list].sort((a, b) => b.popularity - a.popularity);
     } else if (sort === 'deadline') {
-      list = [...list].sort((a, b) => a.dday - b.dday);
+      list = [...list].sort((a, b) => (couponDday(a) ?? Number.POSITIVE_INFINITY) - (couponDday(b) ?? Number.POSITIVE_INFINITY));
     }
     return list;
   }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword]);
+
+  const closingTodayCoupon = coupons.find((coupon) =>
+    (!regionSelection.regionIds.length || regionSelection.regionIds.includes(coupon.regionId)) && couponDday(coupon) === 0,
+  );
 
   // 홈 카드 받기: 상세를 열지 않고 발급한다. 성공하면 바로 쿠폰함 사용가능으로 이동한다.
   const handleClaim = (coupon: Coupon) => {
@@ -195,13 +198,13 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
         )}
       </section>
 
-      {showDealFab ? (
+      {showDealFab && closingTodayCoupon ? (
         <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
               filterActions.setSort('deadline');
-              onOpenCoupon(coupons.find((c) => c.dday === 0) ?? coupons[0]);
+              onOpenCoupon(closingTodayCoupon);
             }}
             className="flex h-[52px] items-center gap-1.5 rounded-full bg-brand px-5 text-[16px] font-extrabold text-white shadow-fab"
           >

@@ -65,7 +65,8 @@ export default function ProfileEditor({
 
   const filteredRegions = useMemo(() => {
     const query = regionSearch.trim().toLowerCase();
-    return REGIONS.filter((region) => !query || `${region.sido} ${region.sigungu} ${region.dong} ${region.label}`.toLowerCase().includes(query));
+    if (!query) return [];
+    return REGIONS.filter((region) => `${region.sido} ${region.sigungu} ${region.dong} ${region.label}`.toLowerCase().includes(query)).slice(0, 40);
   }, [regionSearch]);
 
   if (!open) return null;
@@ -235,6 +236,7 @@ export default function ProfileEditor({
           <p className="mt-2 text-[12px] font-semibold leading-relaxed text-white/50">전국 지역은 시·도, 구, 동 이름을 함께 입력해 추가할 수 있어요.</p>
           </header>
           <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto px-4 py-2">
+            {!regionSearch.trim() ? <p className="py-8 text-center text-[15px] font-bold text-white/60">시·도, 시·군·구, 읍·면·동을 검색해 주세요.</p> : null}
             {filteredRegions.map((region) => {
               const selected = regionDraft.includes(region.label);
               return (

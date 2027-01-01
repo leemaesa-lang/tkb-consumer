@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, MapPin, Search, X } from 'lucide-react';
-import { REGIONS } from '../data/mockData';
+import { DEFAULT_REGION, REGIONS } from '../data/mockData';
 import type { RegionId, RegionSelection } from '../data/types';
 
 interface Props {
   open: boolean;
   selection: RegionSelection;
-  /** 체험단은 한 곳 선택 전용 */
   single?: boolean;
   onClose: () => void;
   onApply: (selection: RegionSelection) => void;
@@ -14,121 +13,92 @@ interface Props {
   onPickRecent?: (regionId: RegionId) => void;
 }
 
-// 최근 검색 지역은 브라우저 저장소에 두지 않고 이 패널의 메모리 상태에만 둔다.
 let recentRegionsMemory: RegionId[] = [];
-
-function loadRecent(): RegionId[] {
-  return recentRegionsMemory.filter((id) => REGIONS.some((r) => r.id === id)).slice(0, 6);
-}
-
-function saveRecent(ids: RegionId[]) {
-  recentRegionsMemory = ids.filter((id) => REGIONS.some((r) => r.id === id)).slice(0, 6);
-}
+const SIDO_OPTIONS = [...new Set(REGIONS.map((region) => region.sido))].sort((a, b) => a.localeCompare(b, 'ko'));
+const guKey = (sido: string, sigungu: string) => sigungu || (sido === '세종특별자치시' ? '세종특별자치시' : '');
 
 export default function RegionPanel({ open, selection, single = false, onClose, onApply, onNotice, onPickRecent }: Props) {
+  const initialRegion = REGIONS.find((region) => region.id === selection.regionIds[0]) ?? DEFAULT_REGION;
   const [draftIds, setDraftIds] = useState<RegionId[]>(selection.regionIds);
   const [wholeGu, setWholeGu] = useState(selection.wholeGu);
   const [query, setQuery] = useState('');
-  const [scope, setScope] = useState<'전체' | '현재 시·도' | '현재 구'>('전체');
+  const [selectedSido, setSelectedSido] = useState(initialRegion.sido);
+  const [selectedGu, setSelectedGu] = useState(guKey(initialRegion.sido, initialRegion.sigungu));
   const [recent, setRecent] = useState<RegionId[]>([]);
   const [limitNotice, setLimitNotice] = useState('');
 
   useEffect(() => {
-    if (open) {
-      setDraftIds(selection.regionIds);
-      setWholeGu(selection.wholeGu);
-      setQuery('');
-      setScope('전체');
-      setLimitNotice('');
-      setRecent(loadRecent());
-    }
+    if (!open) return;
+    const chosen = REGIONS.find((region) => region.id === selection.regionIds[0]) ?? DEFAULT_REGION;
+    setDraftIds(selection.regionIds);
+    setWholeGu(selection.wholeGu);
+    setQuery('');
+    setSelectedSido(chosen.sido);
+    setSelectedGu(guKey(chosen.sido, chosen.sigungu));
+    setLimitNotice('');
+    setRecent(recentRegionsMemory.filter((id) => REGIONS.some((region) => region.id === id)).slice(0, 6));
   }, [open, selection.regionIds, selection.wholeGu]);
 
+  const sigunguOptions = useMemo(() => [...new Set(REGIONS.filter((r) => r.sido === selectedSido).map((r) => guKey(r.sido, r.sigungu)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')), [selectedSido]);
+  const dongOptions = useMemo(() => REGIONS.filter((r) => r.sido === selectedSido && guKey(r.sido, r.sigungu) === selectedGu), [selectedSido, selectedGu]);
   const results = useMemo(() => {
-    const q = query.trim();
-    if (!q) return REGIONS;
-    return REGIONS.filter((item) => {
-      if (scope === '현재 시·도' || scope === '현재 구') {
-        // 산본 권역만 노출하는 고정 규칙상 현재 시·도·구 범위는 산본동 전체와 같다.
-        if (!item.label.includes('산본')) return false;
-      }
-      return `${item.label} ${item.detail} 경기 군포시 산본로 수리산로 번영로`.includes(q);
-    }).slice(0, 40);
-  }, [query, scope]);
+    const q = query.trim().toLowerCase();
+    if (!q) return dongOptions.slice(0, 40);
+    return REGIONS.filter((r) => `${r.sido} ${r.sigungu} ${r.dong} ${r.label}`.toLowerCase().includes(q)).slice(0, 40);
+  }, [query, dongOptions]);
 
   const toggle = (id: RegionId) => {
+    const target = REGIONS.find((region) => region.id === id);
+    if (!target) return;
     setLimitNotice('');
     if (single) {
-      setDraftIds((prev) => (prev.includes(id) ? [] : [id]));
+      setDraftIds((previous) => previous.includes(id) ? [] : [id]);
       setWholeGu(false);
       return;
     }
-    if (wholeGu) {
-      setWholeGu(false);
-      setDraftIds([id]);
-      return;
-    }
+    if (wholeGu) setWholeGu(false);
     if (draftIds.includes(id)) {
-      setDraftIds((prev) => prev.filter((v) => v !== id));
+      setDraftIds((previous) => previous.filter((value) => value !== id));
+      return;
+    }
+    const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter(Boolean);
+    if (current.length && (current.some((region) => region!.sido !== target.sido || guKey(region!.sido, region!.sigungu) !== guKey(target.sido, target.sigungu)))) {
+      setDraftIds([id]);
+      setSelectedSido(target.sido);
+      setSelectedGu(guKey(target.sido, target.sigungu));
       return;
     }
     if (draftIds.length >= 3) {
-      setLimitNotice('같은 구에서는 동네를 최대 3곳까지 선택할 수 있어요.');
+      setLimitNotice('같은 시·군·구에서는 읍·면·동을 최대 3곳까지 선택할 수 있어요.');
       return;
     }
-    setDraftIds((prev) => [...prev, id]);
+    setDraftIds((previous) => [...previous, id]);
   };
 
   const pickFromSearch = (id: RegionId) => {
-    const next = [id, ...recent.filter((v) => v !== id)].slice(0, 6);
+    const next = [id, ...recent.filter((value) => value !== id)].slice(0, 6);
     setRecent(next);
-    saveRecent(next);
+    recentRegionsMemory = next;
     onPickRecent?.(id);
-    setScope('전체');
+    const target = REGIONS.find((region) => region.id === id);
+    if (target) {
+      setSelectedSido(target.sido);
+      setSelectedGu(guKey(target.sido, target.sigungu));
+    }
     toggle(id);
   };
 
-  const clearRecent = () => {
-    setRecent([]);
-    saveRecent([]);
-  };
-
   const apply = () => {
-    const finalSelection: RegionSelection = single
-      ? { regionIds: draftIds.slice(0, 1), wholeGu: false }
-      : { regionIds: wholeGu ? [] : draftIds, wholeGu };
-    onApply(finalSelection);
-    if (single) {
-      onNotice?.(finalSelection.regionIds.length > 0 ? '체험단 타겟 지역을 적용했어요.' : '체험단 타겟 지역을 지웠어요.');
-    } else if (wholeGu) {
-      onNotice?.('구 전체를 탐색 지역으로 적용했어요.');
-    } else if (finalSelection.regionIds.length > 0) {
-      const labels = finalSelection.regionIds
-        .map((id) => REGIONS.find((r) => r.id === id)?.label ?? id)
-        .join(' · ');
-      onNotice?.(`${labels} 모임·중고장터를 찾아볼게요.`);
-    } else {
-      onNotice?.('동네 선택 없이 둘러보기로 적용했어요.');
-    }
+    const selected = REGIONS.filter((region) => region.sido === selectedSido && guKey(region.sido, region.sigungu) === selectedGu);
+    const ids = wholeGu ? selected.map((region) => region.id) : draftIds;
+    onApply({ regionIds: single ? ids.slice(0, 1) : ids, wholeGu });
+    if (single) onNotice?.(ids.length ? '체험단 타겟 지역을 적용했어요.' : '체험단 타겟 지역을 지웠어요.');
+    else if (wholeGu) onNotice?.(`${selectedGu} 전체를 탐색 지역으로 적용했어요.`);
+    else onNotice?.(ids.length ? `${ids.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ')} 지역을 적용했어요.` : '동네 선택 없이 둘러보기로 적용했어요.');
     onClose();
   };
 
-  const applyLabel = single
-    ? draftIds.length > 0
-      ? '설정 완료'
-      : '동네 선택 없이 둘러보기'
-    : wholeGu
-      ? '설정 완료 (군포시 전체)'
-      : draftIds.length > 0
-        ? `설정 완료 (총 ${draftIds.length}곳)`
-        : '동네 선택 없이 둘러보기';
-
-  const summary = wholeGu
-    ? '구 전체 선택'
-    : draftIds.length > 0
-      ? `${draftIds.length}/3곳 선택 · ${draftIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ')}`
-      : '동네 선택 없음';
-
+  const summary = wholeGu ? `${selectedSido} ${selectedGu} 전체` : draftIds.length ? draftIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ') : '동네 선택 없음';
   if (!open) return null;
 
   return (
@@ -136,185 +106,33 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
       <button type="button" aria-label="지역 선택 닫기" onClick={onClose} className="absolute inset-0 bg-black/45" />
       <div className="relative flex h-full w-full max-w-[430px] flex-col bg-white">
         <div className="flex items-center justify-between px-4 pb-2 pt-4">
-          <h2 className="text-[19px] font-extrabold text-ink">동네를 바꿔볼까요?</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="지역 선택 닫기"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink"
-          >
-            <X size={20} />
-          </button>
+          <h2 className="text-[19px] font-extrabold text-ink">지역 선택</h2>
+          <button type="button" onClick={onClose} aria-label="지역 선택 닫기" className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink"><X size={20} /></button>
         </div>
-
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           <p className="mt-1 text-[15px] font-extrabold text-ink">시·도</p>
-          <div className="mt-2 flex gap-1.5">
-            <span aria-current="true" className="flex h-10 flex-1 items-center justify-center rounded-full bg-ink px-2 text-[15px] font-extrabold text-white">
-              서울
-            </span>
+          <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-1">
+            {SIDO_OPTIONS.map((sido) => <button key={sido} type="button" aria-pressed={selectedSido === sido} onClick={() => { setSelectedSido(sido); setSelectedGu(''); setDraftIds([]); setWholeGu(false); }} className={`min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold ${selectedSido === sido ? 'bg-ink text-white' : 'bg-soft text-sub'}`}>{sido}</button>)}
           </div>
-
           <p className="mt-4 text-[15px] font-extrabold text-ink">시·군·구</p>
-          <div className="mt-2 flex gap-1.5">
-            <span aria-current="true" className="flex h-10 flex-1 items-center justify-center rounded-full bg-ink px-2 text-[15px] font-extrabold text-white">
-              강남구
-            </span>
+          <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-1">
+            {sigunguOptions.map((gu) => <button key={gu} type="button" aria-pressed={selectedGu === gu} onClick={() => { setSelectedGu(gu); setDraftIds([]); setWholeGu(false); }} className={`min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold ${selectedGu === gu ? 'bg-ink text-white' : 'bg-soft text-sub'}`}>{gu}</button>)}
           </div>
-
           <div className="mt-4 flex h-12 items-center gap-2 rounded-2xl border border-gray-200 px-3">
             <Search size={18} className="shrink-0 text-sub" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="동네명 또는 도로명으로 검색 (예: 산본1동, 산본로)"
-              aria-label="동네명 또는 도로명으로 검색"
-              className="min-w-0 flex-1 text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub"
-            />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="시·도, 시·군·구, 읍·면·동 검색" aria-label="전국 행정구역 검색" className="min-w-0 flex-1 text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub" />
           </div>
-
-          {query.trim() ? (
-            <div className="mt-3 flex gap-1.5" aria-label="검색 범위">
-              {(['전체', '현재 시·도', '현재 구'] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setScope(item)}
-                  aria-pressed={scope === item}
-                  className={`flex h-9 items-center justify-center rounded-full px-3.5 text-[14px] leading-none ${scope === item ? 'bg-ink font-extrabold text-white' : 'bg-soft font-bold text-sub'}`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {query.trim() && results.length === 0 ? (
-            <p className="py-8 text-center text-[15px] font-extrabold leading-relaxed text-sub">
-              일치하는 행정동이 없어요. 시·도, 구, 동 이름으로 다시 검색해 보세요.
-            </p>
-          ) : query.trim() ? (
-            <ul className="mt-3 divide-y divide-line" aria-label="행정동 검색 결과">
-              {results.map((item) => {
-                const active = draftIds.includes(item.id);
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => pickFromSearch(item.id)}
-                      aria-pressed={active}
-                      className="flex w-full items-center gap-2 py-3 text-left"
-                    >
-                      <MapPin size={18} className="shrink-0 text-brand" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[16px] font-extrabold text-ink">{item.label}</span>
-                        <span className="block truncate text-[13px] font-semibold text-sub">경기 군포시 · {item.detail}</span>
-                      </span>
-                      {active ? <span className="shrink-0 text-[13px] font-extrabold text-brand">선택됨</span> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <>
-              <ul className="mt-3 grid grid-cols-2 gap-[7px]" aria-label="동네 목록">
-                {REGIONS.map((item) => {
-                  const active = draftIds.includes(item.id);
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => toggle(item.id)}
-                        aria-pressed={active}
-                        className={`flex min-h-[60px] w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left ${
-                          active ? 'border-brand bg-brand-light' : 'border-line bg-white'
-                        }`}
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand">
-                          <MapPin size={18} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[16px] font-extrabold text-ink">{item.label}</span>
-                          <span className="block truncate text-[13px] font-semibold text-sub">{item.detail}</span>
-                        </span>
-                        {active ? (
-                          <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-extrabold text-brand">
-                            <Check size={16} /> 선택됨
-                          </span>
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {!single ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWholeGu((prev) => !prev);
-                    setLimitNotice('');
-                  }}
-                  aria-pressed={wholeGu}
-                  className={`mt-3 flex min-h-[52px] w-full items-center justify-between rounded-2xl border px-4 py-2 text-left ${
-                    wholeGu ? 'border-brand bg-brand-light' : 'border-line bg-white'
-                  }`}
-                >
-                  <span>
-                    <span className="block text-[16px] font-extrabold text-ink">구 전체 선택</span>
-                    <span className="block text-[13px] font-semibold text-sub">
-                      {wholeGu ? '구 전체가 선택되어 있어요. 누르면 해제돼요.' : '군포시 산본 권역 전체를 대상으로 봐요.'}
-                    </span>
-                  </span>
-                  {wholeGu ? <Check size={20} className="shrink-0 text-brand" /> : null}
-                </button>
-              ) : null}
-            </>
-          )}
-
+          <p className="mt-4 text-[15px] font-extrabold text-ink">읍·면·동</p>
+          {results.length ? <ul className="mt-2 divide-y divide-line" aria-label="읍면동 목록">{results.map((region) => {
+            const active = draftIds.includes(region.id);
+            return <li key={region.id}><button type="button" onClick={() => pickFromSearch(region.id)} aria-pressed={active} className="flex min-h-14 w-full items-center gap-2 text-left"><MapPin size={18} className="shrink-0 text-brand" /><span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-extrabold text-ink">{region.label}</span><span className="block truncate text-[13px] font-semibold text-sub">{region.detail}</span></span>{active ? <Check size={17} className="text-brand" /> : null}</button></li>;
+          })}</ul> : <p className="py-8 text-center text-[15px] font-bold text-sub">검색 결과가 없어요.</p>}
+          {!single && selectedGu ? <button type="button" aria-pressed={wholeGu} onClick={() => { setWholeGu((value) => !value); setDraftIds([]); }} className="mt-3 min-h-12 w-full rounded-xl border border-line px-4 text-left text-[15px] font-bold text-ink">{wholeGu ? `${selectedGu} 전체 선택됨` : `${selectedGu} 전체 선택`}</button> : null}
           {limitNotice ? <p className="mt-3 text-[14px] font-bold text-brand">{limitNotice}</p> : null}
-
-          <p className="mt-4 text-[15px] font-extrabold text-ink">{summary}</p>
-
-          {recent.length > 0 ? (
-            <div className="mt-4">
-              <div className="flex items-center justify-between">
-                <p className="text-[15px] font-extrabold text-ink">최근 검색</p>
-                <button type="button" onClick={clearRecent} className="text-[14px] font-bold text-sub">
-                  전체 삭제
-                </button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {recent.map((id) => {
-                  const item = REGIONS.find((r) => r.id === id);
-                  if (!item) return null;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => toggle(id)}
-                      aria-pressed={draftIds.includes(id)}
-                      className={`flex h-9 items-center justify-center rounded-full px-3 text-[14px] leading-none ${draftIds.includes(id) ? 'bg-ink font-extrabold text-white' : 'bg-soft font-bold text-sub'}`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
+          <p className="mt-4 text-[14px] font-bold text-sub">{summary}</p>
+          {recent.length ? <div className="mt-4"><div className="flex items-center justify-between"><p className="text-[15px] font-extrabold text-ink">최근 검색</p><button type="button" onClick={() => { setRecent([]); recentRegionsMemory = []; }} className="text-[14px] font-bold text-sub">전체 삭제</button></div><div className="mt-2 flex flex-wrap gap-1.5">{recent.map((id) => { const region = REGIONS.find((r) => r.id === id); return region ? <button key={id} type="button" onClick={() => toggle(id)} className="rounded-full bg-soft px-3 py-2 text-[14px] font-bold text-sub">{region.label}</button> : null; })}</div></div> : null}
         </div>
-
-        <div className="shrink-0 px-4 pb-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-          <button
-            type="button"
-            onClick={apply}
-            className="flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
-          >
-            {applyLabel}
-          </button>
-        </div>
+        <div className="shrink-0 px-4 pb-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}><button type="button" onClick={apply} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">설정 완료</button></div>
       </div>
     </div>
   );

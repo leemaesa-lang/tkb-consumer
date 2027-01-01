@@ -1,5 +1,5 @@
 export type MainTab = 'home' | 'wallet' | 'experience' | 'community' | 'profile';
-export type RegionId = 'sanbon' | 'sanbon1' | 'sanbon2';
+export type RegionId = string;
 export type CouponStatus = 'available' | 'owned' | 'ended';
 export type SortKey = 'distance' | 'discount' | 'popular' | 'deadline' | 'jobs';
 
@@ -16,8 +16,8 @@ export interface Region {
   /** 동 이름 */
   dong: string;
   /** 동네 중심 좌표(거리 근사·폴백 판정용) */
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   /** 내장 행정동 경계 다각형 [위도, 경도][] 목록 */
   boundary?: Array<Array<[number, number]>>;
 }
@@ -48,7 +48,8 @@ export interface Coupon {
   distanceKm: number;
   rating: number;
   reviewCount: number;
-  dday: number;
+  usageStartDate?: string;
+  usageEndDate?: string;
   popularity: number;
   status: CouponStatus;
   thumbBg: string;

@@ -62,7 +62,7 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
             autoFocus
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="산본동 매장, 메뉴, 쿠폰 검색"
+            placeholder="지역, 매장, 메뉴, 쿠폰 검색"
             className="h-11 w-full min-w-0 text-[16px] font-bold leading-[1.4] outline-none placeholder:font-semibold placeholder:text-sub"
           />
           {query ? (
