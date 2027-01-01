@@ -43,6 +43,9 @@ interface PublicCouponDto {
   claimed_count?: number | null;
   region_codes?: string[] | null;
   store_name?: string | null;
+  address?: string | null;
+  category_id?: string | null;
+  sub_category?: string | null;
   rules?: unknown;
 }
 
@@ -87,6 +90,9 @@ function mapPublicCoupon(value: unknown): Coupon {
     status: mapStatus(dto.status),
     apiStatus: dto.status,
     ...(typeof dto.store_name === 'string' && dto.store_name ? { storeName: dto.store_name } : {}),
+    ...(typeof dto.address === 'string' && dto.address.trim() ? { address: dto.address.trim() } : {}),
+    ...(typeof dto.category_id === 'string' && dto.category_id ? { categoryId: dto.category_id } : {}),
+    ...(typeof dto.sub_category === 'string' && dto.sub_category ? { subCategory: dto.sub_category } : {}),
     ...(typeof dto.image_url === 'string' && dto.image_url ? { imageUrl: dto.image_url } : {}),
     ...(typeof dto.thumbnail_url === 'string' && dto.thumbnail_url ? { thumbnailUrl: dto.thumbnail_url } : {}),
     ...(typeof dto.video_url === 'string' && dto.video_url ? { videoUrl: dto.video_url } : {}),

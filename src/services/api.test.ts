@@ -31,6 +31,9 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
       title: '할인 쿠폰',
       status: 'published',
       store_name: '가게',
+      address: '서울특별시 강남구 테헤란로 1, 101호',
+      category_id: 'food',
+      sub_category: '한식',
       region_codes: ['1168010100', '1168010300'],
       image_url: 'https://assets.example.test/coupon.webp',
       discount_type: 'fixed',
@@ -45,6 +48,9 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
     assert.equal(coupons[0].status, 'available');
     assert.equal(coupons[0].apiStatus, 'published');
     assert.equal(coupons[0].storeName, '가게');
+    assert.equal(coupons[0].address, '서울특별시 강남구 테헤란로 1, 101호');
+    assert.equal(coupons[0].categoryId, 'food');
+    assert.equal(coupons[0].subCategory, '한식');
     assert.deepEqual(coupons[0].regionCodes, ['1168010100', '1168010300']);
     assert.equal(coupons[0].imageUrl, 'https://assets.example.test/coupon.webp');
     assert.deepEqual(coupons[0].rules, ['1인 1회']);
