@@ -40,6 +40,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
   }, [coupon?.id]);
 
   if (!coupon) return null;
+  const exhausted = coupon.status === 'ended' || coupon.stock === 0;
 
   const giftCoupon = async () => {
     const text = `${coupon.storeName} 쿠폰을 선물할게요. ${coupon.benefit} (${coupon.address})`;
@@ -219,7 +220,7 @@ export default function CouponDetailSheet({ coupon, reviews = [], liked, owned, 
               <CalendarCheck size={17} /> 예약
             </button>
           ) : null}
-          {coupon.status === 'ended' ? (
+          {exhausted ? (
             <span className="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 text-[17px] font-extrabold text-sub">마감</span>
           ) : coupon.isJob ? (
             jobCancelled ? (

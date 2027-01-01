@@ -260,7 +260,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
               <div className="flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={() => (step === 1 ? setChannel('') : setStep(step - 1))}
+                  onClick={() => setStep(step === 1 ? 0 : step - 1)}
                   aria-label="뒤로"
                   className="flex h-11 w-11 items-center justify-center rounded-full active:bg-gray-100"
                 >

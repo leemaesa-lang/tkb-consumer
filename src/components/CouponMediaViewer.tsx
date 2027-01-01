@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, MapPin, Navigation, X } from 'lucide-react';
+import { Copy, MapPin, Navigation, X } from 'lucide-react';
 import type { Coupon } from '../data/types';
 import { formatWon } from '../utils/format';
 import { ThumbImage } from './CategoryIcon';
@@ -12,7 +12,6 @@ interface Props {
 }
 
 export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: Props) {
-  const [index, setIndex] = useState(0);
   const [copyMessage, setCopyMessage] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
   const [claimError, setClaimError] = useState('');
@@ -21,7 +20,6 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
   // 사진을 눌러 뷰어가 열리면 아래로 내려가지 않고 무조건 최상단에서 시작한다.
   // 렌더링 직후가 아닌 화면에 그려지기 전에 초기화해 스크롤이 아래로 끌려 내려가는 현상을 막는다.
   useLayoutEffect(() => {
-    setIndex(0);
     setCopyMessage('');
     setLocationOpen(false);
     setClaimError('');
@@ -34,9 +32,7 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
 
   if (!coupon) return null;
 
-  const mediaCount = 3;
   const ended = coupon.status === 'ended' || coupon.stock === 0;
-  const move = (delta: number) => setIndex((current) => (current + delta + mediaCount) % mediaCount);
 
   const copyAddress = async () => {
     try {
@@ -62,20 +58,9 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
         </div>
 
         <div className="relative h-[34dvh] min-h-[120px] max-h-[220px] shrink-0 overflow-hidden bg-black">
-          <div key={`${coupon.id}-${index}`} className="h-full w-full" style={{ backgroundColor: coupon.thumbBg }}>
-            <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} />
+          <div className="h-full w-full" style={{ backgroundColor: coupon.thumbBg }}>
+            <ThumbImage categoryId={coupon.categoryId} subCategory={coupon.subCategory} bg={coupon.thumbBg} imageUrl={coupon.imageUrl} />
           </div>
-          {mediaCount > 1 ? (
-            <>
-              <button type="button" onClick={() => move(-1)} aria-label="이전 사진" className="absolute left-[10px] top-1/2 flex h-[34px] w-[34px] -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-black/50 text-white active:opacity-70">
-                <ChevronLeft size={18} />
-              </button>
-              <button type="button" onClick={() => move(1)} aria-label="다음 사진" className="absolute right-[10px] top-1/2 flex h-[34px] w-[34px] -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-black/50 text-white active:opacity-70">
-                <ChevronRight size={18} />
-              </button>
-              <span className="absolute bottom-2 right-3 text-[13px] font-bold text-white/70">{index + 1} / {mediaCount}</span>
-            </>
-          ) : null}
         </div>
 
         <div ref={scrollRef} className="smooth-scroll min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
@@ -90,12 +75,6 @@ export default function CouponMediaViewer({ coupon, owned, onClose, onClaim }: P
             </button>
             <button type="button" onClick={() => setLocationOpen(true)} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
               <MapPin size={15} /> 매장 위치
-            </button>
-            <button type="button" onClick={copyAddress} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
-              <MapPin size={15} /> 주소 복사하기
-            </button>
-            <button type="button" onClick={() => setLocationOpen(true)} className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-2 text-[14px] font-extrabold text-white active:opacity-70">
-              <Navigation size={15} /> 위치 안내 보기
             </button>
           </div>
           {copyMessage ? <p className="mt-2 text-[14px] font-extrabold text-white/80">{copyMessage}</p> : null}

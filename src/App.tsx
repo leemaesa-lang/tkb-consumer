@@ -187,7 +187,6 @@ export default function App() {
                 setTab('community');
               }}
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
-              onOpenReview={(coupon) => setDetailCouponId(coupon.id)}
               onExperienceChat={(exp) => {
                 const roomId = communityActions.ensureExperienceChat(exp);
                 communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });

@@ -21,7 +21,6 @@ interface Props {
   onReserve: (coupon: Coupon) => void;
   onChat: (coupon: Coupon) => void;
   onOpenCoupon: (coupon: Coupon) => void;
-  onOpenReview?: (coupon: Coupon) => void;
   onExperienceChat?: (exp: Experience) => void;
   walletTab?: string;
   onWalletTabChange?: (tab: string) => void;
@@ -30,7 +29,7 @@ interface Props {
 const TABS = ['사용가능', '찜', '지원알바', '체험단', '완료'] as const;
 type Tab = (typeof TABS)[number];
 
-export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenReview, onExperienceChat, walletTab, onWalletTabChange }: Props) {
+export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onExperienceChat, walletTab, onWalletTabChange }: Props) {
   const state = useAppStore();
   const {
     wallet,
@@ -335,13 +334,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onOpenRe
                         <button
                           type="button"
                           onClick={() => {
-                            const found = coupons.find((c) => c.id === item.couponId);
-                            if (found && onOpenReview) {
-                              onOpenReview(found);
-                            } else {
-                              setReviewTargetId(item.couponId);
-                              setReviewText('');
-                            }
+                            setReviewTargetId(item.couponId);
+                            setReviewText('');
                           }}
                           className="flex h-10 flex-1 items-center justify-center rounded-xl bg-brand text-[14px] font-extrabold text-white"
                         >
