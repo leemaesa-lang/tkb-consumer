@@ -16,6 +16,8 @@ interface Props {
 let recentRegionsMemory: RegionId[] = [];
 const SIDO_OPTIONS = [...new Set(REGIONS.map((region) => region.sido))].sort((a, b) => a.localeCompare(b, 'ko'));
 const guKey = (sido: string, sigungu: string) => sigungu || (sido === '세종특별자치시' ? '세종특별자치시' : '');
+const normalize = (value: string) => value.trim().toLocaleLowerCase('ko');
+const regionsFor = (sido: string, gu: string) => REGIONS.filter((region) => region.sido === sido && guKey(region.sido, region.sigungu) === gu);
 
 export default function RegionPanel({ open, selection, single = false, onClose, onApply, onNotice, onPickRecent }: Props) {
   const initialRegion = REGIONS.find((region) => region.id === selection.regionIds[0]) ?? DEFAULT_REGION;
@@ -39,12 +41,12 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
     setRecent(recentRegionsMemory.filter((id) => REGIONS.some((region) => region.id === id)).slice(0, 6));
   }, [open, selection.regionIds, selection.wholeGu]);
 
-  const sigunguOptions = useMemo(() => [...new Set(REGIONS.filter((r) => r.sido === selectedSido).map((r) => guKey(r.sido, r.sigungu)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')), [selectedSido]);
-  const dongOptions = useMemo(() => REGIONS.filter((r) => r.sido === selectedSido && guKey(r.sido, r.sigungu) === selectedGu), [selectedSido, selectedGu]);
+  const sigunguOptions = useMemo(() => [...new Set(REGIONS.filter((region) => region.sido === selectedSido).map((region) => guKey(region.sido, region.sigungu)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')), [selectedSido]);
+  const dongOptions = useMemo(() => regionsFor(selectedSido, selectedGu), [selectedSido, selectedGu]);
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return dongOptions.slice(0, 40);
-    return REGIONS.filter((r) => `${r.sido} ${r.sigungu} ${r.dong} ${r.label}`.toLowerCase().includes(q)).slice(0, 40);
+    const q = normalize(query);
+    if (!q) return dongOptions;
+    return REGIONS.filter((region) => normalize(`${region.sido} ${region.sigungu} ${region.dong} ${region.label}`).includes(q)).slice(0, 40);
   }, [query, dongOptions]);
 
   const toggle = (id: RegionId) => {
@@ -62,10 +64,8 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
       return;
     }
     const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter(Boolean);
-    if (current.length && (current.some((region) => region!.sido !== target.sido || guKey(region!.sido, region!.sigungu) !== guKey(target.sido, target.sigungu)))) {
+    if (current.length && current.some((region) => region!.sido !== target.sido || guKey(region!.sido, region!.sigungu) !== guKey(target.sido, target.sigungu))) {
       setDraftIds([id]);
-      setSelectedSido(target.sido);
-      setSelectedGu(guKey(target.sido, target.sigungu));
       return;
     }
     if (draftIds.length >= 3) {
@@ -76,29 +76,65 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
   };
 
   const pickFromSearch = (id: RegionId) => {
+    const target = REGIONS.find((region) => region.id === id);
+    if (!target) return;
     const next = [id, ...recent.filter((value) => value !== id)].slice(0, 6);
     setRecent(next);
     recentRegionsMemory = next;
     onPickRecent?.(id);
-    const target = REGIONS.find((region) => region.id === id);
-    if (target) {
-      setSelectedSido(target.sido);
-      setSelectedGu(guKey(target.sido, target.sigungu));
+    setSelectedSido(target.sido);
+    setSelectedGu(guKey(target.sido, target.sigungu));
+    setQuery('');
+    setLimitNotice('');
+    if (single) {
+      setDraftIds([id]);
+      setWholeGu(false);
+      return;
     }
-    toggle(id);
+    const current = draftIds.map((value) => REGIONS.find((region) => region.id === value)).filter(Boolean);
+    if (wholeGu || current.some((region) => region!.sido !== target.sido || guKey(region!.sido, region!.sigungu) !== guKey(target.sido, target.sigungu))) {
+      setDraftIds([id]);
+      setWholeGu(false);
+    } else if (draftIds.includes(id)) {
+      setDraftIds((previous) => previous.filter((value) => value !== id));
+    } else if (draftIds.length < 3) {
+      setDraftIds((previous) => [...previous, id]);
+    } else {
+      setLimitNotice('같은 시·군·구에서는 읍·면·동을 최대 3곳까지 선택할 수 있어요.');
+    }
+  };
+
+  const selectSido = (sido: string) => {
+    const firstGu = [...new Set(REGIONS.filter((region) => region.sido === sido).map((region) => guKey(region.sido, region.sigungu)))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'))[0] ?? '';
+    const firstDong = regionsFor(sido, firstGu)[0];
+    setSelectedSido(sido);
+    setSelectedGu(firstGu);
+    setDraftIds(firstDong ? [firstDong.id] : []);
+    setWholeGu(false);
+    setQuery('');
+    setLimitNotice('');
+  };
+
+  const selectGu = (gu: string) => {
+    const firstDong = regionsFor(selectedSido, gu)[0];
+    setSelectedGu(gu);
+    setDraftIds(firstDong ? [firstDong.id] : []);
+    setWholeGu(false);
+    setQuery('');
+    setLimitNotice('');
   };
 
   const apply = () => {
-    const selected = REGIONS.filter((region) => region.sido === selectedSido && guKey(region.sido, region.sigungu) === selectedGu);
+    const selected = regionsFor(selectedSido, selectedGu);
     const ids = wholeGu ? selected.map((region) => region.id) : draftIds;
     onApply({ regionIds: single ? ids.slice(0, 1) : ids, wholeGu });
     if (single) onNotice?.(ids.length ? '체험단 타겟 지역을 적용했어요.' : '체험단 타겟 지역을 지웠어요.');
     else if (wholeGu) onNotice?.(`${selectedGu} 전체를 탐색 지역으로 적용했어요.`);
-    else onNotice?.(ids.length ? `${ids.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ')} 지역을 적용했어요.` : '동네 선택 없이 둘러보기로 적용했어요.');
+    else onNotice?.(ids.length ? `${ids.map((id) => REGIONS.find((region) => region.id === id)?.label ?? id).join(' · ')} 지역을 적용했어요.` : '동네 선택 없이 둘러보기로 적용했어요.');
     onClose();
   };
 
-  const summary = wholeGu ? `${selectedSido} ${selectedGu} 전체` : draftIds.length ? draftIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ') : '동네 선택 없음';
+  const summary = wholeGu ? `${selectedSido} ${selectedGu} 전체` : draftIds.length ? draftIds.map((id) => REGIONS.find((region) => region.id === id)?.label ?? id).join(' · ') : '동네 선택 없음';
   if (!open) return null;
 
   return (
@@ -110,14 +146,14 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
           <button type="button" onClick={onClose} aria-label="지역 선택 닫기" className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink"><X size={20} /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <p className="mt-1 text-[15px] font-extrabold text-ink">시·도</p>
-          <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-1">
-            {SIDO_OPTIONS.map((sido) => <button key={sido} type="button" aria-pressed={selectedSido === sido} onClick={() => { setSelectedSido(sido); setSelectedGu(''); setDraftIds([]); setWholeGu(false); }} className={`min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold ${selectedSido === sido ? 'bg-ink text-white' : 'bg-soft text-sub'}`}>{sido}</button>)}
-          </div>
-          <p className="mt-4 text-[15px] font-extrabold text-ink">시·군·구</p>
-          <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-1">
-            {sigunguOptions.map((gu) => <button key={gu} type="button" aria-pressed={selectedGu === gu} onClick={() => { setSelectedGu(gu); setDraftIds([]); setWholeGu(false); }} className={`min-h-10 shrink-0 rounded-full px-3 text-[14px] font-bold ${selectedGu === gu ? 'bg-ink text-white' : 'bg-soft text-sub'}`}>{gu}</button>)}
-          </div>
+          <label className="mt-2 block text-[15px] font-extrabold text-ink" htmlFor="region-sido">시·도</label>
+          <select id="region-sido" value={selectedSido} onChange={(event) => selectSido(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] font-bold text-ink">
+            {SIDO_OPTIONS.map((sido) => <option key={sido} value={sido}>{sido}</option>)}
+          </select>
+          <label className="mt-4 block text-[15px] font-extrabold text-ink" htmlFor="region-sigungu">시·군·구</label>
+          <select id="region-sigungu" value={selectedGu} onChange={(event) => selectGu(event.target.value)} disabled={!sigunguOptions.length} className="mt-2 h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] font-bold text-ink disabled:opacity-50">
+            {sigunguOptions.map((gu) => <option key={gu} value={gu}>{gu}</option>)}
+          </select>
           <div className="mt-4 flex h-12 items-center gap-2 rounded-2xl border border-gray-200 px-3">
             <Search size={18} className="shrink-0 text-sub" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="시·도, 시·군·구, 읍·면·동 검색" aria-label="전국 행정구역 검색" className="min-w-0 flex-1 text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub" />
@@ -130,7 +166,7 @@ export default function RegionPanel({ open, selection, single = false, onClose, 
           {!single && selectedGu ? <button type="button" aria-pressed={wholeGu} onClick={() => { setWholeGu((value) => !value); setDraftIds([]); }} className="mt-3 min-h-12 w-full rounded-xl border border-line px-4 text-left text-[15px] font-bold text-ink">{wholeGu ? `${selectedGu} 전체 선택됨` : `${selectedGu} 전체 선택`}</button> : null}
           {limitNotice ? <p className="mt-3 text-[14px] font-bold text-brand">{limitNotice}</p> : null}
           <p className="mt-4 text-[14px] font-bold text-sub">{summary}</p>
-          {recent.length ? <div className="mt-4"><div className="flex items-center justify-between"><p className="text-[15px] font-extrabold text-ink">최근 검색</p><button type="button" onClick={() => { setRecent([]); recentRegionsMemory = []; }} className="text-[14px] font-bold text-sub">전체 삭제</button></div><div className="mt-2 flex flex-wrap gap-1.5">{recent.map((id) => { const region = REGIONS.find((r) => r.id === id); return region ? <button key={id} type="button" onClick={() => toggle(id)} className="rounded-full bg-soft px-3 py-2 text-[14px] font-bold text-sub">{region.label}</button> : null; })}</div></div> : null}
+          {recent.length ? <div className="mt-4"><div className="flex items-center justify-between"><p className="text-[15px] font-extrabold text-ink">최근 검색</p><button type="button" onClick={() => { setRecent([]); recentRegionsMemory = []; }} className="text-[14px] font-bold text-sub">전체 삭제</button></div><div className="mt-2 flex flex-wrap gap-1.5">{recent.map((id) => { const region = REGIONS.find((region) => region.id === id); return region ? <button key={id} type="button" onClick={() => pickFromSearch(id)} className="rounded-full bg-soft px-3 py-2 text-[14px] font-bold text-sub">{region.label}</button> : null; })}</div></div> : null}
         </div>
         <div className="shrink-0 px-4 pb-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}><button type="button" onClick={apply} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white">설정 완료</button></div>
       </div>
