@@ -115,6 +115,8 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
 async function requestJson(
   url: string,
   init: RequestInit,
@@ -122,7 +124,7 @@ async function requestJson(
   const controller = new AbortController();
   const timeoutId = globalThis.setTimeout(() => controller.abort(), 12_000);
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${API_BASE_URL}${url}`, {
       ...init,
       cache: 'no-store',
       credentials: 'omit',

@@ -246,6 +246,7 @@ export default function App() {
         <TopBar
           region={state.region}
           regionLabel={regionLabel}
+          staging={import.meta.env?.VITE_APP_VARIANT === 'staging'}
           hideRegion={tab === 'profile'}
           unreadCount={unreadCount}
           onRegionClick={() => setRegionOpen(true)}
