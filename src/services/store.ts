@@ -222,17 +222,24 @@ export class MockStore {
    * 사용자가 직접 고른 지역이 있으면 덮어쓰지 않는다(수동 선택 우선).
    * 원시 좌표는 거리순 정렬에만 쓰고 저장소에 두지 않는다.
    */
-  applyGpsRegion(region: Region, position: { lat: number; lng: number; accuracy: number }): boolean {
-    if (this.state.manualRegionSelected) return false;
-    const selection: RegionSelection = { regionIds: [region.id], wholeGu: false };
+  updateGpsPosition(position: { lat: number; lng: number; accuracy: number }, mappedRegion: Region | null): boolean {
+    if (this.state.manualRegionSelected || !mappedRegion) {
+      this.setState({ gpsPosition: position });
+      return false;
+    }
+    const selection: RegionSelection = { regionIds: [mappedRegion.id], wholeGu: false };
     this.setState({
       regionSelection: selection,
       communityRegionSelection: selection,
-      region,
-      commonRegionCode: region.code,
+      region: mappedRegion,
+      commonRegionCode: mappedRegion.code,
       gpsPosition: position,
     });
     return true;
+  }
+
+  applyGpsRegion(region: Region, position: { lat: number; lng: number; accuracy: number }): boolean {
+    return this.updateGpsPosition(position, region);
   }
 
   setExperienceRegion(regionId: RegionId | null) {

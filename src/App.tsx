@@ -20,13 +20,32 @@ import WalletScreen from './screens/WalletScreen';
 import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
-import { getCurrentRegion } from './services/location';
+import { getCurrentPosition, regionAtPosition, watchCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
   useEffect(() => {
     void couponActions.loadPublicCoupons();
+  }, []);
+  const gpsPermissionErrorRef = useRef(false);
+  useEffect(() => {
+    const stopWatching = watchCurrentPosition(
+      (position) => {
+        const regionChanged = appStore.updateGpsPosition(position, regionAtPosition(position));
+        if (regionChanged || gpsPermissionErrorRef.current) {
+          gpsPermissionErrorRef.current = false;
+          regionActions.setNotice('');
+        }
+      },
+      (error) => {
+        if (!error || error.code === 1) {
+          gpsPermissionErrorRef.current = true;
+          regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
+        }
+      },
+    );
+    return stopWatching;
   }, []);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
@@ -123,11 +142,16 @@ export default function App() {
     // 권한 거부·오차 초과·경계 걸침이면 기존 지역을 그대로 유지한다.
     if (locating) return;
     setLocating(true);
-    void getCurrentRegion()
-      .then((found) => {
-        if (found) {
-          appStore.applyGpsRegion(found.region, found.position);
-          regionActions.setNotice('');
+    void getCurrentPosition()
+      .then((position) => {
+        if (position) {
+          const mappedRegion = regionAtPosition(position);
+          appStore.updateGpsPosition(position, mappedRegion);
+          if (mappedRegion) {
+            regionActions.setNotice('');
+          } else {
+            regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
+          }
         } else {
           regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
         }

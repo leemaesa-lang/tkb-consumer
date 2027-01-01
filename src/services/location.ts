@@ -10,6 +10,7 @@ import type { Region } from '../data/types';
  */
 export const MAX_GPS_ACCURACY_METERS = 500;
 const KOREA_BOUNDS = { minLat: 33, maxLat: 43, minLng: 124, maxLng: 132 };
+const REGIONS_WITH_BOUNDARIES = REGIONS.filter((region) => Boolean(region.boundary?.length));
 
 export interface GpsPosition {
   lat: number;
@@ -43,6 +44,39 @@ export function isValidKoreaPosition(pos: GpsPosition): boolean {
     pos.accuracy >= 0 &&
     pos.accuracy <= MAX_GPS_ACCURACY_METERS
   );
+}
+
+/** 앱이 열린 동안만 위치를 구독한다. 좌표는 호출자 메모리에서만 사용한다. */
+export function watchCurrentPosition(
+  onPosition: (position: GpsPosition) => void,
+  onError: (error: GeolocationPositionError | null) => void,
+  geolocation: Geolocation | null = typeof navigator === 'undefined' ? null : navigator.geolocation,
+): () => void {
+  if (!geolocation) {
+    onError(null);
+    return () => undefined;
+  }
+
+  let watchId: number;
+  try {
+    watchId = geolocation.watchPosition(
+      (result) => {
+        const position = {
+          lat: result.coords.latitude,
+          lng: result.coords.longitude,
+          accuracy: result.coords.accuracy,
+        };
+        if (isValidKoreaPosition(position)) onPosition(position);
+      },
+      onError,
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 },
+    );
+  } catch {
+    onError(null);
+    return () => undefined;
+  }
+
+  return () => geolocation.clearWatch(watchId);
 }
 
 /** 점이 다각형 안에 있는지 검사한다(경계 위는 걸침으로 본다). */
@@ -90,8 +124,7 @@ function minBoundaryDistanceMeters(pos: GpsPosition, region: Region): number {
 export function regionAtPosition(pos: GpsPosition): Region | null {
   if (!isValidKoreaPosition(pos)) return null;
   // 경계 자료가 있는 행정동만 판정한다. 경계·좌표가 없는 지역은 임의 지정하지 않는다.
-  const dongRegions = REGIONS.filter((region) => Boolean(region.boundary?.length));
-  const hits = dongRegions.filter((region) => (region.boundary ?? []).some((ring) => pointInPolygon(pos.lat, pos.lng, ring)));
+  const hits = REGIONS_WITH_BOUNDARIES.filter((region) => (region.boundary ?? []).some((ring) => pointInPolygon(pos.lat, pos.lng, ring)));
   if (hits.length !== 1) return null;
   const hit = hits[0];
   if (!/^\d{10}$/.test(hit.code)) return null;

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port 3000 --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test src/utils/format.test.mjs src/services/api.test.ts",
+    "test": "tsx --test src/utils/format.test.mjs src/services/api.test.ts src/services/location.test.ts",
     "preview": "vite preview --port 3000 --host 0.0.0.0"
   },
   "dependencies": {
