@@ -4,6 +4,11 @@ import {
   CouponApiError,
   HttpCouponService,
 } from './api.ts';
+import {
+  markCouponCancelled,
+  markCouponClaimed,
+  mergeCouponRows,
+} from './couponPresentation.ts';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -91,4 +96,27 @@ test('401·403·404·409·503 응답 상태와 서버 오류 코드를 보존한
       error instanceof CouponApiError && error.status === status
       && error.serverCode === 'PIN_VERIFIER_UNAVAILABLE');
   }
+});
+
+test('서버 쿠폰 행은 실제 제공 필드만 표시하고 claim/cancel 성공 상태를 메모리에서 관리한다', () => {
+  const coupon = {
+    id: 7,
+    title: '쿠폰',
+    status: 'published' as const,
+    createdAt: '2027-01-01T00:00:00Z',
+  };
+  const listed = mergeCouponRows([coupon], []);
+  assert.deepEqual(listed, [{ ...coupon, claimId: null }]);
+  assert.equal('storeName' in listed[0], false);
+  assert.equal('price' in listed[0], false);
+  assert.equal('expiresAt' in listed[0], false);
+
+  const claimed = markCouponClaimed(listed, { id: 19, couponId: 7, status: 'claimed' });
+  assert.equal(claimed[0].status, 'claimed');
+  assert.equal(claimed[0].claimId, 19);
+  assert.deepEqual(mergeCouponRows([coupon], claimed), [{ ...coupon, status: 'claimed', claimId: 19 }]);
+
+  const cancelled = markCouponCancelled(claimed, { id: 19, status: 'cancelled' });
+  assert.equal(cancelled[0].status, 'cancelled');
+  assert.equal(cancelled[0].claimId, null);
 });

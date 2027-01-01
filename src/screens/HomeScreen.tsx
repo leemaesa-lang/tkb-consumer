@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
+import ApiCouponPanel from '../components/ApiCouponPanel';
 import CouponCard from '../components/CouponCard';
 import { CATEGORIES, REGIONS } from '../data/mockData';
 import { distanceMeters } from '../services/location';
@@ -81,6 +82,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
 
   return (
     <div className="relative pb-28">
+      <ApiCouponPanel />
       {regionNotice ? (
         <div className="border-b border-line bg-white px-4 py-2.5">
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3 ring-1 ring-line">
