@@ -77,13 +77,13 @@ export default function App() {
   const [locating, setLocating] = useState(false);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
-  const regionLabel = state.regionSelection.wholeGu
-    ? `${state.region.sigungu || state.region.sido} 전체`
-    : state.regionSelection.regionIds.length > 0
-      ? (state.gpsPosition && !state.manualRegionSelected && state.region.sigungu
-        ? `${state.region.sigungu} ${state.region.label}`
-        : state.region.label)
-      : '동네 선택';
+  const regionLabel = state.gpsPosition && !state.manualRegionSelected
+    ? state.region.label
+    : state.regionSelection.wholeGu
+      ? `${state.region.sigungu || state.region.sido} 전체`
+      : state.regionSelection.regionIds.length > 0
+        ? state.region.label
+        : '동네 선택';
   const detailCoupon = detailCouponId ? (state.coupons.find((c) => c.id === detailCouponId) ?? null) : null;
   const mediaCoupon = mediaCouponId ? (state.coupons.find((c) => c.id === mediaCouponId) ?? null) : null;
   const reserveCoupon = reserveCouponId
