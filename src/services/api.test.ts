@@ -163,3 +163,61 @@ test('토큰 없는 청구는 네트워크 요청 없이 거부한다', async ()
     assert.equal(calls, 0);
   });
 });
+
+test('숫자 서버 청구 ID를 문자열로 정규화해 쿠폰함에 보관한다', async () => {
+  await withFetch((input) => {
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ id: 19, coupon_id: 'coupon-uuid', status: 'claimed' });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    assert.deepEqual(await couponService.claimCoupon('coupon-uuid'), {
+      id: '19', coupon_id: 'coupon-uuid', status: 'claimed',
+    });
+  });
+});
+
+test('숫자 청구 ID 취소는 인증 Bearer와 확정된 경로를 사용하고 소문자 cancelled를 검증한다', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ id: 19, status: 'cancelled' });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    assert.deepEqual(await couponService.cancelClaim('19'), { id: '19', status: 'cancelled' });
+    assert.equal(requests[1].url, '/api/v1/claims/19/cancel');
+    assert.equal(requests[1].init?.method, 'POST');
+    assert.equal(new Headers(requests[1].init?.headers).get('Authorization'), 'Bearer memory-only-token');
+  });
+});
+
+test('UUID 청구 ID는 숫자 전용 취소 경로에 보내지 않는다', async () => {
+  let calls = 0;
+  await withFetch(() => {
+    calls += 1;
+    return jsonResponse({});
+  }, async () => {
+    await assert.rejects(couponService.cancelClaim('claim-uuid'), (error: unknown) =>
+      error instanceof ApiError && error.status === 400 && error.code === 'invalid_claim_id');
+    assert.equal(calls, 0);
+  });
+});
+
+test('취소 API 오류는 HTTP 상태와 서버 오류 코드를 보존하고 401이면 메모리 토큰을 비운다', async () => {
+  await withFetch((input) => {
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    return jsonResponse({ error: 'unauthorized' }, 401);
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    await assert.rejects(couponService.cancelClaim('19'), (error: unknown) =>
+      error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
+    assert.equal(consumerAuth.isAuthenticated(), false);
+  });
+});

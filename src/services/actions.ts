@@ -102,8 +102,20 @@ export const couponActions = {
       return false;
     }
   },
-  cancelOwned(id: string, kind: WalletHistoryKind = '반환') {
-    appStore.cancelWalletCoupon(id, kind);
+  async cancelOwned(id: string, kind: WalletHistoryKind = '반환'): Promise<boolean> {
+    const target = appStore.getState().wallet.find((coupon) => coupon.id === id);
+    if (!target) return false;
+    if (kind !== '반환') {
+      appStore.cancelWalletCoupon(id, kind);
+      return true;
+    }
+    try {
+      await couponService.cancelClaim(target.claimId);
+      appStore.cancelWalletCoupon(id, kind);
+      return true;
+    } catch {
+      return false;
+    }
   },
   completeOwned(id: string) {
     appStore.completeWalletCoupon(id);

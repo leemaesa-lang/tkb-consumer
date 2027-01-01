@@ -13,10 +13,16 @@ export interface ConsumerClaimDto {
   status: 'claimed';
 }
 
+export interface ConsumerCancelDto {
+  id: string;
+  status: 'cancelled';
+}
+
 export interface CouponService {
   listCoupons(): Promise<Coupon[]>;
   getCoupon(id: string): Promise<Coupon | undefined>;
   claimCoupon(id: string): Promise<ConsumerClaimDto>;
+  cancelClaim(claimId: string): Promise<ConsumerCancelDto>;
 }
 
 export interface ExperienceService {
@@ -225,11 +231,37 @@ class PublicCouponService implements CouponService {
     if (response.status === 401) consumerAuth.clear();
     if (!response.ok) throw new ApiError('Coupon claim failed', response.status, errorCode(body));
     const dto = body as { id?: unknown; coupon_id?: unknown; status?: unknown } | null;
-    if (!dto || typeof dto.id !== 'string' || typeof dto.coupon_id !== 'string' || dto.status !== 'claimed') {
+    const claimId = dto && (typeof dto.id === 'string' || (typeof dto.id === 'number' && Number.isSafeInteger(dto.id)))
+      ? String(dto.id)
+      : '';
+    if (!dto || !claimId || typeof dto.coupon_id !== 'string' || dto.status !== 'claimed') {
       throw new ApiError('Invalid claim response', response.status);
     }
     claimKeys.delete(id);
-    return dto as ConsumerClaimDto;
+    return { id: claimId, coupon_id: dto.coupon_id, status: 'claimed' };
+  }
+
+  async cancelClaim(claimId: string): Promise<ConsumerCancelDto> {
+    if (!/^[1-9][0-9]*$/.test(claimId)) {
+      throw new ApiError('Unsupported claim ID', 400, 'invalid_claim_id');
+    }
+    if (!consumerAuth.isAuthenticated() || !accessToken) throw new ApiError('Unauthorized', 401, 'unauthorized');
+    const { response, body } = await requestJson(`/api/v1/claims/${claimId}/cancel`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: '{}',
+    });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Coupon cancellation failed', response.status, errorCode(body));
+    const dto = body as { id?: unknown; status?: unknown } | null;
+    if (!dto || String(dto.id) !== claimId || dto.status !== 'cancelled') {
+      throw new ApiError('Invalid cancellation response', response.status);
+    }
+    return { id: claimId, status: 'cancelled' };
   }
 }
 

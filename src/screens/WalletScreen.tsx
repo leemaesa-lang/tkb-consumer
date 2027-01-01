@@ -53,6 +53,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim,
   const [reviewTargetId, setReviewTargetId] = useState<string | null>(null);
   const [reviewText, setReviewText] = useState('');
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [cancelingCouponId, setCancelingCouponId] = useState<string | null>(null);
+  const [couponActionError, setCouponActionError] = useState('');
 
   const appliedExperiences = useMemo(
     () => experiences.filter((exp) => appliedIds.includes(exp.id)),
@@ -460,6 +462,28 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim,
                   >
                     <Phone size={16} /> 전화
                   </button>
+                </div>
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    disabled={cancelingCouponId === coupon.id || !/^[1-9][0-9]*$/.test(coupon.claimId)}
+                    onClick={async () => {
+                      if (!/^[1-9][0-9]*$/.test(coupon.claimId)) return;
+                      if (!window.confirm('이 쿠폰 받기를 취소할까요?')) return;
+                      setCouponActionError('');
+                      setCancelingCouponId(coupon.id);
+                      const cancelled = await couponActions.cancelOwned(coupon.id, '반환');
+                      setCancelingCouponId(null);
+                      if (!cancelled) setCouponActionError('쿠폰 취소에 실패했어요. 다시 확인해 주세요.');
+                    }}
+                    className="flex h-10 w-full items-center justify-center rounded-xl bg-soft text-[14px] font-extrabold text-sub disabled:opacity-50"
+                  >
+                    {cancelingCouponId === coupon.id ? '취소 중' : '쿠폰 받기 취소'}
+                  </button>
+                  {!/^[1-9][0-9]*$/.test(coupon.claimId) ? (
+                    <p className="mt-1 text-[12px] text-sub">이 청구 ID 형식은 숫자형 취소 API 계약과 맞지 않아 취소할 수 없습니다.</p>
+                  ) : null}
+                  {couponActionError ? <p role="alert" className="mt-1 text-[12px] text-red-600">{couponActionError}</p> : null}
                 </div>
               </li>
             ))}
