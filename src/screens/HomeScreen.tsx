@@ -41,13 +41,8 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
       return true;
     });
 
-    if (!searchKeyword) {
-      if (sort === 'jobs') {
-        list = list.filter((c) => c.isJob);
-      } else {
-        list = list.filter((c) => !c.isJob);
-      }
-    }
+    if (sort === 'jobs') list = list.filter((c) => c.isJob);
+    else list = list.filter((c) => !c.isJob);
     if (sort === 'distance') {
       if (gpsPosition) {
         const regionById = new Map(REGIONS.map((r) => [r.id, r]));
@@ -69,7 +64,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet }: Pr
       list = [...list].sort((a, b) => (couponDday(a) ?? Number.POSITIVE_INFINITY) - (couponDday(b) ?? Number.POSITIVE_INFINITY));
     }
     return list;
-  }, [coupons, region.id, categoryId, subCategory, sort, searchKeyword]);
+  }, [coupons, region.id, regionSelection, gpsPosition, categoryId, subCategory, sort, searchKeyword]);
 
   const closingTodayCoupon = coupons.find((coupon) =>
     (!regionSelection.regionIds.length || regionSelection.regionIds.includes(coupon.regionId)) && couponDday(coupon) === 0,

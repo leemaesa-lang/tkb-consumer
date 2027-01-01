@@ -119,6 +119,7 @@ export interface ChatMessage {
   text: string;
   kind: '글' | '사진' | '일정';
   photoLabel?: string;
+  photoUrl?: string;
   scheduleTitle?: string;
   scheduleWhen?: string;
   schedulePlace?: string;

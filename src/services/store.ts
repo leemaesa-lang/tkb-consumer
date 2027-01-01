@@ -417,10 +417,6 @@ export class MockStore {
     });
   }
 
-  startMembership() {
-    this.setState({ membershipActive: true });
-  }
-
   saveProfile(profile: {
     nickname: string;
     photoDataUrl: string | null;
@@ -454,12 +450,6 @@ export class MockStore {
   addCouponReview(couponId: string, text: string, rating: number) {
     this.setState({
       couponReviews: [{ couponId, text, rating }, ...this.state.couponReviews],
-    });
-  }
-
-  verifyPin(id: string) {
-    this.setState({
-      wallet: this.state.wallet.map((c) => (c.id === id ? { ...c, pinVerified: true } : c)),
     });
   }
 
@@ -618,14 +608,9 @@ export class MockStore {
     });
   }
 
-  appendChatReply(roomId: string, text: string) {
-    const msg: ChatMessage = { id: `cm-r-${Date.now()}`, roomId, from: 'other', text, kind: '글' };
-    this.setState({ chatMessages: [...this.state.chatMessages, msg] });
-  }
-
-  appendChatPhoto(roomId: string, label: string) {
+  appendChatPhoto(roomId: string, photoUrl: string, label: string) {
     if (this.state.chats.find((c) => c.id === roomId)?.blocked) return;
-    const msg: ChatMessage = { id: `cm-p-${Date.now()}`, roomId, from: 'me', text: label, kind: '사진', photoLabel: label };
+    const msg: ChatMessage = { id: `cm-p-${Date.now()}`, roomId, from: 'me', text: label, kind: '사진', photoLabel: label, photoUrl };
     this.setState({
       chatMessages: [...this.state.chatMessages, msg],
       chats: this.state.chats.map((c) => (c.id === roomId ? { ...c, lastMessage: '사진을 보냈어요.', time: '방금 전' } : c)),

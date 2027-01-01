@@ -105,16 +105,14 @@ export default function ProfileScreen() {
             <li>• 오늘 마감 특가 알림을 가장 먼저 받습니다.</li>
             <li>• 체험단 지원 시 우선 검토 대상이 됩니다.</li>
           </ul>
-          <p className="mt-3 text-[14px] leading-relaxed font-semibold text-sub">실제 결제는 서버 연동 후 진행돼요. 지금은 화면 미리보기로만 시작할 수 있어요.</p>
+          <p className="mt-3 text-[14px] leading-relaxed font-semibold text-sub">결제 연결 전에는 멤버십을 시작할 수 없어요.</p>
           <button
             type="button"
-            onClick={() => {
-              profileActions.startMembership();
-              setMembershipOpen(false);
-            }}
-            className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
+            disabled={!membershipActive}
+            onClick={() => setMembershipOpen(false)}
+            className="mt-5 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white disabled:bg-gray-300"
           >
-            {membershipActive ? '멤버십 이용 중' : '멤버십 시작하기'}
+            {membershipActive ? '멤버십 이용 중' : '결제 연결 후 이용 가능'}
           </button>
           <button
             type="button"
@@ -143,14 +141,10 @@ export default function ProfileScreen() {
           />
           <button
             type="button"
-            disabled={!inquiry.trim()}
-            onClick={() => {
-              setInquiry('');
-              setSupportOpen(false);
-            }}
-            className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${inquiry.trim() ? 'bg-brand' : 'bg-gray-300'}`}
+            disabled
+            className="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-gray-300 text-[17px] font-extrabold text-white"
           >
-            문의 접수하기
+            문의 전송은 서버 연결 후 가능
           </button>
           <p className="mt-3 text-center text-[15px] font-semibold text-sub">고객센터 1544-0000 · 평일 10:00–17:00</p>
         </div>
@@ -160,16 +154,16 @@ export default function ProfileScreen() {
         <div className="px-5 pb-6">
           <div className="rounded-2xl bg-brand-light p-4 text-[16px] leading-relaxed font-extrabold text-gray-800">
             <p className="font-extrabold text-ink">파트너 지원 안내</p>
-            <p className="mt-2">지역 매장과 함께 성장할 파트너를 모집합니다. 지원 조건과 혜택은 신청 화면에서 확인해 주세요.</p>
+            <p className="mt-2">지역 매장 파트너 지원 안내입니다.</p>
             <p className="mt-2">• 매장 쿠폰·체험단 운영 지원</p>
             <p>• 파트너 정산 내역 확인</p>
           </div>
           <button
             type="button"
-            onClick={() => setPartnerOpen(false)}
-            className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-brand text-[17px] font-extrabold text-white"
+            disabled
+            className="mt-4 flex h-[52px] w-full items-center justify-center rounded-xl bg-gray-300 text-[17px] font-extrabold text-white"
           >
-            팅커벨 파트너 지원하기
+            지원 신청 연결 후 이용 가능
           </button>
         </div>
       </BottomSheet>

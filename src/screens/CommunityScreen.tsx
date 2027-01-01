@@ -62,6 +62,9 @@ type MeetingTab = '홈' | '참여' | '채팅';
 type MeetingSort = '최신순' | '인기순' | '거리순';
 type ChatTab = '모임' | '중고거래' | '완료';
 
+const isRenderableImageSource = (source: string) =>
+  source.startsWith('data:image/') || source.startsWith('blob:') || (source.startsWith('/') && !source.startsWith('//'));
+
 export default function CommunityScreen({ onReturnToWallet }: Props) {
   const state = useAppStore();
   const {
@@ -98,12 +101,23 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const [dissolveOpen, setDissolveOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   const [chatPlusOpen, setChatPlusOpen] = useState(false);
+  const [chatPhotoError, setChatPhotoError] = useState('');
   const chatPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleChatPhoto = (file: File | undefined) => {
     if (!file || !activeChat) return;
+    if (!file.type.startsWith('image/')) {
+      setChatPhotoError('이미지 파일을 선택해 주세요.');
+      return;
+    }
     const label = file.name.replace(/\.[^.]+$/, '') || '첨부 사진';
-    communityActions.sendPhoto(activeChat.id, label);
+    try {
+      communityActions.sendPhoto(activeChat.id, URL.createObjectURL(file), label);
+      setChatPhotoError('');
+    } catch {
+      setChatPhotoError('사진을 불러오지 못했어요.');
+      return;
+    }
     setChatPlusOpen(false);
   };
   const [chatScheduleOpen, setChatScheduleOpen] = useState(false);
@@ -193,12 +207,9 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
     }
     communityActions.sendChat(activeChat.id, text);
     setChatInput('');
-    window.setTimeout(() => {
-      communityActions.receiveChat(activeChat.id, '네, 확인했습니다. 감사합니다.');
-    }, 500);
   };
 
-  const photosOf = (item: MarketItem) => item.photos && item.photos.length > 0 ? item.photos : ['대표 사진'];
+  const photosOf = (item: MarketItem) => (item.photos ?? []).filter(isRenderableImageSource);
 
   const similarItems = selectedItem
     ? state.marketItems.filter((m) => m.id !== selectedItemLive!.id && (!communitySelection.regionIds.length || communitySelection.regionIds.some((id) => m.regionLabel.includes(REGIONS.find((r) => r.id === id)?.label ?? id)))).slice(0, 4)
@@ -514,7 +525,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                       className="flex w-full items-center gap-3 border-b border-line bg-white px-4 py-3 text-left"
                     >
                       <span className="relative flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ backgroundColor: item.bg }}>
-                        <MarketIcon category={item.category} size={34} />
+                        {photosOf(item)[0] ? <img src={photosOf(item)[0]} alt={`${item.title} 사진`} className="h-full w-full object-cover" /> : <MarketIcon category={item.category} size={34} />}
                         <span className="absolute left-1.5 top-1.5 rounded-lg bg-soft px-1.5 py-0.5 text-[13px] font-extrabold leading-none text-sub">
                           {item.status}
                         </span>
@@ -738,11 +749,9 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       <BottomSheet open={Boolean(selectedItemLive)} onClose={() => setSelectedItem(null)}>
         {selectedItemLive ? (
           <div className="pb-6">
-            <div className="relative flex h-[220px] items-center justify-center" style={{ backgroundColor: selectedItemLive.bg }}>
-              <MarketIcon category={selectedItemLive.category} size={72} />
-              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[13px] font-extrabold text-white">
-                {photosOf(selectedItemLive)[photoIndex]} · {photoIndex + 1}/{photosOf(selectedItemLive).length}
-              </span>
+            <div className="relative flex h-[220px] items-center justify-center overflow-hidden" style={{ backgroundColor: selectedItemLive.bg }}>
+              {photosOf(selectedItemLive)[photoIndex] ? <img src={photosOf(selectedItemLive)[photoIndex]} alt={`${selectedItemLive.title} 사진 ${photoIndex + 1}`} className="h-full w-full object-cover" /> : <MarketIcon category={selectedItemLive.category} size={72} />}
+              {photosOf(selectedItemLive).length > 0 ? <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[13px] font-extrabold text-white">{photoIndex + 1}/{photosOf(selectedItemLive).length}</span> : null}
               {photosOf(selectedItemLive).length > 1 ? (
                 <>
                   <button
@@ -900,6 +909,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
         <SellForm
           key={editingItem?.id ?? 'new'}
           initial={editingItem}
+          defaultRegionLabel={communityRegionLabel}
           onDone={(item) => {
             if (editingItem) {
               communityActions.updateMarketItem(item);
@@ -1035,8 +1045,8 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 activeMessages.map((msg) => (
                   <div key={msg.id} className={`flex ${msg.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                     {msg.kind === '사진' ? (
-                      <span className="max-w-[75%] rounded-2xl rounded-bl-md bg-gray-100 px-3.5 py-2.5 text-[15px] font-extrabold text-gray-800">
-                        사진 · {msg.photoLabel ?? msg.text}
+                      <span className="block max-w-[75%] overflow-hidden rounded-2xl rounded-bl-md bg-gray-100">
+                        {msg.photoUrl ? <img src={msg.photoUrl} alt={msg.photoLabel ?? '채팅 사진'} className="max-h-64 w-56 object-cover" /> : <span className="block px-3.5 py-2.5 text-[15px] font-extrabold text-gray-800">사진 · {msg.photoLabel ?? msg.text}</span>}
                       </span>
                     ) : msg.kind === '일정' ? (
                       <span className="block max-w-[80%] rounded-2xl rounded-bl-md bg-brand-light px-3.5 py-2.5 text-[15px] font-extrabold text-ink">
@@ -1077,8 +1087,12 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
               accept="image/*"
               className="hidden"
               aria-label="채팅 사진 파일 선택"
-              onChange={(e) => handleChatPhoto(e.target.files?.[0])}
+              onChange={(e) => {
+                handleChatPhoto(e.target.files?.[0]);
+                e.currentTarget.value = '';
+              }}
             />
+            {chatPhotoError ? <p role="alert" className="mb-2 text-[14px] font-semibold text-red-600">{chatPhotoError}</p> : null}
             {chatPlusOpen ? (
               <div className="mb-2 grid grid-cols-2 gap-2">
                 <button
@@ -1154,13 +1168,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           />
           <button
             type="button"
-            disabled={!reportReason.trim()}
-            onClick={() => {
-              setReportOpen(false);
-            }}
-            className={`mt-3 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${reportReason.trim() ? 'bg-brand' : 'bg-gray-300'}`}
+            disabled
+            className="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-gray-300 text-[17px] font-extrabold text-white"
           >
-            신고 접수하기
+            신고 전송은 서버 연결 후 가능
           </button>
         </div>
       </BottomSheet>
@@ -1202,22 +1213,51 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
 function SellForm({
   onDone,
   initial,
+  defaultRegionLabel,
 }: {
   onDone: (item: MarketItem) => void;
   initial?: MarketItem | null;
+  defaultRegionLabel: string;
 }) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [price, setPrice] = useState(initial ? String(initial.price) : '');
   const [category, setCategory] = useState(initial?.category ?? '기타');
   const [free, setFree] = useState(initial?.free ?? false);
   const [description, setDescription] = useState(initial?.description ?? '');
-  const [photos, setPhotos] = useState<string[]>(initial?.photos ?? []);
+  const [photos, setPhotos] = useState<string[]>(initial?.photos?.filter(isRenderableImageSource) ?? []);
+  const [photoNotice, setPhotoNotice] = useState('');
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const valid = Boolean(title.trim() && (free || price.trim()));
 
   return (
     <div className="px-5 pb-6">
       <p className="text-[15px] font-semibold text-sub">사진은 최대 5장까지 등록할 수 있습니다.</p>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        aria-label="상품 사진 선택"
+        onChange={(e) => {
+          const picked = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          const imageFiles = picked.filter((file) => file.type.startsWith('image/'));
+          const remaining = Math.max(0, 5 - photos.length);
+          if (remaining === 0) {
+            setPhotoNotice('사진은 최대 5장까지 등록할 수 있습니다.');
+            return;
+          }
+          const accepted = imageFiles.slice(0, remaining);
+          if (accepted.length === 0) {
+            setPhotoNotice('이미지 파일을 선택해 주세요.');
+            return;
+          }
+          setPhotoNotice(accepted.length < picked.length ? '사진은 최대 5장까지 등록할 수 있습니다.' : '');
+          setPhotos((prev) => [...prev, ...accepted.map((file) => URL.createObjectURL(file))].slice(0, 5));
+        }}
+      />
       <div className="mt-3 flex gap-2">
         {Array.from({ length: 5 }).map((_, i) => (
           <button
@@ -1228,18 +1268,16 @@ function SellForm({
                 setPhotos((prev) => prev.filter((_, idx) => idx !== i));
                 return;
               }
-              if (photos.length >= 5) {
-                return;
-              }
-              setPhotos((prev) => [...prev, `${i + 1}번째 사진`]);
+              photoInputRef.current?.click();
             }}
             className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[13px] font-extrabold text-sub"
             aria-label={photos[i] ? `사진 ${i + 1} 삭제` : `사진 ${i + 1} 추가`}
           >
-            {photos[i] ?? <Camera size={20} className="text-sub" />}
+            {photos[i] ? <img src={photos[i]} alt={`상품 사진 ${i + 1}`} className="h-full w-full rounded-2xl object-cover" /> : <Camera size={20} className="text-sub" />}
           </button>
         ))}
       </div>
+      {photoNotice ? <p role="alert" className="mt-1 text-[13px] font-semibold text-red-600">{photoNotice}</p> : null}
       <p className="mt-1 text-[13px] font-semibold text-sub">등록한 사진을 누르면 삭제돼요. 첫 사진이 대표 사진입니다.</p>
       <input
         value={title}
@@ -1290,12 +1328,12 @@ function SellForm({
             category,
             price: free ? 0 : Number(price) || 0,
             free,
-            photos: photos.length > 0 ? photos : ['대표 사진'],
-            regionLabel: initial?.regionLabel ?? '내 지역',
+            photos,
+            regionLabel: initial?.regionLabel ?? defaultRegionLabel,
             timeAgo: initial?.timeAgo ?? '방금 전',
             bg: initial?.bg ?? '#FFF1E8',
             status: initial?.status ?? '판매중',
-            description: description.trim() || '내 지역에서 직거래 가능합니다.',
+            description: description.trim(),
             seller: initial?.seller ?? '회원',
             mine: true,
             likeCount: initial?.likeCount ?? 0,

@@ -31,7 +31,7 @@ body {
   margin: 0;
   background: #ffffff;
   color: #212529;
-  font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  font-family: 'Pretendard Variable';
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
 }

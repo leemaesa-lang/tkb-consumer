@@ -80,9 +80,6 @@ export const couponActions = {
   completeOwned(id: string) {
     appStore.completeWalletCoupon(id);
   },
-  verifyPin(id: string) {
-    appStore.verifyPin(id);
-  },
   reserve(id: string, label: string) {
     appStore.setStateReserved(id, label);
   },
@@ -185,11 +182,8 @@ export const communityActions = {
   sendChat(roomId: string, text: string) {
     appStore.appendChatMessage(roomId, text);
   },
-  receiveChat(roomId: string, text: string) {
-    appStore.appendChatReply(roomId, text);
-  },
-  sendPhoto(roomId: string, label: string) {
-    appStore.appendChatPhoto(roomId, label);
+  sendPhoto(roomId: string, photoUrl: string, label: string) {
+    appStore.appendChatPhoto(roomId, photoUrl, label);
   },
   sendSchedule(roomId: string, title: string, when: string, place: string, capacity: number) {
     appStore.appendChatSchedule(roomId, title, when, place, capacity);
@@ -210,9 +204,6 @@ export const profileActions = {
     favoriteRegions: string[];
   }) {
     appStore.saveProfile(profile);
-  },
-  startMembership() {
-    appStore.startMembership();
   },
   toggleFavoriteRegion(label: string): boolean {
     return appStore.toggleFavoriteRegion(label);
