@@ -1,47 +1,43 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_REGION, REGIONS } from '../data/mockData';
+import type { TkbRegion10 } from '../data/types';
 import { couponMatchesRegion } from './coupon-region';
+import { regionActions } from './actions';
+import { appStore } from './store';
 
-const defaultDistrict = REGIONS.filter(
-  (region) => region.sido === DEFAULT_REGION.sido && region.sigungu === DEFAULT_REGION.sigungu,
-);
-const anotherDong = defaultDistrict.find((region) => region.code !== DEFAULT_REGION.code);
-const outsideDistrict = REGIONS.find((region) => region.sigungu !== DEFAULT_REGION.sigungu);
+const canonicalA = '9912345678' as TkbRegion10;
+const canonicalB = '9912345679' as TkbRegion10;
+const canonicalC = '9912345680' as TkbRegion10;
 
-test('선택 지역이 없으면 지역 코드가 없거나 다른 쿠폰도 목록에 둘 수 있다', () => {
+test('선택 지역이 없으면 비지역 쿠폰은 유지하고 지역 타깃 쿠폰은 fail-closed 처리한다', () => {
   assert.equal(couponMatchesRegion({}, []), true);
-  assert.equal(couponMatchesRegion({ regionCodes: ['9999999999'] }, []), true);
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [] }, []), true);
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalC] }, []), false);
 });
 
-test('선택한 행정동과 공식 코드가 같은 쿠폰만 일치한다', () => {
-  assert.equal(couponMatchesRegion({ regionCodes: [DEFAULT_REGION.code] }, [DEFAULT_REGION.id]), true);
-  assert.equal(couponMatchesRegion({ regionCodes: ['9999999999'] }, [DEFAULT_REGION.id]), false);
+test('지역 선택 코드는 canonical TKB_REGION10 그대로 targetRegionCodes와 비교한다', () => {
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalA] }, [canonicalA]), true);
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalC] }, [canonicalA]), false);
 });
 
-test('복수 동 선택은 선택된 동 중 하나라도 코드가 겹치면 일치한다', () => {
-  assert.ok(anotherDong);
-  assert.equal(
-    couponMatchesRegion({ regionCodes: [anotherDong.code] }, [DEFAULT_REGION.id, anotherDong.id]),
-    true,
-  );
-  assert.equal(
-    couponMatchesRegion({ regionCodes: [outsideDistrict?.code ?? '9999999999'] }, [DEFAULT_REGION.id, anotherDong.id]),
-    false,
-  );
+test('복수 읍면동 및 시군구 전체 선택은 canonical 코드 집합과 직접 비교한다', () => {
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalB] }, [canonicalA, canonicalB]), true);
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalC] }, [canonicalA, canonicalB]), false);
 });
 
-test('구 전체 선택으로 전달된 해당 구의 모든 동 ID 중 하나가 쿠폰 코드와 일치한다', () => {
-  const selectedDistrictIds = defaultDistrict.map((region) => region.id);
-  assert.ok(selectedDistrictIds.length > 1);
-  assert.equal(
-    couponMatchesRegion({ regionCodes: [defaultDistrict[defaultDistrict.length - 1]!.code] }, selectedDistrictIds),
-    true,
-  );
-  assert.equal(couponMatchesRegion({}, selectedDistrictIds), false);
+test('provider 코드와 매핑 없는 legacy 지역 타깃 쿠폰은 선택 지역에서 fail-closed 처리한다', () => {
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalA] }, ['1101051500']), false);
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalA] }, ['unknown-region-id']), false);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: ['1168010100'] }, [canonicalA]), false);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: ['1168010100'] }, []), false);
+  assert.equal(couponMatchesRegion({}, [canonicalA]), true);
 });
 
-test('매핑되지 않은 지역 선택과 지역 코드 없는 기존 쿠폰은 실패-닫힘으로 제외한다', () => {
-  assert.equal(couponMatchesRegion({}, [DEFAULT_REGION.id]), false);
-  assert.equal(couponMatchesRegion({ regionCodes: [DEFAULT_REGION.code] }, ['unknown-region-id']), false);
+test('승인된 provider 매핑 API가 없으면 추정 매핑을 비우고 GPS 타깃을 fail-closed 한다', async () => {
+  appStore.setCanonicalRegionCodeByProviderAdmCd({ 'provider-unit-code': canonicalA });
+  appStore.setGpsMappingUnavailable(false);
+  assert.equal(await regionActions.loadCanonicalRegionMappings(), false);
+  assert.deepEqual(appStore.getState().canonicalRegionCodeByProviderAdmCd, {});
+  assert.equal(appStore.getState().gpsMappingUnavailable, true);
+  appStore.setGpsMappingUnavailable(false);
 });

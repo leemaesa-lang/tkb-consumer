@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError, consumerAuth, couponService } from './api.ts';
+import { ApiError, communityService, consumerAuth, couponService, experienceService } from './api.ts';
 
 type FetchHandler = (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>;
 
@@ -32,6 +32,9 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
       status: 'published',
       store_name: '가게',
       region_codes: ['1168010100', '1168010300'],
+      targetRegionCodes: ['0099123456', '0099123457'],
+      categoryCode: 'FOOD',
+      subcategoryCode: 'KOREAN',
       image_url: 'https://assets.example.test/coupon.webp',
       discount_type: 'fixed',
       discount_value: 2500,
@@ -45,7 +48,10 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
     assert.equal(coupons[0].status, 'available');
     assert.equal(coupons[0].apiStatus, 'published');
     assert.equal(coupons[0].storeName, '가게');
-    assert.deepEqual(coupons[0].regionCodes, ['1168010100', '1168010300']);
+    assert.deepEqual(coupons[0].legacyRegionCodes, ['1168010100', '1168010300']);
+    assert.deepEqual(coupons[0].targetRegionCodes, ['0099123456', '0099123457']);
+    assert.equal(coupons[0].categoryCode, 'FOOD');
+    assert.equal(coupons[0].subcategoryCode, 'KOREAN');
     assert.equal(coupons[0].imageUrl, 'https://assets.example.test/coupon.webp');
     assert.deepEqual(coupons[0].rules, ['1인 1회']);
     assert.equal(requests[0].url, '/api/public/coupons');
@@ -67,27 +73,92 @@ test('공개 쿠폰 단건은 인코딩된 ID로 조회하고 없는 쿠폰은 u
   });
 });
 
-test('공개 쿠폰 상세는 대상 행정동 코드 목록을 같은 계약으로 매핑한다', async () => {
+test('공개 쿠폰 상세는 canonical targetRegionCodes와 legacy region_codes를 구분해 보존한다', async () => {
   await withFetch(() => jsonResponse({ coupon: {
     id: 'coupon-yeoksam',
     title: '역삼 쿠폰',
     status: 'published',
-    region_codes: ['1168010100'],
+    region_codes: ['11010530'],
+    targetRegionCodes: ['0099123456'],
   } }), async () => {
     const coupon = await couponService.getCoupon('coupon-yeoksam');
-    assert.deepEqual(coupon?.regionCodes, ['1168010100']);
+    assert.deepEqual(coupon?.legacyRegionCodes, ['11010530']);
+    assert.deepEqual(coupon?.targetRegionCodes, ['0099123456']);
   });
 });
 
-test('공개 쿠폰 지역 코드는 10자리 공식 코드 형식이 아니면 거부한다', async () => {
+test('공개 쿠폰의 비정본 지역 코드는 문자열 원형을 보존하고 canonical 타깃과 혼합하지 않는다', async () => {
+  await withFetch(() => jsonResponse({ coupons: [{
+    id: 'coupon-provider-region', title: '외부 코드 쿠폰', status: 'published',
+    region_codes: ['11010530'], targetRegionCodes: ['0099123456'],
+  }] }), async () => {
+    const [coupon] = await couponService.listCoupons();
+    assert.deepEqual(coupon.legacyRegionCodes, ['11010530']);
+    assert.deepEqual(coupon.targetRegionCodes, ['0099123456']);
+  });
+});
+
+test('legacy region_codes의 잘못된 배열 항목은 거부한다', async () => {
   await withFetch(() => jsonResponse({ coupons: [{
     id: 'coupon-invalid-region',
     title: '지역 미확인 쿠폰',
     status: 'published',
-    region_codes: ['강남구'],
+    region_codes: [null],
   }] }), async () => {
-    await assert.rejects(couponService.listCoupons(), /Invalid coupon region codes/);
+    await assert.rejects(couponService.listCoupons(), /Invalid legacy coupon region_codes/);
   });
+});
+
+test('canonical coupon targeting codes must remain opaque 10-digit strings', async () => {
+  await withFetch(() => jsonResponse({ coupons: [{
+    id: 'coupon-invalid-target',
+    title: '잘못된 canonical 코드',
+    status: 'published',
+    targetRegionCodes: [1234567890],
+  }] }), async () => {
+    await assert.rejects(couponService.listCoupons(), /Invalid coupon targetRegionCodes/);
+  });
+});
+
+test('staging guest session uses the exact no-body route and validates the isolated staging store response', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    requests.push({ url: String(input), init });
+    return jsonResponse({ access_token: 'staging-memory-token', token_type: 'Bearer', expires_in: 300, store_public_id: 'stg-store-0001' });
+  }, async () => {
+    await Promise.all([consumerAuth.ensureGuestSession(), consumerAuth.ensureGuestSession()]);
+    assert.equal(consumerAuth.isAuthenticated(), true);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]?.url, '/api/v1/staging/consumer/guest-session');
+    assert.equal(requests[0]?.init?.method, 'POST');
+    assert.equal(requests[0]?.init?.body, undefined);
+    const headers = new Headers(requests[0]?.init?.headers);
+    assert.equal(headers.get('Accept'), 'application/json');
+    assert.equal(headers.has('Content-Type'), false);
+    assert.equal(headers.has('Authorization'), false);
+    assert.equal(headers.has('X-Forwarded-Proto'), false);
+    assert.equal(requests[0]?.init?.credentials, 'omit');
+    assert.equal(requests[0]?.init?.cache, 'no-store');
+  });
+});
+
+test('guest session rejects an unexpected staging store and never authenticates', async () => {
+  await withFetch(() => jsonResponse({ access_token: 'wrong-store-token', token_type: 'Bearer', expires_in: 300, store_public_id: 'other-store' }), async () => {
+    await assert.rejects(consumerAuth.ensureGuestSession(), (error: unknown) =>
+      error instanceof ApiError && error.code === 'invalid_response');
+    assert.equal(consumerAuth.isAuthenticated(), false);
+  });
+});
+
+test('experience/community services reject explicitly instead of returning mock successes', async () => {
+  await assert.rejects(experienceService.listExperiences(), (error: unknown) =>
+    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
+  await assert.rejects(communityService.listMeetings(), (error: unknown) =>
+    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
+  await assert.rejects(communityService.listMarketItems(), (error: unknown) =>
+    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
+  await assert.rejects(communityService.listChats(), (error: unknown) =>
+    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
 });
 
 test('로그인은 전달 표식과 실제 응답 계약을 사용하고 청구는 Bearer·멱등 키를 보낸다', async () => {

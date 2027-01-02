@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Clock, Search, Trash2, TrendingUp, X } from 'lucide-react';
-import { POPULAR_KEYWORDS } from '../data/mockData';
+import { POPULAR_KEYWORDS } from '../data/searchSuggestions';
 import type { Coupon } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { formatWon } from '../utils/format';

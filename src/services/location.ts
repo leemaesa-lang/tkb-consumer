@@ -1,4 +1,3 @@
-import { REGIONS } from '../data/mockData';
 import type { Region } from '../data/types';
 
 /** 기기 GPS 좌표는 메모리에서만 쓰고, 좌표를 외부 서비스에 보내지 않는다. */
@@ -217,7 +216,7 @@ export interface AdministrativeBoundaryLoader {
 /** 로딩 지연·중복 경계·경계 불확실성을 실제 판정과 분리해 테스트할 수 있는 matcher. */
 export function createBoundaryMatcher(
   loader: AdministrativeBoundaryLoader,
-  regions: readonly Region[] = REGIONS,
+  regions: readonly Region[] = [],
 ): { findRegion(position: GpsPosition): Promise<Region | null> } {
   const regionsByCode = new Map(regions.map((region) => [region.code, region]));
   const bucketPromises = new Map<string, Promise<AdministrativeBoundaryFeature[]>>();

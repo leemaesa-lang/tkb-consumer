@@ -11,56 +11,34 @@ import SearchOverlay from './components/SearchOverlay';
 import TopBar from './components/TopBar';
 import type { Coupon, MainTab } from './data/types';
 import { useAppStore } from './hooks/useAppStore';
-import CommunityScreen from './screens/CommunityScreen';
-import ExperienceScreen from './screens/ExperienceScreen';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
-import { communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { categoryActions, communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
-import { getCurrentPosition, regionAtPosition, watchVisibleCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
-  const gpsFixSequenceRef = useRef(0);
+  const isStaging = import.meta.env.VITE_APP_VARIANT === 'staging';
+  const [guestSessionState, setGuestSessionState] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
+    void regionActions.loadCatalog();
+    void regionActions.loadCanonicalRegionMappings();
+    void categoryActions.loadCatalog();
     void couponActions.loadPublicCoupons();
-  }, []);
-  const gpsPermissionErrorRef = useRef(false);
-  useEffect(() => {
-    const invalidatePendingFix = () => {
-      gpsFixSequenceRef.current += 1;
-    };
-    document.addEventListener('visibilitychange', invalidatePendingFix);
-    const stopWatching = watchVisibleCurrentPosition(
-      (position) => {
-        const sequence = ++gpsFixSequenceRef.current;
-        void regionAtPosition(position).then((mappedRegion) => {
-          if (sequence !== gpsFixSequenceRef.current || document.visibilityState === 'hidden') return;
-          const regionChanged = appStore.updateGpsPosition(position, mappedRegion);
-          if (regionChanged || (mappedRegion && gpsPermissionErrorRef.current)) {
-            gpsPermissionErrorRef.current = false;
-            regionActions.setNotice('');
-          } else if (!mappedRegion && !appStore.getState().manualRegionSelected) {
-            regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
-          }
-        });
-      },
-      (error) => {
-        if (!error || error.code === 1) {
-          gpsPermissionErrorRef.current = true;
-          regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
-        }
-      },
-    );
-    return () => {
-      document.removeEventListener('visibilitychange', invalidatePendingFix);
-      gpsFixSequenceRef.current += 1;
-      stopWatching();
-    };
-  }, []);
+    if (!isStaging) {
+      setGuestSessionState('ready');
+      return;
+    }
+    void consumerAuth.ensureGuestSession()
+      .then(() => setGuestSessionState('ready'))
+      .catch(() => {
+        consumerAuth.clear();
+        setGuestSessionState('error');
+      });
+  }, [isStaging]);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -99,15 +77,25 @@ export default function App() {
 
   const handleClaim = async (coupon: Coupon): Promise<boolean> => {
     if (!consumerAuth.isAuthenticated()) {
-      setPendingClaim(coupon);
-      setLoginOpen(true);
+      if (isStaging) {
+        regionActions.setNotice(guestSessionState === 'loading'
+          ? '스테이징 게스트 세션을 여는 중이에요. 잠시 후 다시 시도해 주세요.'
+          : '스테이징 게스트 세션을 열지 못해 쿠폰 받기를 사용할 수 없어요. 일반 로그인으로 우회하지 않습니다.');
+      } else {
+        setPendingClaim(coupon);
+        setLoginOpen(true);
+      }
       return false;
     }
     const ok = await couponActions.claim(coupon);
     if (ok) return true;
     if (!consumerAuth.isAuthenticated()) {
-      setPendingClaim(coupon);
-      setLoginOpen(true);
+      if (isStaging) {
+        regionActions.setNotice('스테이징 게스트 세션을 사용할 수 없어 쿠폰 받기를 완료하지 못했어요.');
+      } else {
+        setPendingClaim(coupon);
+        setLoginOpen(true);
+      }
     }
     return false;
   };
@@ -159,29 +147,9 @@ export default function App() {
   };
 
   const handleLocation = () => {
-    // GPS 좌표를 행정동 경계로 판정해 쿠폰·커뮤니티 공통 지역으로 함께 적용한다.
-    // 권한 거부·오차 초과·경계 걸침이면 기존 지역을 그대로 유지한다.
     if (locating) return;
-    regionActions.resumeGpsFollow();
-    setLocating(true);
-    const sequence = ++gpsFixSequenceRef.current;
-    void getCurrentPosition()
-      .then(async (position) => {
-        if (position) {
-          const mappedRegion = await regionAtPosition(position);
-          if (sequence !== gpsFixSequenceRef.current || document.visibilityState === 'hidden') return;
-          appStore.updateGpsPosition(position, mappedRegion);
-          if (mappedRegion) {
-            regionActions.setNotice('');
-          } else {
-            regionActions.setNotice('현재 위치에 해당하는 동네를 확인할 수 없어요. 기존 검색 지역은 유지됩니다.');
-          }
-        } else {
-          if (sequence !== gpsFixSequenceRef.current) return;
-          regionActions.setNotice('위치를 확인할 수 없어요. 기기 위치 권한을 허용해 주세요. 검색 지역은 유지됩니다.');
-        }
-      })
-      .finally(() => setLocating(false));
+    appStore.setGpsMappingUnavailable(true);
+    regionActions.setNotice('GPS 좌표를 정본 지역 코드로 변환할 승인 매핑 API가 없어 위치 쿠폰을 표시할 수 없어요. 수동 지역 선택은 계속 사용할 수 있습니다.');
     if (tab === 'profile') setTab('home');
   };
 
@@ -254,6 +222,8 @@ export default function App() {
           onNoticeClick={() => setNoticeOpen(true)}
         />
 
+        {guestSessionState === 'error' ? <div role="alert" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[13px] font-bold text-amber-900">스테이징 게스트 세션을 열지 못했습니다. 로그인으로 우회하지 않으며, 쿠폰 받기는 사용할 수 없습니다.</div> : null}
+
         <main
           ref={mainRef}
           className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
@@ -278,37 +248,18 @@ export default function App() {
           {tab === 'wallet' ? (
             <WalletScreen
               onReserve={(coupon) => setReserveCouponId(coupon.id)}
-              onChat={(coupon) => {
-                const roomId = couponActions.ensureCouponChatRoom(coupon.id, `${coupon.storeName} 예약 문의`);
-                communityActions.openChat(roomId, { kind: '쿠폰함', tab: '사용가능' });
-                setTab('community');
-              }}
+              onChat={(coupon) => regionActions.setNotice(`${coupon.storeName} 쿠폰 문의는 확인된 채팅 API가 없어 연결할 수 없습니다.`)}
               onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
               onClaim={handleClaim}
-              onExperienceChat={(exp) => {
-                const roomId = communityActions.ensureExperienceChat(exp);
-                communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
-                setTab('community');
-              }}
+              onExperienceChat={(experience) => regionActions.setNotice(`${experience.storeName} 체험단 채팅은 확인된 서버 API가 없어 연결할 수 없습니다.`)}
               walletTab={walletTab}
               onWalletTabChange={setWalletTab}
             />
           ) : null}
 
-          {tab === 'experience' ? (
-            <ExperienceScreen
-              onOpenChat={(roomId) => {
-                communityActions.openChat(roomId, { kind: '쿠폰함', tab: '체험단' });
-                setTab('community');
-              }}
-            />
-          ) : null}
+          {tab === 'experience' ? <UnsupportedFeature title="체험단" /> : null}
 
-          {tab === 'community' ? (
-            <CommunityScreen
-              onReturnToWallet={(walletTabName) => { setWalletTab(walletTabName); setTab('wallet'); }}
-            />
-          ) : null}
+          {tab === 'community' ? <UnsupportedFeature title="커뮤니티" /> : null}
 
           {tab === 'profile' ? <ProfileScreen /> : null}
         </main>
@@ -342,6 +293,8 @@ export default function App() {
         <RegionPanel
           open={regionOpen}
           selection={state.regionSelection}
+          regions={state.regions}
+          catalogState={state.regionCatalogState}
           onClose={() => setRegionOpen(false)}
           onApply={regionActions.setRegionSelection}
           onNotice={regionActions.setNotice}
@@ -415,4 +368,11 @@ export default function App() {
       </div>
     </div>
   );
+}
+
+function UnsupportedFeature({ title }: { title: string }) {
+  return <section className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center" aria-label={`${title} 미구현`}>
+    <p className="text-[18px] font-extrabold text-ink">{title} 기능은 아직 연결되지 않았어요.</p>
+    <p className="mt-2 max-w-xs text-[14px] font-semibold leading-6 text-sub">확인된 서버 API가 없어 예시 목록이나 로컬 완료 상태를 표시하지 않습니다.</p>
+  </section>;
 }

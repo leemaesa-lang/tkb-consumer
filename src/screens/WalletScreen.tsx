@@ -268,14 +268,10 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim,
 
       <section className="bg-white">
         {tab === '체험단' ? (
-          appliedExperiences.length === 0 ? (
-            <div className="flex flex-col items-center px-4 py-16 text-center">
-              <Ticket size={44} className="text-sub" />
-              <p className="mt-3 text-[17px] font-extrabold text-gray-700">지원한 체험단이 아직 없어요.</p>
-            </div>
-          ) : (
-            <ul className="bg-white">{appliedExperiences.map(renderExperienceRow)}</ul>
-          )
+          <div role="status" className="flex flex-col items-center px-4 py-16 text-center">
+            <Ticket size={44} className="text-sub" />
+            <p className="mt-3 text-[17px] font-extrabold text-gray-700">체험단 API가 연결되지 않아 지원 내역을 표시할 수 없어요.</p>
+          </div>
         ) : tab === '완료' ? (
           walletHistory.length === 0 ? (
             <div className="flex flex-col items-center px-4 py-16 text-center">

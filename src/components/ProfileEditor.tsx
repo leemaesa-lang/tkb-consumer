@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Camera, Check, MapPin, X } from 'lucide-react';
-import { REGIONS } from '../data/mockData';
+import type { Region } from '../data/types';
 
 interface Props {
   open: boolean;
@@ -8,6 +8,9 @@ interface Props {
   photoDataUrl: string | null;
   extraPhotos: Array<string | null>;
   favoriteRegions: string[];
+  regionCatalog: Region[];
+  regionCatalogState: 'idle' | 'loading' | 'loaded' | 'error';
+  onRetryRegions: () => void;
   onClose: () => void;
   onSave: (profile: {
     nickname: string;
@@ -35,6 +38,9 @@ export default function ProfileEditor({
   photoDataUrl: savedPhoto,
   extraPhotos: savedExtraPhotos,
   favoriteRegions: savedRegions,
+  regionCatalog,
+  regionCatalogState,
+  onRetryRegions,
   onClose,
   onSave,
 }: Props) {
@@ -66,8 +72,9 @@ export default function ProfileEditor({
   const filteredRegions = useMemo(() => {
     const query = regionSearch.trim().toLowerCase();
     if (!query) return [];
-    return REGIONS.filter((region) => `${region.sido} ${region.sigungu} ${region.dong} ${region.label}`.toLowerCase().includes(query)).slice(0, 40);
-  }, [regionSearch]);
+    return regionCatalog.filter((region) => `${region.sido} ${region.sigungu} ${region.dong} ${region.label} ${region.detail}`.toLowerCase().includes(query)).slice(0, 40);
+  }, [regionCatalog, regionSearch]);
+  const regionsByCode = useMemo(() => new Map(regionCatalog.map((region) => [region.code, region])), [regionCatalog]);
 
   if (!open) return null;
 
@@ -90,20 +97,12 @@ export default function ProfileEditor({
     }
   };
 
-  const toggleRegion = (label: string) => {
+  const toggleRegion = (regionCode: string) => {
     setRegionDraft((current) => {
-      if (current.includes(label)) return current.filter((item) => item !== label);
+      if (current.includes(regionCode)) return current.filter((item) => item !== regionCode);
       if (current.length >= 5) return current;
-      return [...current, label];
+      return [...current, regionCode];
     });
-  };
-
-  const addSearchedRegion = () => {
-    const label = regionSearch.trim().replace(/\s+/g, ' ');
-    if (label.length < 2 || regionDraft.includes(label)) return;
-    if (regionDraft.length >= 5) return;
-    setRegionDraft((current) => [...current, label]);
-    setRegionSearch('');
   };
 
   const save = () => {
@@ -205,8 +204,8 @@ export default function ProfileEditor({
             <div className="mt-3 flex flex-wrap gap-2">
               {regions.map((region) => (
                 <span key={region} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-[#20242B] px-2.5 py-2 text-[13px] font-bold text-white/85">
-                  <span className="max-w-[220px] truncate">{region}</span>
-                  <button type="button" aria-label={`${region} 관심 지역 제거`} onClick={() => setRegions((current) => current.filter((item) => item !== region))} className="flex h-5 w-5 shrink-0 items-center justify-center text-white/60"><X size={13} /></button>
+                  <span className="max-w-[220px] truncate">{regionsByCode.get(region)?.label ?? region}</span>
+                  <button type="button" aria-label={`${regionsByCode.get(region)?.label ?? region} 관심 지역 제거`} onClick={() => setRegions((current) => current.filter((item) => item !== region))} className="flex h-5 w-5 shrink-0 items-center justify-center text-white/60"><X size={13} /></button>
                 </span>
               ))}
             </div>
@@ -233,32 +232,26 @@ export default function ProfileEditor({
               </div>
             </div>
           <input value={regionSearch} onChange={(event) => setRegionSearch(event.target.value)} placeholder="시·도, 구, 동 검색" className="mt-3 h-11 w-full rounded-xl border border-white/10 bg-[#20242B] px-4 text-[15px] font-bold text-white outline-none placeholder:text-white/40 focus:border-[#FF8B43]" />
-          <p className="mt-2 text-[12px] font-semibold leading-relaxed text-white/50">전국 지역은 시·도, 구, 동 이름을 함께 입력해 추가할 수 있어요.</p>
+          <p className="mt-2 text-[12px] font-semibold leading-relaxed text-white/50">공용 지역 목록에서 확인된 행정구역만 선택할 수 있어요.</p>
           </header>
           <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto px-4 py-2">
+            {regionCatalogState === 'loading' || regionCatalogState === 'idle' ? <p role="status" className="py-8 text-center text-[15px] font-bold text-white/60">공용 지역 목록을 불러오는 중이에요.</p> : null}
+            {regionCatalogState === 'error' ? <div role="alert" className="py-8 text-center"><p className="text-[15px] font-bold text-white/70">공용 지역 목록을 불러오지 못했어요.</p><button type="button" onClick={onRetryRegions} className="mt-3 rounded-full bg-[#FF6F0F] px-4 py-2 text-[14px] font-bold text-white">다시 시도</button></div> : null}
             {!regionSearch.trim() ? <p className="py-8 text-center text-[15px] font-bold text-white/60">시·도, 시·군·구, 읍·면·동을 검색해 주세요.</p> : null}
             {filteredRegions.map((region) => {
-              const selected = regionDraft.includes(region.label);
+              const selected = regionDraft.includes(region.code);
               return (
-                <button key={region.id} type="button" onClick={() => toggleRegion(region.label)} aria-pressed={selected} className="flex min-h-[58px] w-full items-center justify-between border-b border-white/10 text-left">
+                <button key={region.code} type="button" onClick={() => toggleRegion(region.code)} aria-pressed={selected} className="flex min-h-[58px] w-full items-center justify-between border-b border-white/10 text-left">
                   <span>
                     <span className="block text-[15px] font-extrabold text-white">{region.label}</span>
-                    <span className="mt-1 block text-[12px] font-semibold text-white/50">{region.sido} {region.sigungu} {region.dong}</span>
+                    <span className="mt-1 block text-[12px] font-semibold text-white/50">{region.detail} · {region.code}</span>
                   </span>
                   {selected ? <Check size={19} className="text-[#FF9A57]" /> : null}
                 </button>
               );
             })}
-            {regionSearch.trim().length >= 2 && !regionDraft.includes(regionSearch.trim().replace(/\s+/g, ' ')) ? (
-              <button type="button" onClick={addSearchedRegion} disabled={regionDraft.length >= 5} className="flex min-h-[58px] w-full items-center justify-between border-b border-white/10 text-left disabled:opacity-40">
-                <span>
-                  <span className="block text-[15px] font-extrabold text-white">{regionSearch.trim().replace(/\s+/g, ' ')}</span>
-                  <span className="mt-1 block text-[12px] font-semibold text-white/50">검색한 지역 추가</span>
-                </span>
-                <Check size={19} className="text-[#FF9A57]" />
-              </button>
-            ) : null}
-            {filteredRegions.length === 0 && regionSearch.trim().length < 2 ? <p className="py-10 text-center text-[15px] font-bold text-white/60">지역 이름을 입력해 주세요.</p> : null}
+            {regionCatalogState === 'loaded' && regionSearch.trim().length >= 2 && filteredRegions.length === 0 ? <p className="py-10 text-center text-[15px] font-bold text-white/60">공용 지역 목록에서 일치하는 지역을 찾지 못했어요.</p> : null}
+            {regionCatalogState === 'loaded' && !regionSearch.trim() ? <p className="py-2 text-center text-[13px] font-semibold text-white/50">지역 이름을 입력해 주세요.</p> : null}
           </div>
           <footer className="shrink-0 border-t border-white/10 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
             <button type="button" onClick={() => { setRegions(regionDraft); setRegionPickerOpen(false); }} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#FF6F0F] text-[17px] font-extrabold text-white">관심 지역 적용</button>

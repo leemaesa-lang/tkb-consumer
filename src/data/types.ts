@@ -1,5 +1,7 @@
 export type MainTab = 'home' | 'wallet' | 'experience' | 'community' | 'profile';
 export type RegionId = string;
+/** Canonical TKB region identifier; never inferred from a provider administrative code. */
+export type TkbRegion10 = string & { readonly __tkbRegion10: unique symbol };
 export type CouponStatus = 'available' | 'owned' | 'ended' | 'unavailable';
 export type SortKey = 'distance' | 'discount' | 'popular' | 'deadline' | 'jobs';
 
@@ -15,6 +17,8 @@ export interface Region {
   sigungu: string;
   /** 동 이름 */
   dong: string;
+  /** Canonical catalog hierarchy level. */
+  level?: number;
   /** 동네 중심 좌표(거리 근사·폴백 판정용) */
   lat?: number;
   lng?: number;
@@ -47,8 +51,12 @@ export interface Coupon {
   rules?: unknown;
   regionId?: RegionId;
   regionLabel?: string;
-  /** 쿠폰이 노출될 공식 행정동 코드(2026-07-01 기준 10자리) */
-  regionCodes?: string[];
+  /** Canonical TKB_REGION10 targeting codes, distinct from legacy provider region_codes. */
+  targetRegionCodes?: TkbRegion10[];
+  /** Preserved legacy public-coupon region_codes; never used for canonical filtering. */
+  legacyRegionCodes?: string[];
+  categoryCode?: string;
+  subcategoryCode?: string;
   categoryId?: string;
   subCategory?: string;
   benefit?: string;

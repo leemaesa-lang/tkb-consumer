@@ -1,12 +1,38 @@
 import { appStore } from './store';
 import { promptInstall } from './installPrompt';
 import { consumerAuth, couponService } from './api';
+import { commonContractApi } from './common-contract-api';
 import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
 /** 화면 상태 변경과 공개 API 호출을 한 곳에서 관리한다. */
 
 export const regionActions = {
+  async loadCatalog(): Promise<boolean> {
+    appStore.setRegionCatalogState('loading');
+    try {
+      const records = await commonContractApi.listRegions();
+      const regions: Region[] = records.filter((item) => item.isActive).map((item) => {
+        const label = item.dongName || item.sigunguName || item.sidoName;
+        const detail = [item.sidoName, item.sigunguName, item.dongName].filter(Boolean).join(' ');
+        return {
+          id: item.regionCode,
+          label,
+          detail,
+          code: item.regionCode,
+          sido: item.sidoName,
+          sigungu: item.sigunguName,
+          dong: item.dongName,
+          level: item.level,
+        };
+      });
+      appStore.setRegions(regions);
+      return true;
+    } catch {
+      appStore.setRegionCatalogState('error');
+      return false;
+    }
+  },
   setRegion(region: Region) {
     appStore.setRegion(region);
   },
@@ -28,6 +54,25 @@ export const regionActions = {
   },
   setNotice(message: string) {
     appStore.setRegionNotice(message);
+  },
+  async loadCanonicalRegionMappings(): Promise<boolean> {
+    // No provider mapping list route is defined in the approved API contract; never infer mappings.
+    appStore.setCanonicalRegionCodeByProviderAdmCd({});
+    appStore.setGpsMappingUnavailable(true);
+    return false;
+  },
+};
+
+export const categoryActions = {
+  async loadCatalog(): Promise<boolean> {
+    appStore.setCategoryCatalogState('loading');
+    try {
+      appStore.setCategories(await commonContractApi.listCategories());
+      return true;
+    } catch {
+      appStore.setCategoryCatalogState('error');
+      return false;
+    }
   },
 };
 

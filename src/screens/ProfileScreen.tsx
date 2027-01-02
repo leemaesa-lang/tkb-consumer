@@ -4,7 +4,7 @@ import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
 import ProfileEditor from '../components/ProfileEditor';
 import { useAppStore } from '../hooks/useAppStore';
-import { profileActions } from '../services/actions';
+import { profileActions, regionActions } from '../services/actions';
 
 export default function ProfileScreen() {
   const state = useAppStore();
@@ -79,6 +79,9 @@ export default function ProfileScreen() {
         photoDataUrl={profilePhotoDataUrl}
         extraPhotos={profileExtraPhotos}
         favoriteRegions={favoriteRegions}
+        regionCatalog={state.regions}
+        regionCatalogState={state.regionCatalogState}
+        onRetryRegions={() => { void regionActions.loadCatalog(); }}
         onClose={() => setEditOpen(false)}
         onSave={(profile) => {
           profileActions.save(profile);

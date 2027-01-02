@@ -1,5 +1,5 @@
-import { CHATS, EXPERIENCES, MARKET_ITEMS, MEETINGS } from '../data/mockData';
-import type { Coupon, CouponStatus, Experience } from '../data/types';
+import type { ChatRoom, Coupon, CouponStatus, Experience, MarketItem, Meeting } from '../data/types';
+import { parseLegacyRegionCodes, parseTargetRegionCodes, type PublicCouponDto } from './dto';
 
 export const COUPON_EXPOSURE_POLICY = {
   localImmediate: false,
@@ -30,26 +30,9 @@ export interface ExperienceService {
 }
 
 export interface CommunityService {
-  listMeetings(): Promise<typeof MEETINGS>;
-  listMarketItems(): Promise<typeof MARKET_ITEMS>;
-  listChats(): Promise<typeof CHATS>;
-}
-
-interface PublicCouponDto {
-  id: string | number;
-  title: string;
-  status: string;
-  image_url?: string | null;
-  video_url?: string | null;
-  thumbnail_url?: string | null;
-  discount_type?: string | null;
-  discount_value?: string | number | null;
-  expires_at?: string | null;
-  issued_count?: number | null;
-  claimed_count?: number | null;
-  region_codes?: string[] | null;
-  store_name?: string | null;
-  rules?: unknown;
+  listMeetings(): Promise<Meeting[]>;
+  listMarketItems(): Promise<MarketItem[]>;
+  listChats(): Promise<ChatRoom[]>;
 }
 
 export class ApiError extends Error {
@@ -70,23 +53,20 @@ function mapStatus(value: string): CouponStatus {
   return 'unavailable';
 }
 
-function mapRegionCodes(value: unknown): string[] | undefined {
-  if (value == null) return undefined;
-  if (!Array.isArray(value) || value.length > 4000 || !value.every((code) => typeof code === 'string' && /^[0-9]{10}$/.test(code))) {
-    throw new Error('Invalid coupon region codes');
-  }
-  const codes = value as string[];
-  if (new Set(codes).size !== codes.length) throw new Error('Invalid coupon region codes');
-  return codes;
-}
-
 function mapPublicCoupon(value: unknown): Coupon {
   if (!value || typeof value !== 'object') throw new Error('Invalid coupon record');
   const dto = value as Partial<PublicCouponDto>;
   if ((typeof dto.id !== 'string' && typeof dto.id !== 'number') || typeof dto.title !== 'string' || typeof dto.status !== 'string') {
     throw new Error('Invalid coupon record');
   }
-  const regionCodes = mapRegionCodes(dto.region_codes);
+  const legacyRegionCodes = parseLegacyRegionCodes(dto.region_codes);
+  const targetRegionCodes = parseTargetRegionCodes(dto.targetRegionCodes);
+  if (dto.categoryCode != null && (typeof dto.categoryCode !== 'string' || !dto.categoryCode)) {
+    throw new Error('Invalid coupon categoryCode');
+  }
+  if (dto.subcategoryCode != null && (typeof dto.subcategoryCode !== 'string' || !dto.subcategoryCode)) {
+    throw new Error('Invalid coupon subcategoryCode');
+  }
   return {
     id: String(dto.id),
     title: dto.title,
@@ -96,7 +76,10 @@ function mapPublicCoupon(value: unknown): Coupon {
     ...(typeof dto.image_url === 'string' && dto.image_url ? { imageUrl: dto.image_url } : {}),
     ...(typeof dto.thumbnail_url === 'string' && dto.thumbnail_url ? { thumbnailUrl: dto.thumbnail_url } : {}),
     ...(typeof dto.video_url === 'string' && dto.video_url ? { videoUrl: dto.video_url } : {}),
-    ...(regionCodes !== undefined ? { regionCodes } : {}),
+    ...(legacyRegionCodes !== undefined ? { legacyRegionCodes } : {}),
+    ...(targetRegionCodes !== undefined ? { targetRegionCodes } : {}),
+    ...(typeof dto.categoryCode === 'string' ? { categoryCode: dto.categoryCode } : {}),
+    ...(typeof dto.subcategoryCode === 'string' ? { subcategoryCode: dto.subcategoryCode } : {}),
     ...(dto.discount_type !== undefined ? { discountType: dto.discount_type } : {}),
     ...(dto.discount_value !== undefined ? { discountValue: dto.discount_value } : {}),
     ...(dto.expires_at !== undefined ? { expiresAt: dto.expires_at } : {}),
@@ -148,6 +131,7 @@ function errorCode(body: unknown): string | undefined {
 let accessToken: string | null = null;
 let accessTokenExpiresAt = 0;
 const claimKeys = new Map<string, string>();
+let guestSessionRequest: Promise<void> | null = null;
 
 export const consumerAuth = {
   isAuthenticated(): boolean {
@@ -160,6 +144,35 @@ export const consumerAuth = {
   clear(): void {
     accessToken = null;
     accessTokenExpiresAt = 0;
+  },
+  async ensureGuestSession(): Promise<void> {
+    if (this.isAuthenticated()) return;
+    if (guestSessionRequest) return guestSessionRequest;
+    guestSessionRequest = (async () => {
+      const { response, body } = await requestJson('/api/v1/staging/consumer/guest-session', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+      });
+      const dto = body as {
+        access_token?: unknown;
+        token_type?: unknown;
+        expires_in?: unknown;
+        store_public_id?: unknown;
+      } | null;
+      if (!response.ok) throw new ApiError('Staging guest session failed', response.status, errorCode(body));
+      if (
+        !dto || typeof dto.access_token !== 'string' || !dto.access_token || dto.token_type !== 'Bearer' ||
+        typeof dto.expires_in !== 'number' || !Number.isSafeInteger(dto.expires_in) || dto.expires_in <= 0 ||
+        dto.store_public_id !== 'stg-store-0001'
+      ) {
+        throw new ApiError('Invalid staging guest session response', response.status, 'invalid_response');
+      }
+      accessToken = dto.access_token;
+      accessTokenExpiresAt = Date.now() + dto.expires_in * 1000;
+    })().finally(() => {
+      guestSessionRequest = null;
+    });
+    return guestSessionRequest;
   },
   async login(loginId: string, password: string): Promise<void> {
     const { response, body } = await requestJson('/api/v1/auth/login', {
@@ -257,24 +270,20 @@ class PublicCouponService implements CouponService {
   }
 }
 
-class MockExperienceService implements ExperienceService {
-  async listExperiences() {
-    return EXPERIENCES;
+const unsupportedService = (name: string): ApiError => new ApiError(`${name} API is not implemented`, 501, 'not_implemented');
+
+class UnsupportedExperienceService implements ExperienceService {
+  async listExperiences(): Promise<Experience[]> {
+    throw unsupportedService('Experience');
   }
 }
 
-class MockCommunityService implements CommunityService {
-  async listMeetings() {
-    return MEETINGS;
-  }
-  async listMarketItems() {
-    return MARKET_ITEMS;
-  }
-  async listChats() {
-    return CHATS;
-  }
+class UnsupportedCommunityService implements CommunityService {
+  async listMeetings(): Promise<Meeting[]> { throw unsupportedService('Community'); }
+  async listMarketItems(): Promise<MarketItem[]> { throw unsupportedService('Community'); }
+  async listChats(): Promise<ChatRoom[]> { throw unsupportedService('Community'); }
 }
 
 export const couponService: CouponService = new PublicCouponService();
-export const experienceService: ExperienceService = new MockExperienceService();
-export const communityService: CommunityService = new MockCommunityService();
+export const experienceService: ExperienceService = new UnsupportedExperienceService();
+export const communityService: CommunityService = new UnsupportedCommunityService();

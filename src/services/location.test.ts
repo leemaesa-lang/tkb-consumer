@@ -144,6 +144,7 @@ test('화면이 숨겨지면 GPS 감시를 중지하고 다시 보이면 재개�
 
 test('수동 지역을 GPS가 덮어쓰지 않지만 현 위치를 직접 요청하면 유효한 GPS 동네를 적용한다', () => {
   const store = new MockStore();
+  store.setRegions(REGIONS);
   const otherRegion = REGIONS.find((region) => region.id !== DEFAULT_REGION.id);
   assert.ok(otherRegion);
 
@@ -164,8 +165,8 @@ test('수동 지역을 GPS가 덮어쓰지 않지만 현 위치를 직접 요청
   const noMatchStore = new MockStore();
   const unmappedPosition = { lat: 37.5665, lng: 126.978, accuracy: 20 };
   assert.equal(noMatchStore.updateGpsPosition(unmappedPosition, null), false);
-  assert.equal(noMatchStore.getState().region.id, DEFAULT_REGION.id);
-  assert.deepEqual(noMatchStore.getState().regionSelection.regionIds, [DEFAULT_REGION.id]);
+  assert.equal(noMatchStore.getState().region.id, '');
+  assert.deepEqual(noMatchStore.getState().regionSelection.regionIds, []);
 });
 
 test('실제 2026-07-01 경계 파일에서 무악동과 역삼1·2동 GPS 좌표를 구분한다', async () => {
@@ -234,4 +235,15 @@ test('경계에 가깝거나 둘 이상의 행정동 경계에 걸친 GPS 좌표
     async loadBucket() { return [feature(codeA), feature(codeB)]; },
   }, regions);
   assert.equal(await overlapMatcher.findRegion({ lat: 37.55, lng: 126.95, accuracy: 20 }), null);
+});
+
+test('공용 지역 목록을 전달하지 않으면 정적 provider 경계 코드만으로 canonical 지역을 추정하지 않는다', async () => {
+  const matcher = createBoundaryMatcher({
+    async loadIndex() {
+      return { version: ADMINISTRATIVE_BOUNDARY_VERSION, features: [{ code: '1111057000', bucket: '11', bounds: [37.5, 126.9, 37.6, 127] }] };
+    },
+    async loadBucket() { return [feature('1111057000')]; },
+  });
+
+  assert.equal(await matcher.findRegion({ lat: 37.55, lng: 126.95, accuracy: 20 }), null);
 });

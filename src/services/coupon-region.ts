@@ -1,21 +1,17 @@
-import { REGIONS } from '../data/mockData';
 import type { Coupon, RegionId } from '../data/types';
 
-const REGION_CODE_BY_ID = new Map(REGIONS.map((region) => [region.id, region.code]));
-
-/** 선택한 동 중 하나 이상을 공개 쿠폰의 공식 대상 지역 코드가 포함하면 일치한다. */
+/** A selected region id is itself the server-confirmed canonical TKB_REGION10 code. */
 export function couponMatchesRegion(
-  coupon: Pick<Coupon, 'regionCodes'>,
+  coupon: Pick<Coupon, 'targetRegionCodes' | 'legacyRegionCodes'>,
   selectedRegionIds: readonly RegionId[],
 ): boolean {
-  if (selectedRegionIds.length === 0) return true;
-
-  const selectedCodes = new Set(
-    selectedRegionIds
-      .map((regionId) => REGION_CODE_BY_ID.get(regionId))
-      .filter((code): code is string => code !== undefined),
-  );
+  const targetRegionCodes = coupon.targetRegionCodes;
+  if (!targetRegionCodes || targetRegionCodes.length === 0) {
+    // Legacy provider codes indicate targeting but cannot safely be interpreted as TKB_REGION10.
+    return !coupon.legacyRegionCodes?.length;
+  }
+  if (selectedRegionIds.length === 0) return false;
+  const selectedCodes = new Set(selectedRegionIds.filter((code) => /^[0-9]{10}$/.test(code)));
   if (selectedCodes.size === 0) return false;
-
-  return coupon.regionCodes?.some((code) => selectedCodes.has(code)) ?? false;
+  return targetRegionCodes.some((code) => selectedCodes.has(code));
 }

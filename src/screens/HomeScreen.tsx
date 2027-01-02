@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Briefcase, SearchX, X } from 'lucide-react';
 import CouponCard from '../components/CouponCard';
-import { CATEGORIES, REGIONS } from '../data/mockData';
 import { distanceMeters } from '../services/location';
 import { couponMatchesRegion } from '../services/coupon-region';
 import type { Coupon, SortKey } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { couponActions, filterActions, regionActions, searchActions } from '../services/actions';
+import { categoryActions, couponActions, filterActions, regionActions, searchActions } from '../services/actions';
 import { couponDday } from '../utils/format';
 
 interface Props {
@@ -26,16 +25,17 @@ const SORTS: Array<{ id: SortKey; label: string }> = [
 
 export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onClaim }: Props) {
   const state = useAppStore();
-  const { region, regionSelection, regionNotice, categoryId, subCategory, sort, searchKeyword, coupons, couponLoadState, couponLoadError, likedIds, wallet, jobAppliedIds, cancelledJobIds, gpsPosition } = state;
+  const { regions, regionCatalogState, categories, categoryCatalogState, region, regionSelection, regionNotice, gpsMappingUnavailable, manualRegionSelected, categoryId, subCategory, sort, searchKeyword, coupons, couponLoadState, couponLoadError, likedIds, wallet, jobAppliedIds, cancelledJobIds, gpsPosition } = state;
   const [showDealFab, setShowDealFab] = useState(true);
 
-  const activeCategory = CATEGORIES.find((cat) => cat.id === categoryId) ?? CATEGORIES[0];
+  const activeCategory = categories.find((cat) => cat.categoryCode === categoryId);
+  const effectiveRegionIds = gpsMappingUnavailable && !manualRegionSelected ? ['__GPS_REGION_MAPPING_UNAVAILABLE__'] : regionSelection.regionIds;
 
   const filtered = useMemo(() => {
     let list = coupons.filter((coupon) => {
-      if (!couponMatchesRegion(coupon, regionSelection.regionIds)) return false;
-      if (categoryId !== 'all' && coupon.categoryId !== categoryId) return false;
-      if (subCategory && coupon.subCategory !== subCategory) return false;
+      if (!couponMatchesRegion(coupon, effectiveRegionIds)) return false;
+      if (categoryId !== 'all' && coupon.categoryCode !== categoryId) return false;
+      if (subCategory && coupon.subcategoryCode !== subCategory) return false;
       if (searchKeyword) {
         const haystack = `${coupon.title ?? ''} ${coupon.storeName ?? ''} ${coupon.benefit ?? ''} ${coupon.subCategory ?? ''} ${coupon.regionLabel ?? ''}`.toLowerCase();
         if (!haystack.includes(searchKeyword.toLowerCase())) return false;
@@ -47,7 +47,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onCl
     else list = list.filter((c) => !c.isJob);
     if (sort === 'distance') {
       if (gpsPosition) {
-        const regionById = new Map(REGIONS.map((r) => [r.id, r]));
+        const regionById = new Map(regions.map((r) => [r.id, r]));
         list = [...list].sort((a, b) => {
           const ra = a.regionId ? regionById.get(a.regionId) : undefined;
           const rb = b.regionId ? regionById.get(b.regionId) : undefined;
@@ -66,10 +66,10 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onCl
       list = [...list].sort((a, b) => (couponDday(a) ?? Number.POSITIVE_INFINITY) - (couponDday(b) ?? Number.POSITIVE_INFINITY));
     }
     return list;
-  }, [coupons, region.id, regionSelection, gpsPosition, categoryId, subCategory, sort, searchKeyword]);
+  }, [coupons, regions, region.id, regionSelection, effectiveRegionIds, gpsPosition, categoryId, subCategory, sort, searchKeyword]);
 
   const closingTodayCoupon = coupons.find((coupon) =>
-    couponMatchesRegion(coupon, regionSelection.regionIds) && couponDday(coupon) === 0,
+    couponMatchesRegion(coupon, effectiveRegionIds) && couponDday(coupon) === 0,
   );
 
   // 홈 카드 받기: 상세를 열지 않고 발급한다. 성공하면 바로 쿠폰함 사용가능으로 이동한다.
@@ -100,38 +100,43 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onCl
       ) : null}
       <div className="border-b border-line bg-white px-4 pb-2 pt-3">
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1" aria-label="대분류">
-          {CATEGORIES.map((cat) => (
+          {[{ categoryCode: 'all', categoryName: '전체', subcategories: [] }, ...categories].map((cat) => (
             <button
-              key={cat.id}
+              key={cat.categoryCode}
               type="button"
-              onClick={() => filterActions.setCategory(cat.id)}
-              aria-pressed={categoryId === cat.id}
+              onClick={() => filterActions.setCategory(cat.categoryCode)}
+              aria-pressed={categoryId === cat.categoryCode}
               className={`flex min-h-9 shrink-0 items-center justify-center rounded-full px-3 py-2 text-[15px] font-bold leading-[1.2] ${
-                categoryId === cat.id ? 'bg-[#212529] text-white' : 'border border-line bg-[#F8F9FA] font-semibold text-[#333D4B]'
+                categoryId === cat.categoryCode ? 'bg-[#212529] text-white' : 'border border-line bg-[#F8F9FA] font-semibold text-[#333D4B]'
               }`}
             >
-              {cat.label}
+              {cat.categoryName}
             </button>
           ))}
         </div>
 
-        {categoryId !== 'all' && activeCategory.subs.length > 0 ? (
+        {categoryCatalogState === 'loading' || categoryCatalogState === 'idle' ? <p role="status" className="px-1 pt-2 text-[13px] font-semibold text-sub">공용 카테고리를 불러오는 중이에요.</p> : null}
+        {categoryCatalogState === 'error' ? <div role="alert" className="flex items-center justify-between gap-2 px-1 pt-2"><p className="text-[13px] font-semibold text-sub">공용 카테고리를 불러오지 못했어요. 정적 목록으로 대체하지 않습니다.</p><button type="button" onClick={() => void categoryActions.loadCatalog()} className="min-h-8 shrink-0 rounded-full bg-ink px-3 text-[12px] font-bold text-white">다시 시도</button></div> : null}
+        {categoryCatalogState === 'loaded' && coupons.some((coupon) => !coupon.categoryCode || !coupon.subcategoryCode) ? <p className="px-1 pt-2 text-[13px] font-semibold text-sub">분류 코드가 없는 기존 쿠폰은 전체에서 확인할 수 있습니다. 업종 선택 필터는 정본 코드가 있는 쿠폰에 적용됩니다.</p> : null}
+
+        {categoryId !== 'all' && activeCategory && activeCategory.subcategories.length > 0 ? (
           <div className="no-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-1" aria-label="소분류">
-            {activeCategory.subs.map((sub) => (
+            {activeCategory.subcategories.map((sub) => (
               <button
-                key={sub}
+                key={sub.subcategoryCode}
                 type="button"
-                onClick={() => filterActions.setSubCategory(subCategory === sub ? null : sub)}
-                aria-pressed={subCategory === sub}
+                onClick={() => filterActions.setSubCategory(subCategory === sub.subcategoryCode ? null : sub.subcategoryCode)}
+                aria-pressed={subCategory === sub.subcategoryCode}
                 className={`flex min-h-9 shrink-0 items-center justify-center rounded-full px-3 py-2 text-[14px] font-bold leading-[1.2] ${
-                  subCategory === sub ? 'bg-[#212529] text-white' : 'border border-line bg-[#F8F9FA] font-semibold text-[#333D4B]'
+                  subCategory === sub.subcategoryCode ? 'bg-[#212529] text-white' : 'border border-line bg-[#F8F9FA] font-semibold text-[#333D4B]'
                 }`}
               >
-                {sub}
+                {sub.subcategoryName}
               </button>
             ))}
           </div>
         ) : null}
+        {regionCatalogState === 'error' ? <div role="alert" className="mt-2 flex items-center justify-between gap-2"><p className="text-[13px] font-semibold text-sub">정본 지역을 불러오지 못했어요. 지역 쿠폰은 fail-closed 상태예요.</p><button type="button" onClick={() => void regionActions.loadCatalog()} className="min-h-8 shrink-0 rounded-full bg-ink px-3 text-[12px] font-bold text-white">다시 시도</button></div> : null}
       </div>
 
       <div className="border-b border-line bg-white px-0.5">

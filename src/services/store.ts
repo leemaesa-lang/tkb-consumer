@@ -1,12 +1,3 @@
-import {
-  CHATS,
-  DEFAULT_REGION,
-  EXPERIENCES,
-  INITIAL_NOTICES,
-  MARKET_ITEMS,
-  MEETINGS,
-  REGIONS,
-} from '../data/mockData';
 import type {
   ChatRoom,
   Coupon,
@@ -21,8 +12,10 @@ import type {
   RegionId,
   RegionSelection,
   SortKey,
+  TkbRegion10,
   WalletCoupon,
 } from '../data/types';
+import type { CategoryDto } from './dto';
 
 /**
  * 소비자앱 공통 상태.
@@ -51,13 +44,21 @@ export interface CouponReview {
 }
 
 export interface AppState {
+  regions: Region[];
+  regionCatalogState: 'idle' | 'loading' | 'loaded' | 'error';
+  categories: CategoryDto[];
+  categoryCatalogState: 'idle' | 'loading' | 'loaded' | 'error';
   region: Region;
   regionSelection: RegionSelection;
   communityRegionSelection: RegionSelection;
   /** 쿠폰·커뮤니티가 함께 쓰는 하나의 공통 지역 코드(10자리) */
   commonRegionCode: string;
+  /** Server-confirmed TKB_REGION10 values keyed by distinct providerAdmCd values. */
+  canonicalRegionCodeByProviderAdmCd: Record<string, TkbRegion10>;
   /** 사용자가 직접 고른 지역이 있으면 GPS 자동 갱신이 덮어쓰지 않는다 */
   manualRegionSelected: boolean;
+  /** Approved provider-to-canonical GPS mapping is not available in the current API contract. */
+  gpsMappingUnavailable: boolean;
   /** 거리순 정렬에만 쓰는 메모리 GPS 좌표(저장·전송하지 않음) */
   gpsPosition: { lat: number; lng: number; accuracy: number } | null;
   experienceRegionId: RegionId | null;
@@ -112,11 +113,17 @@ export interface AppState {
 
 export function createInitialState(): AppState {
   return {
-    region: DEFAULT_REGION,
-    regionSelection: { regionIds: [DEFAULT_REGION.id], wholeGu: false },
-    communityRegionSelection: { regionIds: [DEFAULT_REGION.id], wholeGu: false },
-    commonRegionCode: DEFAULT_REGION.code,
+    regions: [],
+    regionCatalogState: 'idle',
+    categories: [],
+    categoryCatalogState: 'idle',
+    region: { id: '', label: '', detail: '', code: '', sido: '', sigungu: '', dong: '' },
+    regionSelection: { regionIds: [], wholeGu: false },
+    communityRegionSelection: { regionIds: [], wholeGu: false },
+    commonRegionCode: '',
+    canonicalRegionCodeByProviderAdmCd: {},
     manualRegionSelected: false,
+    gpsMappingUnavailable: false,
     gpsPosition: null,
     experienceRegionId: null,
     regionNotice: '',
@@ -126,8 +133,8 @@ export function createInitialState(): AppState {
     exposureVersion: 0,
     searchKeyword: '',
     searchInput: '',
-    recentKeywords: ['산본역 맛집'],
-    notices: INITIAL_NOTICES,
+    recentKeywords: [],
+    notices: [],
     coupons: [],
     wallet: [],
     walletHistory: [],
@@ -138,31 +145,23 @@ export function createInitialState(): AppState {
     appliedIds: [],
     jobAppliedIds: [],
     cancelledJobIds: [],
-    experiences: EXPERIENCES,
-    meetings: MEETINGS,
-    joinedMeetingIds: MEETINGS.filter((m) => m.joined).map((m) => m.id),
+    experiences: [],
+    meetings: [],
+    joinedMeetingIds: [],
     likedMeetingIds: [],
-    marketItems: MARKET_ITEMS,
-    chats: CHATS,
-    chatMessages: [
-      { id: 'cm1', roomId: 'ch1', from: 'other', text: '안녕하세요! 이번 모임 일정 확인했어요.', kind: '글' },
-      { id: 'cm2', roomId: 'ch1', from: 'other', text: '이번 주 책 정했어요!', kind: '글' },
-      { id: 'cm3', roomId: 'ch2', from: 'other', text: '안녕하세요. 오늘 저녁 직거래 가능해요.', kind: '글' },
-      { id: 'cm4', roomId: 'ch3', from: 'other', text: '거래 완료했습니다. 감사합니다!', kind: '글' },
-    ],
+    marketItems: [],
+    chats: [],
+    chatMessages: [],
     chatReturn: { kind: '목록' },
     activeChatId: null,
-    meetingEvents: [
-      { id: 'ev1', meetingId: 'm3', title: '이번 주 독서 모임', date: '목요일', time: '19:00', place: '산본도서관 2층', capacity: 12, attendeeCount: 9, attending: true },
-      { id: 'ev2', meetingId: 'm1', title: '아침 산책 일정', date: '내일', time: '07:00', place: '수리산역 2번 출구 앞', capacity: 30, attendeeCount: 18, attending: false },
-    ],
-    likedItemIds: ['mk1'],
+    meetingEvents: [],
+    likedItemIds: [],
     couponReviews: [],
     recommendedCouponIds: [],
     membershipActive: false,
     profilePhotoDataUrl: null,
     profileExtraPhotos: [null, null, null, null],
-    nickname: '산본주민',
+    nickname: '',
     favoriteRegions: [],
     alarmSettings: { coupon: true, experience: true, community: false, marketing: false },
     installBannerDismissed: false,
@@ -192,23 +191,50 @@ export class MockStore {
     this.listeners.forEach((fn) => fn());
   }
 
+  setRegions(regions: Region[]) {
+    const currentRegion = regions.find((region) => region.id === this.state.region.id);
+    this.setState({ regions, regionCatalogState: 'loaded', ...(currentRegion ? { region: currentRegion } : {}) });
+  }
+
+  setRegionCatalogState(regionCatalogState: AppState['regionCatalogState']) {
+    this.setState({ regionCatalogState });
+  }
+
+  setGpsMappingUnavailable(gpsMappingUnavailable: boolean) {
+    this.setState({ gpsMappingUnavailable });
+  }
+
+  setCategories(categories: CategoryDto[]) {
+    this.setState({ categories, categoryCatalogState: 'loaded' });
+  }
+
+  setCategoryCatalogState(categoryCatalogState: AppState['categoryCatalogState']) {
+    this.setState({ categoryCatalogState });
+  }
+
   setRegion(region: Region) {
     this.setState({ region });
   }
 
+  setCanonicalRegionCodeByProviderAdmCd(canonicalRegionCodeByProviderAdmCd: Record<string, TkbRegion10>) {
+    this.setState({ canonicalRegionCodeByProviderAdmCd });
+  }
+
   setRegionSelection(selection: RegionSelection) {
-    const first = REGIONS.find((r) => r.id === selection.regionIds[0]) ?? DEFAULT_REGION;
+    const first = this.state.regions.find((r) => r.id === selection.regionIds[0]);
     this.setState({
       regionSelection: selection,
       communityRegionSelection: selection,
-      region: first,
-      commonRegionCode: first.code,
+      ...(first ? { region: first, commonRegionCode: first.code } : selection.regionIds.length === 0 ? {
+        region: { id: '', label: '', detail: '', code: '', sido: '', sigungu: '', dong: '' }, commonRegionCode: '',
+      } : {}),
       manualRegionSelected: true,
+      gpsMappingUnavailable: false,
     });
   }
 
   setCommunityRegionSelection(selection: RegionSelection) {
-    const first = REGIONS.find((r) => r.id === selection.regionIds[0]);
+    const first = this.state.regions.find((r) => r.id === selection.regionIds[0]);
     this.setState({
       communityRegionSelection: selection,
       regionSelection: selection,
