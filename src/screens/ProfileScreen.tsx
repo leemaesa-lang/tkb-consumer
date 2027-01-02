@@ -4,7 +4,7 @@ import BottomSheet from '../components/BottomSheet';
 import Modal from '../components/Modal';
 import ProfileEditor from '../components/ProfileEditor';
 import { useAppStore } from '../hooks/useAppStore';
-import { profileActions, regionActions } from '../services/actions';
+import { profileActions } from '../services/actions';
 
 export default function ProfileScreen() {
   const state = useAppStore();
@@ -81,7 +81,6 @@ export default function ProfileScreen() {
         favoriteRegions={favoriteRegions}
         regionCatalog={state.regions}
         regionCatalogState={state.regionCatalogState}
-        onRetryRegions={() => { void regionActions.loadCatalog(); }}
         onClose={() => setEditOpen(false)}
         onSave={(profile) => {
           profileActions.save(profile);

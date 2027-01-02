@@ -15,6 +15,7 @@ import type {
   TkbRegion10,
   WalletCoupon,
 } from '../data/types';
+import { ADMINISTRATIVE_DONGS } from '../data/administrativeRegions';
 import type { CategoryDto } from './dto';
 
 /**
@@ -239,7 +240,8 @@ export class MockStore {
   }
 
   setRegionSelection(selection: RegionSelection) {
-    const first = this.state.regions.find((r) => r.id === selection.regionIds[0]);
+    const first = this.state.regions.find((r) => r.id === selection.regionIds[0])
+      ?? ADMINISTRATIVE_DONGS.find((r) => r.id === selection.regionIds[0]);
     this.setState({
       regionSelection: selection,
       communityRegionSelection: selection,
@@ -252,7 +254,8 @@ export class MockStore {
   }
 
   setCommunityRegionSelection(selection: RegionSelection) {
-    const first = this.state.regions.find((r) => r.id === selection.regionIds[0]);
+    const first = this.state.regions.find((r) => r.id === selection.regionIds[0])
+      ?? ADMINISTRATIVE_DONGS.find((r) => r.id === selection.regionIds[0]);
     this.setState({
       communityRegionSelection: selection,
       regionSelection: selection,

@@ -10,7 +10,6 @@ interface Props {
   favoriteRegions: string[];
   regionCatalog: Region[];
   regionCatalogState: 'idle' | 'loading' | 'loaded' | 'error';
-  onRetryRegions: () => void;
   onClose: () => void;
   onSave: (profile: {
     nickname: string;
@@ -40,7 +39,6 @@ export default function ProfileEditor({
   favoriteRegions: savedRegions,
   regionCatalog,
   regionCatalogState,
-  onRetryRegions,
   onClose,
   onSave,
 }: Props) {
@@ -232,13 +230,9 @@ export default function ProfileEditor({
               </div>
             </div>
           <input value={regionSearch} onChange={(event) => setRegionSearch(event.target.value)} placeholder="시·도, 구, 동 검색" className="mt-3 h-11 w-full rounded-xl border border-white/10 bg-[#20242B] px-4 text-[15px] font-bold text-white outline-none placeholder:text-white/40 focus:border-[#FF8B43]" />
-          <p className="mt-2 text-[12px] font-semibold leading-relaxed text-white/50">공용 지역 목록에서 확인된 행정구역만 선택할 수 있어요.</p>
           </header>
           <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto px-4 py-2">
-            {regionCatalogState === 'loading' || regionCatalogState === 'idle' ? <p role="status" className="py-8 text-center text-[15px] font-bold text-white/60">공용 지역 목록을 불러오는 중이에요.</p> : null}
-            {regionCatalogState === 'error' ? <div role="alert" className="py-8 text-center"><p className="text-[15px] font-bold text-white/70">공용 지역 목록을 불러오지 못했어요.</p><button type="button" onClick={onRetryRegions} className="mt-3 rounded-full bg-[#FF6F0F] px-4 py-2 text-[14px] font-bold text-white">다시 시도</button></div> : null}
-            {!regionSearch.trim() ? <p className="py-8 text-center text-[15px] font-bold text-white/60">시·도, 시·군·구, 읍·면·동을 검색해 주세요.</p> : null}
-            {filteredRegions.map((region) => {
+            {regionCatalogState === 'loaded' && regionSearch.trim() ? filteredRegions.map((region) => {
               const selected = regionDraft.includes(region.code);
               return (
                 <button key={region.code} type="button" onClick={() => toggleRegion(region.code)} aria-pressed={selected} className="flex min-h-[58px] w-full items-center justify-between border-b border-white/10 text-left">
@@ -249,9 +243,7 @@ export default function ProfileEditor({
                   {selected ? <Check size={19} className="text-[#FF9A57]" /> : null}
                 </button>
               );
-            })}
-            {regionCatalogState === 'loaded' && regionSearch.trim().length >= 2 && filteredRegions.length === 0 ? <p className="py-10 text-center text-[15px] font-bold text-white/60">공용 지역 목록에서 일치하는 지역을 찾지 못했어요.</p> : null}
-            {regionCatalogState === 'loaded' && !regionSearch.trim() ? <p className="py-2 text-center text-[13px] font-semibold text-white/50">지역 이름을 입력해 주세요.</p> : null}
+            }) : null}
           </div>
           <footer className="shrink-0 border-t border-white/10 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
             <button type="button" onClick={() => { setRegions(regionDraft); setRegionPickerOpen(false); }} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#FF6F0F] text-[17px] font-extrabold text-white">관심 지역 적용</button>

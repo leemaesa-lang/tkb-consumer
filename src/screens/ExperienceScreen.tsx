@@ -440,6 +440,8 @@ export default function ExperienceScreen({ onOpenChat, onOpenCoupon, onOpenMedia
       <RegionPanel
         open={targetRegionOpen}
         single
+        regions={state.regions}
+        catalogState={state.regionCatalogState}
         selection={{ regionIds: regionSelection.regionIds.slice(0, 1), wholeGu: false }}
         onClose={() => setTargetRegionOpen(false)}
         onApply={(sel) => {

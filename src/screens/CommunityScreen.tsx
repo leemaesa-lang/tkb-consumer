@@ -1189,6 +1189,8 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
       <RegionPanel
         open={communityRegionOpen}
         selection={communitySelection}
+        regions={state.regions}
+        catalogState={state.regionCatalogState}
         onClose={() => setCommunityRegionOpen(false)}
         onApply={regionActions.setCommunityRegionSelection}
       />
