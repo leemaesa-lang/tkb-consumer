@@ -31,6 +31,9 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
       title: '할인 쿠폰',
       status: 'published',
       store_name: '가게',
+      address: '서울특별시 강남구 테헤란로 1, 101호',
+      category_id: 'food',
+      sub_category: '한식',
       region_codes: ['1168010100', '1168010300'],
       targetRegionCodes: ['0099123456', '0099123457'],
       categoryCode: 'FOOD',
@@ -48,6 +51,9 @@ test('공개 쿠폰 목록은 무토큰 GET이며 확인된 필드만 응답 형
     assert.equal(coupons[0].status, 'available');
     assert.equal(coupons[0].apiStatus, 'published');
     assert.equal(coupons[0].storeName, '가게');
+    assert.equal(coupons[0].address, '서울특별시 강남구 테헤란로 1, 101호');
+    assert.equal(coupons[0].categoryId, 'food');
+    assert.equal(coupons[0].subCategory, '한식');
     assert.deepEqual(coupons[0].legacyRegionCodes, ['1168010100', '1168010300']);
     assert.deepEqual(coupons[0].targetRegionCodes, ['0099123456', '0099123457']);
     assert.equal(coupons[0].categoryCode, 'FOOD');
@@ -73,6 +79,20 @@ test('공개 쿠폰 단건은 인코딩된 ID로 조회하고 없는 쿠폰은 u
   });
 });
 
+test('공개 쿠폰 목록은 선택 지역 코드만 쿼리로 보내고 지역 필터 오류를 거부한다', async () => {
+  const requests: string[] = [];
+  await withFetch((input) => {
+    requests.push(String(input));
+    return jsonResponse({ coupons: [] });
+  }, async () => {
+    await couponService.listCoupons(['1168010100', '1168010300']);
+    assert.equal(requests[0], '/api/public/coupons?region_codes=1168010100%2C1168010300');
+    await assert.rejects(couponService.listCoupons(['역삼동']), (error: unknown) =>
+      error instanceof ApiError && error.status === 400 && error.code === 'invalid_region_filter');
+    assert.equal(requests.length, 1);
+  });
+});
+
 test('공개 쿠폰 상세는 canonical targetRegionCodes와 legacy region_codes를 구분해 보존한다', async () => {
   await withFetch(() => jsonResponse({ coupon: {
     id: 'coupon-yeoksam',
@@ -95,6 +115,32 @@ test('공개 쿠폰의 비정본 지역 코드는 문자열 원형을 보존하�
     const [coupon] = await couponService.listCoupons();
     assert.deepEqual(coupon.legacyRegionCodes, ['11010530']);
     assert.deepEqual(coupon.targetRegionCodes, ['0099123456']);
+  });
+});
+
+test('공개 쿠폰 목록 요청은 호출자가 취소하면 진행 중인 네트워크 요청도 중단한다', async () => {
+  const external = new AbortController();
+  let requestSignal: AbortSignal | null = null;
+  await withFetch((_input, init) => new Promise<Response>((_resolve, reject) => {
+    requestSignal = init?.signal ?? null;
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+  }), async () => {
+    const pending = couponService.listCoupons(['1168010100'], external.signal);
+    external.abort();
+    await assert.rejects(pending, (error: unknown) => error instanceof DOMException && error.name === 'AbortError');
+    assert.equal(requestSignal?.aborted, true);
+  });
+});
+
+test('공개 쿠폰 지역 필터는 10자리 TKB_REGION10 형식이 아니면 네트워크 요청 전에 거부한다', async () => {
+  let calls = 0;
+  await withFetch(() => {
+    calls += 1;
+    return jsonResponse({ coupons: [] });
+  }, async () => {
+    await assert.rejects(couponService.listCoupons(['역삼동']), (error: unknown) =>
+      error instanceof ApiError && error.status === 400 && error.code === 'invalid_region_filter');
+    assert.equal(calls, 0);
   });
 });
 

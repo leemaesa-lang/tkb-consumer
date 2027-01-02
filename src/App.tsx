@@ -17,6 +17,7 @@ import WalletScreen from './screens/WalletScreen';
 import { categoryActions, communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
+import { getCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
 
 export default function App() {
@@ -27,7 +28,6 @@ export default function App() {
     void regionActions.loadCatalog();
     void regionActions.loadCanonicalRegionMappings();
     void categoryActions.loadCatalog();
-    void couponActions.loadPublicCoupons();
     if (!isStaging) {
       setGuestSessionState('ready');
       return;
@@ -39,6 +39,13 @@ export default function App() {
         setGuestSessionState('error');
       });
   }, [isStaging]);
+
+  const couponRegionKey = state.regionSelection.regionIds.length === 0
+    ? 'all-regions'
+    : `${state.regionSelection.wholeGu ? 'whole:' : 'selected:'}${state.regionSelection.regionIds.join(',')}:${state.regionCatalogState}:${state.regions.length}`;
+  useEffect(() => {
+    void couponActions.loadPublicCoupons();
+  }, [couponRegionKey]);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -149,7 +156,15 @@ export default function App() {
   const handleLocation = () => {
     if (locating) return;
     appStore.setGpsMappingUnavailable(true);
-    regionActions.setNotice('GPS 좌표를 정본 지역 코드로 변환할 승인 매핑 API가 없어 위치 쿠폰을 표시할 수 없어요. 수동 지역 선택은 계속 사용할 수 있습니다.');
+    setLocating(true);
+    void getCurrentPosition().then((position) => {
+      if (position) {
+        appStore.updateGpsPosition(position, null);
+        regionActions.setNotice('현재 위치는 확인했지만 검증된 지역 코드 매핑이 없어 지역 쿠폰 필터에는 적용하지 않았어요. 수동 지역 선택은 계속 사용할 수 있습니다.');
+      } else {
+        regionActions.setNotice('현재 위치를 확인할 수 없어요. 기기 위치 권한을 확인해 주세요. 수동 지역 선택은 계속 사용할 수 있습니다.');
+      }
+    }).finally(() => setLocating(false));
     if (tab === 'profile') setTab('home');
   };
 
@@ -214,6 +229,7 @@ export default function App() {
         <TopBar
           region={state.region}
           regionLabel={regionLabel}
+          staging={import.meta.env?.VITE_APP_VARIANT === 'staging'}
           hideRegion={tab === 'profile'}
           unreadCount={unreadCount}
           onRegionClick={() => setRegionOpen(true)}

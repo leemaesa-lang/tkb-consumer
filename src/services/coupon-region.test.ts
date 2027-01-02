@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { TkbRegion10 } from '../data/types';
-import { couponMatchesRegion } from './coupon-region';
+import type { Region, TkbRegion10 } from '../data/types';
+import { couponMatchesRegion, regionCodesForSelection } from './coupon-region';
 import { regionActions } from './actions';
 import { appStore } from './store';
 
@@ -40,4 +40,26 @@ test('승인된 provider 매핑 API가 없으면 추정 매핑을 비우고 GPS 
   assert.deepEqual(appStore.getState().canonicalRegionCodeByProviderAdmCd, {});
   assert.equal(appStore.getState().gpsMappingUnavailable, true);
   appStore.setGpsMappingUnavailable(false);
+});
+
+test('지역 쿠폰 필터는 canonical catalog 계층에서만 구 전체를 TKB_REGION10 leaf 코드로 확장한다', () => {
+  const regions: Region[] = [
+    { id: '1100000000', code: '1100000000', label: '서울', detail: '서울', sido: '서울', sigungu: '', dong: '', level: 1, parentRegionCode: null },
+    { id: '1168000000', code: '1168000000', label: '강남구', detail: '서울 강남구', sido: '서울', sigungu: '강남구', dong: '', level: 2, parentRegionCode: '1100000000' },
+    { id: '1168010100', code: '1168010100', label: '역삼1동', detail: '서울 강남구 역삼1동', sido: '서울', sigungu: '강남구', dong: '역삼1동', level: 3, parentRegionCode: '1168000000' },
+    { id: '1168010200', code: '1168010200', label: '역삼2동', detail: '서울 강남구 역삼2동', sido: '서울', sigungu: '강남구', dong: '역삼2동', level: 3, parentRegionCode: '1168000000' },
+  ];
+
+  assert.deepEqual(
+    regionCodesForSelection({ regionIds: ['1168000000'], wholeGu: true }, regions),
+    ['1168010100', '1168010200'],
+  );
+  assert.deepEqual(
+    regionCodesForSelection({ regionIds: ['1168010100'], wholeGu: false }, regions),
+    ['1168010100'],
+  );
+  assert.deepEqual(
+    regionCodesForSelection({ regionIds: ['unknown-region'], wholeGu: true }, regions),
+    [],
+  );
 });

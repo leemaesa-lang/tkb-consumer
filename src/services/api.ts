@@ -19,7 +19,7 @@ export interface ConsumerCancelDto {
 }
 
 export interface CouponService {
-  listCoupons(): Promise<Coupon[]>;
+  listCoupons(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Coupon[]>;
   getCoupon(id: string): Promise<Coupon | undefined>;
   claimCoupon(id: string): Promise<ConsumerClaimDto>;
   cancelClaim(claimId: string): Promise<ConsumerCancelDto>;
@@ -73,6 +73,9 @@ function mapPublicCoupon(value: unknown): Coupon {
     status: mapStatus(dto.status),
     apiStatus: dto.status,
     ...(typeof dto.store_name === 'string' && dto.store_name ? { storeName: dto.store_name } : {}),
+    ...(typeof dto.address === 'string' && dto.address.trim() ? { address: dto.address.trim() } : {}),
+    ...(typeof dto.category_id === 'string' && dto.category_id ? { categoryId: dto.category_id } : {}),
+    ...(typeof dto.sub_category === 'string' && dto.sub_category ? { subCategory: dto.sub_category } : {}),
     ...(typeof dto.image_url === 'string' && dto.image_url ? { imageUrl: dto.image_url } : {}),
     ...(typeof dto.thumbnail_url === 'string' && dto.thumbnail_url ? { thumbnailUrl: dto.thumbnail_url } : {}),
     ...(typeof dto.video_url === 'string' && dto.video_url ? { videoUrl: dto.video_url } : {}),
@@ -98,14 +101,20 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
 async function requestJson(
   url: string,
   init: RequestInit,
+  externalSignal?: AbortSignal,
 ): Promise<{ response: Response; body: unknown }> {
   const controller = new AbortController();
   const timeoutId = globalThis.setTimeout(() => controller.abort(), 12_000);
+  const abortFromCaller = () => controller.abort();
+  if (externalSignal?.aborted) abortFromCaller();
+  else externalSignal?.addEventListener('abort', abortFromCaller, { once: true });
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${API_BASE_URL}${url}`, {
       ...init,
       cache: 'no-store',
       credentials: 'omit',
@@ -114,11 +123,12 @@ async function requestJson(
     return { response, body: await parseBody(response) };
   } finally {
     globalThis.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', abortFromCaller);
   }
 }
 
-async function getJson(url: string): Promise<{ response: Response; body: unknown }> {
-  return requestJson(url, { method: 'GET', headers: { Accept: 'application/json' } });
+async function getJson(url: string, signal?: AbortSignal): Promise<{ response: Response; body: unknown }> {
+  return requestJson(url, { method: 'GET', headers: { Accept: 'application/json' } }, signal);
 }
 
 function errorCode(body: unknown): string | undefined {
@@ -196,8 +206,16 @@ export const consumerAuth = {
 };
 
 class PublicCouponService implements CouponService {
-  async listCoupons(): Promise<Coupon[]> {
-    const { response, body } = await getJson('/api/public/coupons');
+  async listCoupons(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Coupon[]> {
+    const query = new URLSearchParams();
+    if (regionCodes?.length) {
+      if (regionCodes.length > 4000 || regionCodes.some((code) => !/^[0-9]{10}$/.test(code)) || new Set(regionCodes).size !== regionCodes.length) {
+        throw new ApiError('Invalid coupon region filter', 400, 'invalid_region_filter');
+      }
+      query.set('region_codes', regionCodes.join(','));
+    }
+    const queryString = query.toString();
+    const { response, body } = await getJson(`/api/public/coupons${queryString ? `?${queryString}` : ''}`, signal);
     if (!response.ok) throw new ApiError('Public coupon list failed', response.status, errorCode(body));
     if (!body || typeof body !== 'object' || !Array.isArray((body as { coupons?: unknown }).coupons)) {
       throw new ApiError('Invalid public coupon list response', response.status);

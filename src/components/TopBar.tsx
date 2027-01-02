@@ -4,6 +4,7 @@ import type { Region } from '../data/types';
 interface Props {
   region: Region;
   regionLabel?: string;
+  staging?: boolean;
   hideRegion?: boolean;
   unreadCount: number;
   onRegionClick: () => void;
@@ -15,6 +16,7 @@ interface Props {
 export default function TopBar({
   region,
   regionLabel,
+  staging = false,
   hideRegion = false,
   unreadCount,
   onRegionClick,
@@ -25,9 +27,18 @@ export default function TopBar({
   const label = regionLabel ?? region.label;
   return (
     <header
-      className="z-30 shrink-0 border-b border-line bg-white"
+      className="relative z-30 shrink-0 border-b border-line bg-white"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
+      {staging ? (
+        <span
+          aria-label="스테이징 빌드"
+          className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 rounded-b-md bg-brand px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white"
+          style={{ top: 'env(safe-area-inset-top)' }}
+        >
+          STG
+        </span>
+      ) : null}
       <div className="flex h-[58px] items-center gap-2 px-3">
         {!hideRegion ? (
           <div className="flex min-w-0 shrink items-center gap-1.5">

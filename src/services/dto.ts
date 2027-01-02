@@ -69,6 +69,10 @@ export interface PublicCouponDto {
   categoryCode?: string | null;
   subcategoryCode?: string | null;
   store_name?: string | null;
+  /** Legacy display-only fields retained during client transition. */
+  address?: string | null;
+  category_id?: string | null;
+  sub_category?: string | null;
   rules?: unknown;
 }
 

@@ -19,6 +19,8 @@ export interface Region {
   dong: string;
   /** Canonical catalog hierarchy level. */
   level?: number;
+  /** Canonical parent region from GET /api/v1/regions. */
+  parentRegionCode?: string | null;
   /** 동네 중심 좌표(거리 근사·폴백 판정용) */
   lat?: number;
   lng?: number;
