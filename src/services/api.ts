@@ -21,6 +21,15 @@ export interface ConsumerCancelDto {
   updated: true;
 }
 
+export interface ConsumerProfile {
+  nickname: string;
+  favoriteRegions: string[];
+  profilePhotoId: string | null;
+}
+
+const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PROFILE_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
 export interface CouponService {
   listCoupons(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Coupon[]>;
   getCoupon(id: string): Promise<Coupon | undefined>;
@@ -100,28 +109,36 @@ async function parseBody(response: Response): Promise<unknown> {
 
 const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
 
-async function requestJson(
+async function requestResponse(
   url: string,
   init: RequestInit,
   externalSignal?: AbortSignal,
-): Promise<{ response: Response; body: unknown }> {
+): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = globalThis.setTimeout(() => controller.abort(), 12_000);
   const abortFromCaller = () => controller.abort();
   if (externalSignal?.aborted) abortFromCaller();
   else externalSignal?.addEventListener('abort', abortFromCaller, { once: true });
   try {
-    const response = await fetch(`${API_BASE_URL}${url}`, {
+    return await fetch(`${API_BASE_URL}${url}`, {
       ...init,
       cache: 'no-store',
       credentials: 'omit',
       signal: controller.signal,
     });
-    return { response, body: await parseBody(response) };
   } finally {
     globalThis.clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', abortFromCaller);
   }
+}
+
+async function requestJson(
+  url: string,
+  init: RequestInit,
+  externalSignal?: AbortSignal,
+): Promise<{ response: Response; body: unknown }> {
+  const response = await requestResponse(url, init, externalSignal);
+  return { response, body: await parseBody(response) };
 }
 
 async function getJson(url: string, signal?: AbortSignal): Promise<{ response: Response; body: unknown }> {
@@ -172,6 +189,116 @@ export const consumerAuth = {
     accessTokenExpiresAt = Date.now() + Math.max(0, dto.expires_in) * 1000;
   },
 };
+
+function requireConsumerAuthorization(): Headers {
+  if (!consumerAuth.isAuthenticated() || !accessToken) {
+    throw new ApiError('Unauthorized', 401, 'unauthorized');
+  }
+  return new Headers({ Authorization: `Bearer ${accessToken}` });
+}
+
+function mapConsumerProfile(body: unknown): ConsumerProfile {
+  if (!body || typeof body !== 'object' || !('profile' in body)) {
+    throw new ApiError('Invalid profile response', 200);
+  }
+  const profile = (body as { profile?: unknown }).profile;
+  if (!profile || typeof profile !== 'object') throw new ApiError('Invalid profile response', 200);
+  const dto = profile as { nickname?: unknown; favoriteRegions?: unknown; profilePhotoId?: unknown };
+  if (typeof dto.nickname !== 'string' || !Array.isArray(dto.favoriteRegions)
+    || !dto.favoriteRegions.every((region) => typeof region === 'string')
+    || (dto.profilePhotoId !== null && typeof dto.profilePhotoId !== 'string')) {
+    throw new ApiError('Invalid profile response', 200);
+  }
+  return {
+    nickname: dto.nickname,
+    favoriteRegions: [...dto.favoriteRegions],
+    profilePhotoId: dto.profilePhotoId,
+  };
+}
+
+function validateProfileInput(profile: Pick<ConsumerProfile, 'nickname' | 'favoriteRegions'>): void {
+  const nickname = profile?.nickname;
+  const regions = profile?.favoriteRegions;
+  const length = typeof nickname === 'string' ? Array.from(nickname.trim()).length : 0;
+  if (length < 2 || length > 20 || !Array.isArray(regions) || regions.length > 5
+    || !regions.every((region) => typeof region === 'string' && region.trim().length > 0)
+    || new Set(regions).size !== regions.length) {
+    throw new ApiError('Invalid profile input', 400, 'invalid_profile');
+  }
+}
+
+class ConsumerProfileService {
+  async getProfile(): Promise<ConsumerProfile> {
+    const headers = requireConsumerAuthorization();
+    headers.set('Accept', 'application/json');
+    const { response, body } = await requestJson('/api/v1/me/profile', { method: 'GET', headers });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Profile load failed', response.status, errorCode(body));
+    return mapConsumerProfile(body);
+  }
+
+  async updateProfile(profile: Pick<ConsumerProfile, 'nickname' | 'favoriteRegions'>): Promise<void> {
+    validateProfileInput(profile);
+    const headers = requireConsumerAuthorization();
+    headers.set('Accept', 'application/json');
+    headers.set('Content-Type', 'application/json');
+    const { response, body } = await requestJson('/api/v1/me/profile', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ nickname: profile.nickname.trim(), favoriteRegions: [...profile.favoriteRegions] }),
+    });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Profile save failed', response.status, errorCode(body));
+  }
+
+  async uploadProfilePhoto(image: Blob): Promise<string> {
+    if (!(image instanceof Blob) || image.size > PROFILE_PHOTO_MAX_BYTES || !PROFILE_PHOTO_TYPES.has(image.type.toLowerCase())) {
+      throw new ApiError('Invalid profile photo', 400, 'invalid_profile_photo');
+    }
+    const headers = requireConsumerAuthorization();
+    headers.set('Accept', 'application/json');
+    headers.set('Content-Type', image.type.toLowerCase());
+    const { response, body } = await requestJson('/api/v1/me/profile/photo', {
+      method: 'PUT',
+      headers,
+      body: image,
+    });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Profile photo upload failed', response.status, errorCode(body));
+    const profilePhotoId = body && typeof body === 'object' ? (body as { profilePhotoId?: unknown }).profilePhotoId : undefined;
+    if (typeof profilePhotoId !== 'string' || profilePhotoId.length === 0) {
+      throw new ApiError('Invalid profile photo response', response.status);
+    }
+    return profilePhotoId;
+  }
+
+  async deleteProfilePhoto(): Promise<void> {
+    const headers = requireConsumerAuthorization();
+    headers.set('Accept', 'application/json');
+    const { response, body } = await requestJson('/api/v1/me/profile/photo', { method: 'DELETE', headers });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) throw new ApiError('Profile photo deletion failed', response.status, errorCode(body));
+    if (!body || typeof body !== 'object' || (body as { deleted?: unknown }).deleted !== true) {
+      throw new ApiError('Invalid profile photo deletion response', response.status);
+    }
+  }
+
+  async getProfilePhoto(): Promise<Blob> {
+    const headers = requireConsumerAuthorization();
+    headers.set('Accept', 'image/jpeg, image/png, image/webp');
+    const response = await requestResponse('/api/v1/me/profile/photo', { method: 'GET', headers });
+    if (response.status === 401) consumerAuth.clear();
+    if (!response.ok) {
+      const body = await parseBody(response);
+      throw new ApiError('Profile photo load failed', response.status, errorCode(body));
+    }
+    const contentType = response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
+    if (!PROFILE_PHOTO_TYPES.has(contentType)) throw new ApiError('Invalid profile photo content type', response.status);
+    return response.blob();
+  }
+}
+
+export const profileService = new ConsumerProfileService();
 
 class PublicCouponService implements CouponService {
   async listCoupons(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Coupon[]> {

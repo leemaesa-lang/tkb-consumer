@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Camera, Check, MapPin, X } from 'lucide-react';
 import type { Region } from '../data/types';
+import { ApiError, consumerAuth, profileService } from '../services/api';
 
 interface Props {
   open: boolean;
@@ -14,15 +15,17 @@ interface Props {
   onSave: (profile: {
     nickname: string;
     photoDataUrl: string | null;
+    photoAction: 'unchanged' | 'upload' | 'delete';
+    photoFile: Blob | null;
     extraPhotos: Array<string | null>;
     favoriteRegions: string[];
-  }) => void;
+  }) => Promise<void>;
 }
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const DEFAULT_ICON = '/consumer-app-icon-192.png';
 
-function readImage(file: File): Promise<string> {
+function readImage(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('사진을 읽지 못했어요.'));
@@ -44,27 +47,71 @@ export default function ProfileEditor({
 }: Props) {
   const [nickname, setNickname] = useState(savedNickname);
   const [photo, setPhoto] = useState(savedPhoto);
-  const [newMainPhotoSelected, setNewMainPhotoSelected] = useState(false);
+  const [basePhoto, setBasePhoto] = useState(savedPhoto);
+  const [photoFile, setPhotoFile] = useState<Blob | null>(null);
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [serverPhotoId, setServerPhotoId] = useState<string | null>(null);
   const [extraPhotos, setExtraPhotos] = useState<Array<string | null>>([null, null, null, null]);
   const [regions, setRegions] = useState<string[]>(savedRegions);
   const [regionPickerOpen, setRegionPickerOpen] = useState(false);
   const [regionDraft, setRegionDraft] = useState<string[]>(savedRegions);
   const [regionSearch, setRegionSearch] = useState('');
   const [error, setError] = useState('');
+  const [syncMessage, setSyncMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const loadSequenceRef = useRef(0);
   const mainInputRef = useRef<HTMLInputElement | null>(null);
   const extraInputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
-    if (!open) return;
+    const sequence = ++loadSequenceRef.current;
+    if (!open) return () => { loadSequenceRef.current += 1; };
     setNickname(savedNickname);
     setPhoto(savedPhoto);
-    setNewMainPhotoSelected(false);
+    setBasePhoto(savedPhoto);
+    setPhotoFile(null);
+    setPhotoChanged(false);
+    setServerPhotoId(null);
     setExtraPhotos(Array.from({ length: 4 }, (_, index) => savedExtraPhotos[index] ?? null));
     setRegions(savedRegions);
     setError('');
     setSaving(false);
     setRegionPickerOpen(false);
+    if (!consumerAuth.isAuthenticated()) {
+      setSyncMessage('로그인이 필요해 서버 프로필을 불러올 수 없어요. 현재 입력은 저장되지 않은 상태로 편집할 수 있어요.');
+      return () => { loadSequenceRef.current += 1; };
+    }
+
+    setSyncMessage('서버 프로필을 불러오는 중…');
+    void profileService.getProfile().then(async (profile) => {
+      let remotePhoto = savedPhoto;
+      let photoLoadFailed = false;
+      if (profile.profilePhotoId) {
+        remotePhoto = null;
+        try {
+          remotePhoto = await readImage(await profileService.getProfilePhoto());
+        } catch {
+          photoLoadFailed = true;
+        }
+      } else {
+        remotePhoto = null;
+      }
+      if (sequence !== loadSequenceRef.current) return;
+      setNickname(profile.nickname);
+      setRegions(profile.favoriteRegions.slice(0, 5));
+      setServerPhotoId(profile.profilePhotoId);
+      setPhoto(remotePhoto);
+      setBasePhoto(remotePhoto);
+      setSyncMessage(photoLoadFailed
+        ? '프로필은 불러왔지만 사진을 가져오지 못했어요. 변경사항은 저장하기 전까지 전송되지 않습니다.'
+        : '프로필을 불러왔어요. 변경사항은 저장하기 전까지 전송되지 않습니다.');
+    }).catch((loadError: unknown) => {
+      if (sequence !== loadSequenceRef.current) return;
+      setSyncMessage(loadError instanceof ApiError && loadError.status === 401
+        ? '로그인 상태를 확인할 수 없어 서버 프로필을 불러오지 못했어요. 현재 입력은 저장되지 않았습니다.'
+        : '서버 프로필을 불러오지 못했어요. 현재 값은 서버와 동기화되지 않은 상태로 편집할 수 있어요.');
+    });
+    return () => { loadSequenceRef.current += 1; };
   }, [open, savedNickname, savedPhoto, savedExtraPhotos, savedRegions]);
 
   const filteredRegions = useMemo(() => {
@@ -78,8 +125,8 @@ export default function ProfileEditor({
 
   const loadImage = async (file: File | undefined, apply: (dataUrl: string) => void) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setError('이미지 파일만 선택할 수 있어요.');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type.toLowerCase())) {
+      setError('JPEG, PNG, WebP 이미지 파일만 선택할 수 있어요.');
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
@@ -103,7 +150,7 @@ export default function ProfileEditor({
     });
   };
 
-  const save = () => {
+  const save = async () => {
     const cleanNickname = nickname.trim();
     const length = Array.from(cleanNickname).length;
     if (length < 2 || length > 20) {
@@ -112,14 +159,22 @@ export default function ProfileEditor({
     }
     setSaving(true);
     setError('');
-    window.setTimeout(() => {
-      onSave({
+    try {
+      await onSave({
         nickname: cleanNickname,
         photoDataUrl: photo,
+        photoAction: photoChanged ? (photoFile ? 'upload' : serverPhotoId ? 'delete' : 'unchanged') : 'unchanged',
+        photoFile,
         extraPhotos: Array.from({ length: 4 }, (_, index) => extraPhotos[index] ?? null),
         favoriteRegions: regions,
       });
-    }, 180);
+    } catch (saveError) {
+      setError(saveError instanceof ApiError && saveError.status === 401
+        ? '로그인이 필요해 프로필을 저장하지 못했어요. 변경사항은 저장되지 않았습니다.'
+        : '프로필을 서버에 저장하지 못했어요. 변경사항은 저장되지 않았습니다. 연결을 확인하고 다시 시도해 주세요.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -142,20 +197,21 @@ export default function ProfileEditor({
           <h2 id="profile-photo-title" className="text-[16px] font-extrabold">프로필 사진</h2>
           <div className="mt-4 flex items-start gap-4">
             <div className="relative shrink-0">
-              <button type="button" onClick={() => mainInputRef.current?.click()} aria-label="대표 사진 선택" className="flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-full bg-[#242932] ring-2 ring-white/15">
+                <button type="button" onClick={() => mainInputRef.current?.click()} aria-label="대표 사진 선택" className="flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-full bg-[#242932] ring-2 ring-white/15">
                 <img src={photo ?? DEFAULT_ICON} alt="대표 사진 미리보기" className="h-full w-full object-cover" />
                 <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6F0F] text-white"><Camera size={16} /></span>
               </button>
-              {newMainPhotoSelected ? (
-                <button type="button" aria-label="새 대표 사진 선택 취소" onClick={() => { setPhoto(savedPhoto); setNewMainPhotoSelected(false); }} className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#343A44] text-white ring-1 ring-white/20">
+              {photoChanged ? (
+                <button type="button" aria-label="대표 사진 변경 취소" onClick={() => { setPhoto(basePhoto); setPhotoFile(null); setPhotoChanged(false); }} className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#343A44] text-white ring-1 ring-white/20">
                   <X size={15} />
                 </button>
               ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-extrabold">대표 사진</p>
-              <p className="mt-1 text-[13px] font-semibold leading-relaxed text-white/65">사진을 눌러 바꾸고 저장 전에 미리 확인할 수 있어요. 이미지 파일, 5메가바이트 이하</p>
-              <input ref={mainInputRef} type="file" accept="image/*" className="hidden" aria-label="대표 사진 파일 선택" onChange={(event) => { void loadImage(event.target.files?.[0], (value) => { setPhoto(value); setNewMainPhotoSelected(true); }); event.currentTarget.value = ''; }} />
+              <p className="mt-1 text-[13px] font-semibold leading-relaxed text-white/65">저장 전에 미리 확인할 수 있어요. JPEG·PNG·WebP, 5메가바이트 이하</p>
+              <input ref={mainInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="대표 사진 파일 선택" onChange={(event) => { const file = event.target.files?.[0]; void loadImage(file, (value) => { setPhoto(value); setPhotoFile(file ?? null); setPhotoChanged(true); }); event.currentTarget.value = ''; }} />
+              {photo && !photoChanged ? <button type="button" onClick={() => { setPhoto(null); setPhotoFile(null); setPhotoChanged(true); }} className="mt-2 text-[13px] font-bold text-[#FFB28A]">대표 사진 삭제</button> : null}
             </div>
           </div>
 
@@ -177,6 +233,7 @@ export default function ProfileEditor({
               ))}
             </div>
             <p className="mt-2 text-[13px] font-semibold text-white/55">추가 사진도 이미지 파일, 각 5메가바이트 이하</p>
+            <p className="mt-1 text-[12px] font-semibold text-white/45">추가 사진은 현재 서버 저장 대상이 아니며 서버로 전송되지 않아요.</p>
           </div>
         </section>
 
@@ -210,7 +267,8 @@ export default function ProfileEditor({
           ) : null}
         </section>
 
-        {error ? <p role="alert" className="mt-5 rounded-xl bg-[#512B2B] px-4 py-3 text-[14px] font-bold text-[#FFD9D9]">{error}</p> : null}
+        {syncMessage ? <p role="status" className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[14px] font-bold text-white/80">{syncMessage}</p> : null}
+        {error ? <p role="alert" className="mt-3 rounded-xl bg-[#512B2B] px-4 py-3 text-[14px] font-bold text-[#FFD9D9]">{error}</p> : null}
       </div>
 
       <footer className="shrink-0 border-t border-white/10 bg-[#101318] px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">

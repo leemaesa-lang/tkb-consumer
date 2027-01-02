@@ -5,6 +5,7 @@ import Modal from '../components/Modal';
 import ProfileEditor from '../components/ProfileEditor';
 import { useAppStore } from '../hooks/useAppStore';
 import { profileActions } from '../services/actions';
+import { profileService } from '../services/api';
 
 export default function ProfileScreen() {
   const state = useAppStore();
@@ -71,7 +72,7 @@ export default function ProfileScreen() {
         쿠폰 생성 메뉴는 소비자앱에 포함되지 않습니다.
       </p>
 
-      {profileSaved ? <p role="status" className="mx-4 mt-3 rounded-xl bg-brand-light px-4 py-3 text-[15px] font-extrabold text-ink">프로필이 저장되었습니다.</p> : null}
+      {profileSaved ? <p role="status" className="mx-4 mt-3 rounded-xl bg-brand-light px-4 py-3 text-[15px] font-extrabold text-ink">닉네임·관심 지역·대표 사진을 서버에 저장했습니다. 추가 사진은 서버에 저장되지 않아요.</p> : null}
 
       <ProfileEditor
         open={editOpen}
@@ -82,7 +83,14 @@ export default function ProfileScreen() {
         regionCatalog={state.regions}
         regionCatalogState={state.regionCatalogState}
         onClose={() => setEditOpen(false)}
-        onSave={(profile) => {
+        onSave={async (profile) => {
+          await profileService.updateProfile({ nickname: profile.nickname, favoriteRegions: profile.favoriteRegions });
+          if (profile.photoAction === 'upload') {
+            if (!profile.photoFile) throw new Error('선택한 사진을 찾을 수 없습니다.');
+            await profileService.uploadProfilePhoto(profile.photoFile);
+          } else if (profile.photoAction === 'delete') {
+            await profileService.deleteProfilePhoto();
+          }
           profileActions.save(profile);
           setEditOpen(false);
           setProfileSaved(true);

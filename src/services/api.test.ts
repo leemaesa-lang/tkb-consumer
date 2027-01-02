@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError, communityService, consumerAuth, couponService } from './api.ts';
+import { ApiError, communityService, consumerAuth, couponService, profileService } from './api.ts';
 import { regionalFeedApi } from './regional-feed-api.ts';
 
 type FetchHandler = (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>;
@@ -458,4 +458,117 @@ test('internal 401 stays explicit and does not create an authentication/login re
     if (priorVariant === undefined) delete process.env.VITE_APP_VARIANT;
     else process.env.VITE_APP_VARIANT = priorVariant;
   }
+});
+
+test('프로필 조회와 저장은 Bearer 인증을 사용하고 서버 DTO를 앱 필드로 매핑한다', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    if (init?.method === 'GET') {
+      return jsonResponse({ profile: { nickname: '동네친구', favoriteRegions: ['산본동', '금정동'], profilePhotoId: 'photo-123' } });
+    }
+    return new Response(null, { status: 204 });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    assert.deepEqual(await profileService.getProfile(), {
+      nickname: '동네친구', favoriteRegions: ['산본동', '금정동'], profilePhotoId: 'photo-123',
+    });
+    await profileService.updateProfile({ nickname: ' 새 닉네임 ', favoriteRegions: ['산본동'] });
+    assert.equal(requests[1].url, '/api/v1/me/profile');
+    assert.equal(requests[1].init?.method, 'GET');
+    assert.equal(new Headers(requests[1].init?.headers).get('Authorization'), 'Bearer memory-only-token');
+    assert.deepEqual(JSON.parse(String(requests[2].init?.body)), { nickname: '새 닉네임', favoriteRegions: ['산본동'] });
+    assert.equal(requests[2].init?.method, 'PUT');
+    assert.equal(new Headers(requests[2].init?.headers).get('Content-Type'), 'application/json');
+    assert.equal(requests[2].init?.credentials, 'omit');
+    assert.equal(requests[2].init?.cache, 'no-store');
+  });
+});
+
+test('프로필 입력 검증과 미인증 요청은 fetch 전에 거부한다', async () => {
+  let calls = 0;
+  await withFetch(() => {
+    calls += 1;
+    return jsonResponse({});
+  }, async () => {
+    consumerAuth.clear();
+    await assert.rejects(profileService.getProfile(), (error: unknown) =>
+      error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
+    await assert.rejects(profileService.updateProfile({ nickname: 'x', favoriteRegions: [] }), /Invalid profile input/);
+    await assert.rejects(profileService.updateProfile({ nickname: '사용자', favoriteRegions: ['산본동', '산본동'] }), /Invalid profile input/);
+    await assert.rejects(profileService.updateProfile({ nickname: '사용자', favoriteRegions: ['1', '2', '3', '4', '5', '6'] }), /Invalid profile input/);
+    await assert.rejects(profileService.uploadProfilePhoto(new Blob(['not an image'], { type: 'image/gif' })), /Invalid profile photo/);
+    assert.equal(calls, 0);
+  });
+});
+
+test('프로필 사진 업로드는 허용 MIME의 원시 바이트를 보내고 삭제·읽기 계약을 처리한다', async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  await withFetch((input, init) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    if (init?.method === 'PUT') return jsonResponse({ profilePhotoId: 'photo-new' });
+    if (init?.method === 'DELETE') return jsonResponse({ deleted: true });
+    return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'Content-Type': 'image/png' } });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    const image = new Blob([new Uint8Array([9, 8, 7, 6])], { type: 'image/png' });
+    assert.equal(await profileService.uploadProfilePhoto(image), 'photo-new');
+    await profileService.deleteProfilePhoto();
+    const downloaded = await profileService.getProfilePhoto();
+    assert.equal(downloaded.type, 'image/png');
+    assert.deepEqual([...new Uint8Array(await downloaded.arrayBuffer())], [1, 2, 3]);
+    assert.equal(requests[1].url, '/api/v1/me/profile/photo');
+    assert.equal(requests[1].init?.method, 'PUT');
+    assert.equal(new Headers(requests[1].init?.headers).get('Authorization'), 'Bearer memory-only-token');
+    assert.equal(new Headers(requests[1].init?.headers).get('Content-Type'), 'image/png');
+    assert.deepEqual([...new Uint8Array(await (requests[1].init?.body as Blob).arrayBuffer())], [9, 8, 7, 6]);
+    assert.equal(requests[2].init?.method, 'DELETE');
+    assert.equal(requests[3].init?.method, 'GET');
+    assert.equal(new Headers(requests[3].init?.headers).get('Accept'), 'image/jpeg, image/png, image/webp');
+  });
+});
+
+test('프로필 API 오류·잘못된 DTO 및 사진 크기를 검증하고 401이면 토큰을 비운다', async () => {
+  let calls = 0;
+  await withFetch((input, init) => {
+    calls += 1;
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    if (init?.method === 'GET') return jsonResponse({ profile: { nickname: '잘못됨', favoriteRegions: '산본', profilePhotoId: null } });
+    return jsonResponse({ error: 'unauthorized' }, 401);
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    await assert.rejects(profileService.getProfile(), /Invalid profile response/);
+    await assert.rejects(profileService.updateProfile({ nickname: '정상 닉네임', favoriteRegions: [] }), (error: unknown) =>
+      error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
+    assert.equal(consumerAuth.isAuthenticated(), false);
+    await assert.rejects(profileService.uploadProfilePhoto(new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/jpeg' })), /Invalid profile photo/);
+    assert.equal(calls, 3);
+  });
+});
+
+test('프로필 서버 오류 코드를 보존하고 사진 응답 Content-Type 오류를 거부한다', async () => {
+  let mode: 'error' | 'bad-photo-type' = 'error';
+  await withFetch((input) => {
+    if (String(input) === '/api/v1/auth/login') {
+      return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
+    }
+    if (mode === 'error') return jsonResponse({ error: 'temporarily_unavailable' }, 503);
+    return new Response('x', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+  }, async () => {
+    await consumerAuth.login('id', 'password');
+    await assert.rejects(profileService.getProfile(), (error: unknown) =>
+      error instanceof ApiError && error.status === 503 && error.code === 'temporarily_unavailable');
+    mode = 'bad-photo-type';
+    await assert.rejects(profileService.getProfilePhoto(), /Invalid profile photo content type/);
+  });
 });
