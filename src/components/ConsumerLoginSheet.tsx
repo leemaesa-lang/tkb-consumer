@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { isStagingVariant } from '../services/app-variant';
 import BottomSheet from './BottomSheet';
 
 interface Props {
@@ -37,6 +38,8 @@ export default function ConsumerLoginSheet({ open, onClose, onSubmit }: Props) {
       setSubmitting(false);
     }
   };
+
+  if (isStagingVariant()) return null;
 
   return (
     <BottomSheet open={open} onClose={onClose} title="로그인">
