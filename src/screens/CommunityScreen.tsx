@@ -884,29 +884,60 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sellOpen} onClose={() => setSellOpen(false)} title={editingItem ? '상품 수정하기' : '판매하기'}>
-        <SellForm
-          key={editingItem?.id ?? 'new'}
-          initial={editingItem}
-          defaultRegionLabel={communityRegionLabel}
-          onDone={async (item) => {
-            if (editingItem) {
-              communityActions.updateMarketItem(item);
-              setSelectedItem(item);
-            } else {
-              try {
-                await communityActions.createMarketItem(item);
-              } catch (error) {
-                if (error instanceof ApiError && (error.status === 401 || error.status === 403)) onRequireLogin?.();
-                throw error;
-              }
-              setMarketCategory('전체');
-            }
-            setSellOpen(false);
-            setEditingItem(null);
-          }}
-        />
-      </BottomSheet>
+      {sellOpen ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center">
+          <button
+            type="button"
+            aria-label="판매창 닫기"
+            onClick={() => setSellOpen(false)}
+            className="absolute inset-0 bg-black/45"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingItem ? '상품 수정하기' : '판매하기'}
+            className="relative z-10 flex h-[100dvh] w-full max-w-[390px] flex-col overflow-hidden bg-white shadow-sheet max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827]"
+          >
+            <header
+              className="flex shrink-0 items-center justify-between border-b border-line px-5"
+              style={{ height: 'calc(58px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}
+            >
+              <h2 className="text-[19px] font-extrabold text-ink">{editingItem ? '상품 수정하기' : '판매하기'}</h2>
+              <button
+                type="button"
+                onClick={() => setSellOpen(false)}
+                aria-label="판매창 닫기"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-sub active:bg-gray-100"
+              >
+                <X size={22} />
+              </button>
+            </header>
+            <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+16px)]">
+              <SellForm
+                key={editingItem?.id ?? 'new'}
+                initial={editingItem}
+                defaultRegionLabel={communityRegionLabel}
+                onDone={async (item) => {
+                  if (editingItem) {
+                    communityActions.updateMarketItem(item);
+                    setSelectedItem(item);
+                  } else {
+                    try {
+                      await communityActions.createMarketItem(item);
+                    } catch (error) {
+                      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) onRequireLogin?.();
+                      throw error;
+                    }
+                    setMarketCategory('전체');
+                  }
+                  setSellOpen(false);
+                  setEditingItem(null);
+                }}
+              />
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       {createOpen ? (
         <div className="fixed inset-0 z-[40] flex h-[100dvh] flex-col bg-white" role="dialog" aria-modal="true" aria-label="모임 만들기">
