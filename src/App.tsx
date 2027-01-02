@@ -19,13 +19,16 @@ import WalletScreen from './screens/WalletScreen';
 import { categoryActions, communityActions, couponActions, noticeActions, regionActions, regionalFeedActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
-import { requestCurrentPosition } from './services/location';
+import { regionAtPosition, requestCurrentPosition, watchVisibleCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
 import { appVariant, guestActionsAvailable } from './services/app-variant';
+
+const GPS_PERMISSION_NOTICE = '위치 권한이 거부되어 있습니다. 브라우저 또는 기기 설정에서 위치 권한을 허용해 주세요.';
 
 export default function App() {
   const state = useAppStore();
   const isInternal = appVariant === 'internal';
+  const permissionDeniedNoticeShown = useRef(false);
   const isStaging = appVariant === 'staging';
   useEffect(() => {
     void regionActions.loadCatalog();
@@ -33,9 +36,12 @@ export default function App() {
     void categoryActions.loadCatalog();
   }, [isStaging]);
 
-  const couponRegionKey = state.regionSelection.regionIds.length === 0
+  const gpsPositionKey = state.gpsPosition
+    ? `${state.gpsPosition.lat.toFixed(5)},${state.gpsPosition.lng.toFixed(5)}`
+    : 'no-gps-fix';
+  const couponRegionKey = `${state.regionSelection.regionIds.length === 0
     ? 'all-regions'
-    : `${state.regionSelection.wholeGu ? 'whole:' : 'selected:'}${state.regionSelection.regionIds.join(',')}:${state.regionCatalogState}:${state.regions.length}`;
+    : `${state.regionSelection.wholeGu ? 'whole:' : 'selected:'}${state.regionSelection.regionIds.join(',')}:${state.regionCatalogState}:${state.regions.length}`}|gps:${gpsPositionKey}`;
   useEffect(() => {
     void couponActions.loadPublicCoupons();
     void regionalFeedActions.reload();
@@ -54,6 +60,48 @@ export default function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingClaim, setPendingClaim] = useState<Coupon | null>(null);
   const [locating, setLocating] = useState(false);
+
+  // GPS 추적은 로그인·휴대폰 인증과 독립적으로 앱 진입 즉시 시작한다.
+  // 내부 Preview만 기존 정책대로 제외하며, staging에서는 게스트 상태와 무관하게 실행한다.
+  useEffect(() => {
+    if (isInternal) return undefined;
+    let active = true;
+    const stop = watchVisibleCurrentPosition(
+      (position) => {
+        if (!active) return;
+        permissionDeniedNoticeShown.current = false;
+        if (appStore.getState().regionNotice === GPS_PERMISSION_NOTICE) regionActions.setNotice('');
+        appStore.updateGpsPosition(position, null);
+      },
+      (error) => {
+        if (!active || error?.code !== 1 || permissionDeniedNoticeShown.current) return;
+        permissionDeniedNoticeShown.current = true;
+        regionActions.setNotice(GPS_PERMISSION_NOTICE);
+      },
+    );
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [isInternal]);
+
+  // 위치 catalog 준비 전 첫 GPS fix도 보관한 뒤 정본 행정동 코드로 다시 매핑한다.
+  useEffect(() => {
+    const position = state.gpsPosition;
+    if (!position || state.regionCatalogState !== 'loaded' || state.regions.length === 0) return undefined;
+    let active = true;
+    void regionAtPosition(position, state.regions).then((region) => {
+      if (!active || !region) return;
+      const latest = appStore.getState();
+      if (!latest.manualRegionSelected) {
+        if (latest.gpsMappingUnavailable) appStore.setGpsMappingUnavailable(false);
+        if (latest.region.id !== region.id) appStore.updateGpsPosition(position, region);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [state.gpsPosition, state.regionCatalogState, state.regions, state.manualRegionSelected, state.gpsMappingUnavailable]);
 
   const unreadCount = state.notices.filter((n) => !n.read).length;
   const regionLabel = state.gpsPosition && !state.manualRegionSelected
@@ -149,7 +197,7 @@ export default function App() {
       if (tab === 'profile') setTab('home');
       return;
     }
-    appStore.setGpsMappingUnavailable(true);
+    appStore.resumeGpsFollow();
     setLocating(true);
     void requestCurrentPosition(false).then((position) => {
       if (position) {

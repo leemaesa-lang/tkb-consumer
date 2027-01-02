@@ -65,7 +65,7 @@ export function isValidKoreaPosition(pos: GpsPosition): boolean {
   );
 }
 
-/** 앱 화면이 보이는 동안만 위치를 구독한다. 정리 함수는 구독 해제에 사용한다. */
+/** 고정밀 위치를 우선 사용하고, 고정밀 watcher의 timeout에만 저정밀 watcher를 한 번 연다. */
 export function watchCurrentPosition(
   onPosition: (position: GpsPosition) => void,
   onError: (error: GeolocationPositionError | null) => void,
@@ -77,44 +77,73 @@ export function watchCurrentPosition(
   }
 
   let active = true;
-  let watchId: number;
-  try {
-    watchId = geolocation.watchPosition(
-      (result) => {
-        if (!active) return;
-        const position = {
-          lat: result.coords.latitude,
-          lng: result.coords.longitude,
-          accuracy: result.coords.accuracy,
-        };
-        if (isValidKoreaPosition(position)) onPosition(position);
-      },
-      (error) => {
-        if (active) onError(error);
-      },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 },
-    );
-  } catch {
-    active = false;
-    onError(null);
-    return () => undefined;
-  }
+  let watchId: number | null = null;
+  let fallbackAttempted = false;
 
-  return () => {
-    active = false;
+  const clearActiveWatch = () => {
+    if (watchId === null) return;
     geolocation.clearWatch(watchId);
+    watchId = null;
+  };
+
+  const startWatch = (highAccuracy: boolean) => {
+    try {
+      watchId = geolocation.watchPosition(
+        (result) => {
+          if (!active) return;
+          const position = {
+            lat: result.coords.latitude,
+            lng: result.coords.longitude,
+            accuracy: result.coords.accuracy,
+          };
+          if (isValidKoreaPosition(position)) onPosition(position);
+        },
+        (error) => {
+          if (!active) return;
+          if (highAccuracy && error.code === 3 && !fallbackAttempted) {
+            fallbackAttempted = true;
+            clearActiveWatch();
+            startWatch(false);
+            return;
+          }
+          onError(error);
+        },
+        { enableHighAccuracy: highAccuracy, timeout: highAccuracy ? 20000 : 30000, maximumAge: highAccuracy ? 10000 : 30000 },
+      );
+    } catch {
+      onError(null);
+    }
+  };
+
+  startWatch(true);
+  return () => {
+    if (!active) return;
+    active = false;
+    clearActiveWatch();
   };
 }
 
-/** 화면이 숨겨지면 위치 감시를 끝내고, 다시 보이면 재개한다. */
+function permissionDeniedError(): GeolocationPositionError {
+  return {
+    code: 1,
+    message: 'Location permission is denied.',
+    PERMISSION_DENIED: 1,
+    POSITION_UNAVAILABLE: 2,
+    TIMEOUT: 3,
+  } as GeolocationPositionError;
+}
+
+/** 화면이 숨겨지면 watcher를 정리하고, 복귀·권한 허용 시 자동으로 다시 구독한다. */
 export function watchVisibleCurrentPosition(
   onPosition: (position: GpsPosition) => void,
   onError: (error: GeolocationPositionError | null) => void,
   geolocation: Geolocation | null = typeof navigator === 'undefined' ? null : navigator.geolocation,
   visibility: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'> | null =
     typeof document === 'undefined' ? null : document,
+  permissions: Pick<Permissions, 'query'> | null = typeof navigator === 'undefined' ? null : navigator.permissions,
 ): () => void {
   let stopWatching: (() => void) | null = null;
+  let permissionStatus: PermissionStatus | null = null;
   let disposed = false;
 
   const syncVisibility = () => {
@@ -127,12 +156,33 @@ export function watchVisibleCurrentPosition(
     if (!stopWatching) stopWatching = watchCurrentPosition(onPosition, onError, geolocation);
   };
 
+  const onPermissionChange = () => {
+    if (permissionStatus?.state === 'denied') {
+      stopWatching?.();
+      stopWatching = null;
+      onError(permissionDeniedError());
+      return;
+    }
+    if (permissionStatus?.state === 'granted' && visibility?.visibilityState !== 'hidden') {
+      stopWatching?.();
+      stopWatching = null;
+      syncVisibility();
+    }
+  };
+
   visibility?.addEventListener('visibilitychange', syncVisibility);
   syncVisibility();
+  void permissions?.query({ name: 'geolocation' }).then((status) => {
+    if (disposed) return;
+    permissionStatus = status;
+    status.addEventListener('change', onPermissionChange);
+    if (status.state === 'denied') onPermissionChange();
+  }).catch(() => undefined);
 
   return () => {
     disposed = true;
     visibility?.removeEventListener('visibilitychange', syncVisibility);
+    permissionStatus?.removeEventListener('change', onPermissionChange);
     stopWatching?.();
     stopWatching = null;
   };
@@ -283,7 +333,7 @@ async function fetchBoundaryJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-const bundledBoundaryMatcher = createBoundaryMatcher({
+const bundledBoundaryLoader: AdministrativeBoundaryLoader = {
   loadIndex: () => fetchBoundaryJson<AdministrativeBoundaryIndex>(`${BOUNDARY_ROOT}/index.json`),
   async loadBucket(bucket) {
     if (!/^\d{2}$/.test(bucket)) throw new Error('Invalid administrative boundary bucket');
@@ -291,11 +341,23 @@ const bundledBoundaryMatcher = createBoundaryMatcher({
     if (data.version !== ADMINISTRATIVE_BOUNDARY_VERSION || !Array.isArray(data.features)) throw new Error('Invalid administrative boundary data');
     return data.features;
   },
-});
+};
+
+const EMPTY_REGIONS: readonly Region[] = Object.freeze([]);
+const bundledBoundaryMatchers = new WeakMap<readonly Region[], ReturnType<typeof createBoundaryMatcher>>();
+
+function boundaryMatcherFor(regions: readonly Region[]): ReturnType<typeof createBoundaryMatcher> {
+  let matcher = bundledBoundaryMatchers.get(regions);
+  if (!matcher) {
+    matcher = createBoundaryMatcher(bundledBoundaryLoader, regions);
+    bundledBoundaryMatchers.set(regions, matcher);
+  }
+  return matcher;
+}
 
 /** 경계 자료의 10자리 행정기관코드가 유일하게 일치할 때만 지역을 확정한다. */
-export function regionAtPosition(pos: GpsPosition): Promise<Region | null> {
-  return bundledBoundaryMatcher.findRegion(pos);
+export function regionAtPosition(pos: GpsPosition, regions: readonly Region[] = EMPTY_REGIONS): Promise<Region | null> {
+  return boundaryMatcherFor(regions).findRegion(pos);
 }
 
 export async function getCurrentPosition(): Promise<GpsPosition | null> {
@@ -333,9 +395,9 @@ export async function requestCurrentPosition(
   return requestPosition();
 }
 
-export async function getCurrentRegion(): Promise<{ region: Region; position: GpsPosition } | null> {
+export async function getCurrentRegion(regions: readonly Region[] = EMPTY_REGIONS): Promise<{ region: Region; position: GpsPosition } | null> {
   const position = await getCurrentPosition();
   if (!position) return null;
-  const region = await regionAtPosition(position);
+  const region = await regionAtPosition(position, regions);
   return region ? { region, position } : null;
 }

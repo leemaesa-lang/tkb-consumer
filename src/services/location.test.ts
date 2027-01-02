@@ -115,6 +115,36 @@ test('위치 관찰은 정확한 국내 좌표만 메모리 콜백으로 전달�
   assert.equal(errors.length, 1);
 });
 
+test('고정밀 watcher timeout에만 저정밀 watcher를 한 번 폴백한다', () => {
+  const watchers: Array<{ success: PositionCallback; failure?: PositionErrorCallback | null; options?: PositionOptions }> = [];
+  const cleared: number[] = [];
+  const geolocation = {
+    watchPosition(success: PositionCallback, failure?: PositionErrorCallback | null, options?: PositionOptions) {
+      watchers.push({ success, failure, options });
+      return watchers.length;
+    },
+    clearWatch(id: number) { cleared.push(id); },
+  } as unknown as Geolocation;
+  const received: Array<{ lat: number; lng: number; accuracy: number }> = [];
+  const errors: Array<GeolocationPositionError | null> = [];
+  const stop = watchCurrentPosition((position) => received.push(position), (error) => errors.push(error), geolocation);
+  const timeout = { code: 3, message: 'timeout', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError;
+
+  assert.equal(watchers.length, 1);
+  assert.equal(watchers[0].options?.enableHighAccuracy, true);
+  watchers[0].failure?.(timeout);
+  assert.deepEqual(cleared, [1]);
+  assert.equal(watchers.length, 2);
+  assert.equal(watchers[1].options?.enableHighAccuracy, false);
+  watchers[1].failure?.(timeout);
+  assert.equal(watchers.length, 2);
+  assert.deepEqual(errors, [timeout]);
+  watchers[1].success(geolocationFix(validPosition.accuracy));
+  assert.deepEqual(received, [validPosition]);
+  stop();
+  assert.deepEqual(cleared, [1, 2]);
+});
+
 test('화면이 숨겨지면 GPS 감시를 중지하고 다시 보이면 재개하며 정리 후에는 재구독하지 않는다', () => {
   let visibilityState: DocumentVisibilityState = 'visible';
   let nextWatchId = 1;
@@ -153,6 +183,39 @@ test('화면이 숨겨지면 GPS 감시를 중지하고 다시 보이면 재개�
   changeVisibility('hidden');
   changeVisibility('visible');
   assert.deepEqual(started, [1, 2]);
+});
+
+test('위치 권한이 거부 상태에서 허용으로 바뀌면 버튼 없이 watcher를 다시 시작한다', async () => {
+  let permissionState: PermissionState = 'denied';
+  const permissionListeners = new Set<EventListener>();
+  const permissionStatus = {
+    get state() { return permissionState; },
+    addEventListener(_type: string, listener: EventListener) { permissionListeners.add(listener); },
+    removeEventListener(_type: string, listener: EventListener) { permissionListeners.delete(listener); },
+  } as unknown as PermissionStatus;
+  const permissions = { query: async () => permissionStatus } as unknown as Pick<Permissions, 'query'>;
+  const watchers: PositionOptions[] = [];
+  const cleared: number[] = [];
+  const errors: Array<GeolocationPositionError | null> = [];
+  const geolocation = {
+    watchPosition(_success: PositionCallback, _failure?: PositionErrorCallback | null, options?: PositionOptions) {
+      if (options) watchers.push(options);
+      return watchers.length;
+    },
+    clearWatch(id: number) { cleared.push(id); },
+  } as unknown as Geolocation;
+  const stop = watchVisibleCurrentPosition(() => undefined, (error) => errors.push(error), geolocation, null, permissions);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(errors.some((error) => error?.code === 1), true);
+  assert.deepEqual(cleared, [1]);
+  permissionState = 'granted';
+  for (const listener of permissionListeners) listener(new Event('change'));
+  assert.equal(watchers.length, 2);
+  assert.equal(watchers[1].enableHighAccuracy, true);
+  stop();
+  assert.deepEqual(cleared, [1, 2]);
+  assert.equal(permissionListeners.size, 0);
 });
 
 test('수동 지역을 GPS가 덮어쓰지 않지만 현 위치를 직접 요청하면 유효한 GPS 동네를 적용한다', () => {
