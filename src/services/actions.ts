@@ -1,9 +1,10 @@
 import { appStore } from './store';
 import { promptInstall } from './installPrompt';
-import { communityService, consumerAuth, couponService, experienceService } from './api';
+import { ApiError, communityService, consumerAuth, couponService, experienceService } from './api';
 import { commonContractApi } from './common-contract-api';
 import { regionCodesForSelection } from './coupon-region';
-import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
+import { isInternalVariant } from './app-variant';
+import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, MoisAdminDongCode, Region, RegionId, RegionSelection, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
 /** 화면 상태 변경과 공개 API 호출을 한 곳에서 관리한다. */
@@ -58,10 +59,32 @@ export const regionActions = {
     appStore.setRegionNotice(message);
   },
   async loadCanonicalRegionMappings(): Promise<boolean> {
-    // No provider mapping list route is defined in the approved API contract; never infer mappings.
     appStore.setCanonicalRegionCodeByProviderAdmCd({});
     appStore.setGpsMappingUnavailable(true);
-    return false;
+    try {
+      const rows = await commonContractApi.listRegionCodeMappings('JUSO_ADM_CD');
+      const now = Date.now();
+      const targetsBySource = new Map<string, Set<MoisAdminDongCode>>();
+      for (const row of rows) {
+        if (!row.isVerified || Date.parse(row.validFrom) > now ||
+            (row.validTo !== null && Date.parse(row.validTo) < now)) continue;
+        const targets = targetsBySource.get(row.sourceCode) ?? new Set<MoisAdminDongCode>();
+        targets.add(row.regionCode);
+        targetsBySource.set(row.sourceCode, targets);
+      }
+      const mappings = Object.fromEntries(
+        [...targetsBySource].flatMap(([sourceCode, targets]) =>
+          targets.size === 1 ? [[sourceCode, [...targets][0] as MoisAdminDongCode]] : []),
+      );
+      appStore.setCanonicalRegionCodeByProviderAdmCd(mappings);
+      // JUSO address-code mappings are not the SGIS boundary-code mapping required for GPS.
+      appStore.setGpsMappingUnavailable(true);
+      return true;
+    } catch {
+      appStore.setCanonicalRegionCodeByProviderAdmCd({});
+      appStore.setGpsMappingUnavailable(true);
+      return false;
+    }
   },
 };
 
@@ -165,7 +188,13 @@ export const couponActions = {
     try {
       const claim = await couponService.claimCoupon(coupon.id);
       return appStore.claimCoupon(coupon, claim.id, claim.coupon_id);
-    } catch {
+    } catch (error) {
+      if (isInternalVariant()) {
+        const detail = error instanceof ApiError
+          ? ` (HTTP ${error.status}${error.code ? `: ${error.code}` : ''})`
+          : '';
+        appStore.setRegionNotice(`쿠폰을 받지 못했어요${detail}. 서버 응답을 확인해 주세요.`);
+      }
       return false;
     }
   },
@@ -176,13 +205,9 @@ export const couponActions = {
       appStore.cancelWalletCoupon(id, kind);
       return true;
     }
-    try {
-      await couponService.cancelClaim(target.claimId);
-      appStore.cancelWalletCoupon(id, kind);
-      return true;
-    } catch {
-      return false;
-    }
+    await couponService.cancelClaim(target.claimId);
+    appStore.cancelWalletCoupon(id, kind);
+    return true;
   },
   completeOwned(id: string) {
     appStore.completeWalletCoupon(id);

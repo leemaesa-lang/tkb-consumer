@@ -19,12 +19,14 @@ import WalletScreen from './screens/WalletScreen';
 import { categoryActions, communityActions, couponActions, noticeActions, regionActions, regionalFeedActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
-import { getCurrentPosition } from './services/location';
+import { requestCurrentPosition } from './services/location';
 import { refreshActions } from './services/actions';
+import { appVariant, guestActionsAvailable } from './services/app-variant';
 
 export default function App() {
   const state = useAppStore();
-  const isStaging = import.meta.env.VITE_APP_VARIANT === 'staging';
+  const isInternal = appVariant === 'internal';
+  const isStaging = appVariant === 'staging';
   const [guestSessionState, setGuestSessionState] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
     void regionActions.loadCatalog();
@@ -86,7 +88,7 @@ export default function App() {
   };
 
   const handleClaim = async (coupon: Coupon): Promise<boolean> => {
-    if (!consumerAuth.isAuthenticated()) {
+    if (!guestActionsAvailable(appVariant, consumerAuth.isAuthenticated())) {
       if (isStaging) {
         regionActions.setNotice(guestSessionState === 'loading'
           ? '스테이징 게스트 세션을 여는 중이에요. 잠시 후 다시 시도해 주세요.'
@@ -117,6 +119,7 @@ export default function App() {
   };
 
   const handleLogin = async (loginId: string, password: string): Promise<string | null> => {
+    if (isInternal) return '내부 빌드에서는 일반 계정 로그인을 사용할 수 없어요.';
     try {
       await consumerAuth.login(loginId, password);
       setLoginOpen(false);
@@ -158,9 +161,14 @@ export default function App() {
 
   const handleLocation = () => {
     if (locating) return;
+    if (isInternal) {
+      void requestCurrentPosition(true, () => regionActions.setNotice('내부 빌드에서는 브라우저 GPS를 요청하지 않습니다. 지역 매핑을 사용할 수 없어 쿠폰은 수동으로 지역을 선택해 확인해 주세요.'));
+      if (tab === 'profile') setTab('home');
+      return;
+    }
     appStore.setGpsMappingUnavailable(true);
     setLocating(true);
-    void getCurrentPosition().then((position) => {
+    void requestCurrentPosition(false).then((position) => {
       if (position) {
         appStore.updateGpsPosition(position, null);
       }
@@ -229,7 +237,8 @@ export default function App() {
         <TopBar
           region={state.region}
           regionLabel={regionLabel}
-          staging={import.meta.env?.VITE_APP_VARIANT === 'staging'}
+          staging={isStaging}
+          internalVariant={isInternal}
           hideRegion={tab === 'profile'}
           unreadCount={unreadCount}
           onRegionClick={() => setRegionOpen(true)}
@@ -389,7 +398,7 @@ export default function App() {
         />
 
         <ConsumerLoginSheet
-          open={loginOpen}
+          open={loginOpen && !isInternal}
           onClose={() => {
             setLoginOpen(false);
             setPendingClaim(null);

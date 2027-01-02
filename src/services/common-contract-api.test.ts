@@ -22,7 +22,7 @@ function isolatedFetch(handler: FetchHandler, requests: RequestRecord[]) {
 const region = {
   regionCode: '0012345678',
   parentRegionCode: '0012345600',
-  codeSystem: 'TKB_REGION10',
+  codeSystem: 'MOIS_ADMIN_DONG',
   level: 3,
   sidoName: '서울특별시',
   sigunguName: '종로구',
@@ -73,6 +73,7 @@ test('regions/category/address use exact same-origin GET routes, approved wrappe
 
   const regions = await api.listRegions();
   assert.deepEqual(regions[0], region);
+  assert.equal(regions[0]?.codeSystem, 'MOIS_ADMIN_DONG');
   assert.equal('providerAdmCd' in regions[0]!, false);
   assert.deepEqual(await api.listCategories(), [{
     categoryCode: 'FOOD',
@@ -118,7 +119,7 @@ test('bare arrays, wrong wrappers, and missing or invalid required fields fail c
     { path: 'regions', body: [region] },
     { path: 'regions', body: { items: [region] } },
     { path: 'regions', body: { regions: [{ ...region, regionCode: 1234567890 }] } },
-    { path: 'regions', body: { regions: [{ ...region, codeSystem: 'OTHER' }] } },
+    { path: 'regions', body: { regions: [{ ...region, codeSystem: 'TKB_REGION10' }] } },
     { path: 'regions', body: { regions: [{ ...region, isActive: 'true' }] } },
     { path: 'regions', body: { regions: [incompleteRegion] } },
     { path: 'categories', body: [{ categoryCode: 'FOOD', categoryName: '음식', subcategories: [] }] },
@@ -163,4 +164,74 @@ test('HTTP errors retain status and server error code rather than returning an e
   await assert.rejects(api.listRegions(), (error: unknown) =>
     error instanceof CommonContractApiError && error.status === 503 && error.code === 'service_unavailable');
   assert.equal(requests.length, 1);
+});
+
+test('provider mappings use the exact JUSO route and strictly parse the mappings wrapper', async () => {
+  const requests: RequestRecord[] = [];
+  const mapping = {
+    sourceSystem: 'JUSO_ADM_CD',
+    sourceCode: '1101051500',
+    regionCode: region.regionCode,
+    validFrom: '2020-01-01',
+    validTo: null,
+    sourceRevision: 'revision-1',
+    isVerified: true,
+    ignoredResponseField: 'not exposed to callers',
+  };
+  const api = createCommonContractApi(isolatedFetch((input) => {
+    assert.equal(String(input), '/api/v1/region-code-mappings?sourceSystem=JUSO_ADM_CD');
+    return jsonResponse({ mappings: [mapping] });
+  }, requests));
+
+  const mappings = await api.listRegionCodeMappings('JUSO_ADM_CD');
+  assert.deepEqual(mappings, [{
+    sourceSystem: 'JUSO_ADM_CD',
+    sourceCode: '1101051500',
+    regionCode: region.regionCode,
+    validFrom: '2020-01-01T00:00:00.000Z',
+    validTo: null,
+    sourceRevision: 'revision-1',
+    isVerified: true,
+  }]);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]?.init?.method, 'GET');
+  assert.equal(requests[0]?.init?.credentials, 'omit');
+  assert.equal(requests[0]?.init?.cache, 'no-store');
+  assert.equal(new Headers(requests[0]?.init?.headers).has('Authorization'), false);
+});
+
+test('provider mapping lookup rejects unsupported sources and malformed rows before exposing any mappings', async () => {
+  let unsupportedCalls = 0;
+  const noNetworkApi = createCommonContractApi(isolatedFetch(() => {
+    unsupportedCalls += 1;
+    return jsonResponse({ mappings: [] });
+  }, []));
+  await assert.rejects(noNetworkApi.listRegionCodeMappings('SGIS' as never), (error: unknown) =>
+    error instanceof CommonContractApiError && error.status === 400 && error.code === 'invalid_query');
+  assert.equal(unsupportedCalls, 0);
+
+  const validMapping = {
+    sourceSystem: 'JUSO_ADM_CD', sourceCode: '1101051500', regionCode: region.regionCode,
+    validFrom: '2020-01-01', validTo: null, sourceRevision: 1, isVerified: true,
+  };
+  const malformedRows: unknown[] = [
+    { ...validMapping, sourceSystem: 'SGIS' },
+    { ...validMapping, sourceCode: '' },
+    { ...validMapping, regionCode: 1234567890 },
+    { ...validMapping, validFrom: '2024-02-30' },
+    { ...validMapping, validTo: 'not-a-date' },
+    { ...validMapping, sourceRevision: Number.MAX_SAFE_INTEGER + 1 },
+    { ...validMapping, isVerified: 'true' },
+    { ...validMapping, sourceRevision: undefined },
+  ];
+  for (const malformed of malformedRows) {
+    const api = createCommonContractApi(isolatedFetch(() => jsonResponse({ mappings: [validMapping, malformed] }), []));
+    await assert.rejects(api.listRegionCodeMappings('JUSO_ADM_CD'), (error: unknown) =>
+      error instanceof CommonContractApiError && error.status === 502 && error.code === 'invalid_response');
+  }
+  for (const body of [[validMapping], { items: [validMapping] }, {}]) {
+    const api = createCommonContractApi(isolatedFetch(() => jsonResponse(body), []));
+    await assert.rejects(api.listRegionCodeMappings('JUSO_ADM_CD'), (error: unknown) =>
+      error instanceof CommonContractApiError && error.status === 502 && error.code === 'invalid_response');
+  }
 });

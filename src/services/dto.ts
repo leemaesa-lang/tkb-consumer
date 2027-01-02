@@ -1,13 +1,27 @@
-import type { TkbRegion10 } from '../data/types';
+import type { MoisAdminDongCode } from '../data/types';
 
-export type { TkbRegion10 };
+export type { MoisAdminDongCode };
+/** @deprecated Use MoisAdminDongCode; retained for source compatibility only. */
+export type TkbRegion10 = MoisAdminDongCode;
 export type RegionMappingStatus = 'MAPPED' | 'UNMAPPED';
+export type RegionMappingSourceSystem = 'JUSO_ADM_CD';
+
+/** Provider mapping row returned by the approved region-code-mappings route. */
+export interface RegionCodeMappingDto {
+  sourceSystem: RegionMappingSourceSystem;
+  sourceCode: string;
+  regionCode: MoisAdminDongCode;
+  validFrom: string;
+  validTo: string | null;
+  sourceRevision: string | number;
+  isVerified: boolean;
+}
 
 /** Canonical region catalog record. It intentionally contains no providerAdmCd. */
 export interface RegionDto {
-  regionCode: TkbRegion10;
-  parentRegionCode: TkbRegion10 | null;
-  codeSystem: 'TKB_REGION10';
+  regionCode: MoisAdminDongCode;
+  parentRegionCode: MoisAdminDongCode | null;
+  codeSystem: 'MOIS_ADMIN_DONG';
   level: number;
   sidoName: string;
   sigunguName: string;
@@ -37,7 +51,7 @@ export interface AddressSearchResultDto {
   sigunguName: string;
   emdName: string;
   providerAdmCd: string;
-  regionCode: TkbRegion10 | null;
+  regionCode: MoisAdminDongCode | null;
   regionMappingStatus: RegionMappingStatus;
   roadCode: string | null;
   buildingManagementNumber: string | null;
@@ -62,10 +76,10 @@ export interface PublicCouponDto {
   expires_at?: string | null;
   issued_count?: number | null;
   claimed_count?: number | null;
-  /** Legacy provider/administrative codes. Never treated as canonical TKB_REGION10 codes. */
+  /** Legacy provider/administrative codes. Never treated as canonical MOIS_ADMIN_DONG codes. */
   region_codes?: string[] | null;
-  /** Canonical TKB_REGION10 coupon targeting contract. */
-  targetRegionCodes?: TkbRegion10[] | null;
+  /** Canonical MOIS_ADMIN_DONG coupon targeting contract. */
+  targetRegionCodes?: MoisAdminDongCode[] | null;
   categoryCode?: string | null;
   subcategoryCode?: string | null;
   store_name?: string | null;
@@ -103,6 +117,33 @@ function requiredText(value: unknown, context: string): string {
   return value;
 }
 
+function validityInstant(value: unknown, context: string, isEnd: boolean): string {
+  const text = requiredString(value, context);
+  let instant: number;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const midnight = Date.parse(`${text}T00:00:00.000Z`);
+    if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== text) {
+      throw new ContractParseError(`Invalid ${context}`);
+    }
+    instant = midnight + (isEnd ? 86_399_999 : 0);
+  } else if (/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|[+-](\d{2}):(\d{2}))$/.test(text)) {
+    const [, datePart, hourText, minuteText, secondText, , offsetHourText, offsetMinuteText] = text.match(
+      /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(?:Z|[+-](\d{2}):(\d{2}))$/,
+    ) ?? [];
+    const dateInstant = Date.parse(`${datePart}T00:00:00.000Z`);
+    if (!Number.isFinite(dateInstant) || new Date(dateInstant).toISOString().slice(0, 10) !== datePart ||
+        Number(hourText) > 23 || Number(minuteText) > 59 || Number(secondText) > 59 ||
+        (offsetHourText !== undefined && (Number(offsetHourText) > 23 || Number(offsetMinuteText) > 59))) {
+      throw new ContractParseError(`Invalid ${context}`);
+    }
+    instant = Date.parse(text);
+    if (!Number.isFinite(instant)) throw new ContractParseError(`Invalid ${context}`);
+  } else {
+    throw new ContractParseError(`Invalid ${context}`);
+  }
+  return new Date(instant).toISOString();
+}
+
 function requiredInteger(value: unknown, context: string, minimum: number): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) {
     throw new ContractParseError(`Invalid ${context}`);
@@ -110,23 +151,26 @@ function requiredInteger(value: unknown, context: string, minimum: number): numb
   return value;
 }
 
-export function parseTkbRegion10(value: unknown, context = 'regionCode'): TkbRegion10 {
+export function parseMoisAdminDongCode(value: unknown, context = 'regionCode'): MoisAdminDongCode {
   if (typeof value !== 'string' || !/^[0-9]{10}$/.test(value)) {
     throw new ContractParseError(`Invalid ${context}`);
   }
-  return value as TkbRegion10;
+  return value as MoisAdminDongCode;
 }
+
+/** @deprecated Use parseMoisAdminDongCode; retained for source compatibility only. */
+export const parseTkbRegion10 = parseMoisAdminDongCode;
 
 function parseRegionDto(value: unknown): RegionDto {
   const dto = record(value, 'region record');
-  const regionCode = parseTkbRegion10(dto.regionCode);
-  const parentRegionCode = dto.parentRegionCode === null ? null : parseTkbRegion10(dto.parentRegionCode, 'parentRegionCode');
-  if (dto.codeSystem !== 'TKB_REGION10') throw new ContractParseError('Invalid codeSystem');
+  const regionCode = parseMoisAdminDongCode(dto.regionCode);
+  const parentRegionCode = dto.parentRegionCode === null ? null : parseMoisAdminDongCode(dto.parentRegionCode, 'parentRegionCode');
+  if (dto.codeSystem !== 'MOIS_ADMIN_DONG') throw new ContractParseError('Invalid codeSystem');
   if (typeof dto.isActive !== 'boolean') throw new ContractParseError('Invalid isActive');
   return {
     regionCode,
     parentRegionCode,
-    codeSystem: 'TKB_REGION10',
+    codeSystem: 'MOIS_ADMIN_DONG',
     level: requiredInteger(dto.level, 'level', 1),
     sidoName: requiredText(dto.sidoName, 'sidoName'),
     sigunguName: requiredText(dto.sigunguName, 'sigunguName'),
@@ -147,6 +191,37 @@ export function parseRegionsDto(value: unknown): RegionDto[] {
     regionCodes.add(region.regionCode);
   }
   return regions;
+}
+
+function parseRegionCodeMappingDto(value: unknown): RegionCodeMappingDto {
+  const dto = record(value, 'region code mapping');
+  if (dto.sourceSystem !== 'JUSO_ADM_CD') throw new ContractParseError('Invalid sourceSystem');
+  if (typeof dto.isVerified !== 'boolean') throw new ContractParseError('Invalid isVerified');
+  const sourceRevision = typeof dto.sourceRevision === 'string'
+    ? requiredString(dto.sourceRevision, 'sourceRevision')
+    : requiredInteger(dto.sourceRevision, 'sourceRevision', 0);
+  const validFrom = validityInstant(dto.validFrom, 'validFrom', false);
+  const validTo = dto.validTo === null ? null : validityInstant(dto.validTo, 'validTo', true);
+  if (validTo !== null && Date.parse(validTo) < Date.parse(validFrom)) {
+    throw new ContractParseError('Invalid mapping validity range');
+  }
+  return {
+    sourceSystem: 'JUSO_ADM_CD',
+    sourceCode: requiredString(dto.sourceCode, 'sourceCode'),
+    regionCode: parseMoisAdminDongCode(dto.regionCode),
+    validFrom,
+    validTo,
+    sourceRevision,
+    isVerified: dto.isVerified,
+  };
+}
+
+export function parseRegionCodeMappingsDto(value: unknown): RegionCodeMappingDto[] {
+  const response = record(value, 'region code mappings response');
+  if (!Array.isArray(response.mappings) || response.mappings.length > 100000) {
+    throw new ContractParseError('Invalid region code mappings response');
+  }
+  return response.mappings.map(parseRegionCodeMappingDto);
 }
 
 export function parseCategoriesDto(value: unknown): CategoryDto[] {
@@ -189,7 +264,7 @@ export function parseAddressSearchResultsDto(value: unknown): AddressSearchRespo
     }
     const regionMappingStatus: RegionMappingStatus = dto.regionMappingStatus;
     const providerAdmCd = requiredString(dto.providerAdmCd, 'providerAdmCd');
-    const regionCode = dto.regionCode === null ? null : parseTkbRegion10(dto.regionCode);
+    const regionCode = dto.regionCode === null ? null : parseMoisAdminDongCode(dto.regionCode);
     if (regionMappingStatus === 'MAPPED') {
       if (regionCode === null) {
         throw new ContractParseError('Mapped address result requires regionCode and providerAdmCd');
@@ -233,10 +308,10 @@ export function parseLegacyRegionCodes(value: unknown): string[] | undefined {
   return [...value] as string[];
 }
 
-export function parseTargetRegionCodes(value: unknown): TkbRegion10[] | undefined {
+export function parseTargetRegionCodes(value: unknown): MoisAdminDongCode[] | undefined {
   if (value == null) return undefined;
   if (!Array.isArray(value) || value.length > 4000) throw new ContractParseError('Invalid coupon targetRegionCodes');
-  const codes = value.map((code) => parseTkbRegion10(code, 'coupon targetRegionCodes'));
+  const codes = value.map((code) => parseMoisAdminDongCode(code, 'coupon targetRegionCodes'));
   if (new Set(codes).size !== codes.length) throw new ContractParseError('Invalid coupon targetRegionCodes');
   return codes;
 }

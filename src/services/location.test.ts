@@ -6,6 +6,7 @@ import {
   ADMINISTRATIVE_BOUNDARY_VERSION,
   createBoundaryMatcher,
   isValidKoreaPosition,
+  requestCurrentPosition,
   watchCurrentPosition,
   watchVisibleCurrentPosition,
   type AdministrativeBoundaryFeature,
@@ -18,6 +19,18 @@ const validPosition = {
   lng: 126.978,
   accuracy: 20,
 };
+
+test('internal mode explains unavailable location and never invokes browser GPS', async () => {
+  let gpsRequests = 0;
+  let explanationCount = 0;
+  const position = await requestCurrentPosition(true, () => { explanationCount += 1; }, async () => {
+    gpsRequests += 1;
+    return validPosition;
+  });
+  assert.equal(position, null);
+  assert.equal(gpsRequests, 0);
+  assert.equal(explanationCount, 1);
+});
 
 function geolocationFix(accuracy: number): GeolocationPosition {
   return {

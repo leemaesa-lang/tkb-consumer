@@ -8,7 +8,8 @@
     "dev": "vite --port 3000 --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "build:staging": "tsc --noEmit && vite build --mode staging",
-    "test": "tsx --test src/utils/format.test.mjs src/services/api.test.ts src/services/common-contract-api.test.ts src/services/location.test.ts src/services/coupon-region.test.ts",
+    "build:internal": "tsc --noEmit && vite build --mode internal",
+    "test": "tsx --test src/utils/format.test.mjs src/services/api.test.ts src/services/app-variant.test.ts src/services/common-contract-api.test.ts src/services/location.test.ts src/services/coupon-region.test.ts",
     "preview": "vite preview --port 3000 --host 0.0.0.0"
   },
   "dependencies": {

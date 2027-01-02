@@ -27,9 +27,10 @@ function stagingIdentityPlugin(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const isStaging = mode === 'staging' || env.VITE_APP_VARIANT === 'staging';
-  const appVariant = env.VITE_APP_VARIANT || (isStaging ? 'staging' : '');
-  const apiBaseUrl = env.VITE_API_BASE_URL || (isStaging ? 'https://stage.tkb.ai.kr' : '');
+  const isInternal = mode === 'internal' || env.VITE_APP_VARIANT === 'internal';
+  const isStaging = !isInternal && (mode === 'staging' || env.VITE_APP_VARIANT === 'staging');
+  const appVariant = isInternal ? 'internal' : env.VITE_APP_VARIANT || (isStaging ? 'staging' : '');
+  const apiBaseUrl = env.VITE_API_BASE_URL || (!isInternal && isStaging ? 'https://stage.tkb.ai.kr' : '');
 
   return {
     define: {

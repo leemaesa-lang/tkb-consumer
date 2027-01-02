@@ -14,6 +14,7 @@ import { ThumbImage } from '../components/CategoryIcon';
 import type { Coupon, Experience, WalletCoupon } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
 import { couponActions, experienceActions } from '../services/actions';
+import { ApiError, supportsClaimCancellationId } from '../services/api';
 
 interface Props {
   onReserve: (coupon: Coupon) => void;
@@ -436,22 +437,34 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim,
                 <div className="mt-2">
                   <button
                     type="button"
-                    disabled={cancelingCouponId === coupon.id || !/^[1-9][0-9]*$/.test(coupon.claimId)}
+                    disabled={cancelingCouponId === coupon.id || !supportsClaimCancellationId(coupon.claimId)}
                     onClick={async () => {
-                      if (!/^[1-9][0-9]*$/.test(coupon.claimId)) return;
+                      if (!supportsClaimCancellationId(coupon.claimId)) return;
                       if (!window.confirm('이 쿠폰 받기를 취소할까요?')) return;
                       setCouponActionError('');
                       setCancelingCouponId(coupon.id);
-                      const cancelled = await couponActions.cancelOwned(coupon.id, '반환');
-                      setCancelingCouponId(null);
-                      if (!cancelled) setCouponActionError('쿠폰 취소에 실패했어요. 다시 확인해 주세요.');
+                      try {
+                        const cancelled = await couponActions.cancelOwned(coupon.id, '반환');
+                        if (!cancelled) setCouponActionError('쿠폰 취소에 실패했어요. 다시 확인해 주세요.');
+                      } catch (error) {
+                        if (error instanceof ApiError) {
+                          const detail = error.code ? `: ${error.code}` : '';
+                          setCouponActionError(error.status === 409
+                            ? `쿠폰 취소가 처리되지 않았어요 (HTTP 409${detail}). 쿠폰 상태를 확인해 주세요.`
+                            : `쿠폰 취소에 실패했어요 (HTTP ${error.status}${detail}). 다시 확인해 주세요.`);
+                        } else {
+                          setCouponActionError('쿠폰 취소에 실패했어요. 다시 확인해 주세요.');
+                        }
+                      } finally {
+                        setCancelingCouponId(null);
+                      }
                     }}
                     className="flex h-10 w-full items-center justify-center rounded-xl bg-soft text-[14px] font-extrabold text-sub disabled:opacity-50"
                   >
                     {cancelingCouponId === coupon.id ? '취소 중' : '쿠폰 받기 취소'}
                   </button>
-                  {!/^[1-9][0-9]*$/.test(coupon.claimId) ? (
-                    <p className="mt-1 text-[12px] text-sub">이 청구 ID 형식은 숫자형 취소 API 계약과 맞지 않아 취소할 수 없습니다.</p>
+                  {!supportsClaimCancellationId(coupon.claimId) ? (
+                    <p className="mt-1 text-[12px] text-sub">이 청구 ID 형식은 취소 API 계약과 맞지 않아 취소할 수 없습니다.</p>
                   ) : null}
                   {couponActionError ? <p role="alert" className="mt-1 text-[12px] text-red-600">{couponActionError}</p> : null}
                 </div>
