@@ -124,7 +124,7 @@ export default function HomeScreen({ onOpenCoupon, onOpenMedia, onGoWallet, onCl
       </div>
 
       <div className="border-b border-line bg-white px-0.5">
-        <div className="grid grid-cols-5 gap-0.5" role="tablist" aria-label="정렬">
+        <div className="grid grid-cols-4 gap-0.5" role="tablist" aria-label="정렬">
           {SORTS.map((item) => (
             <button
               key={item.id}

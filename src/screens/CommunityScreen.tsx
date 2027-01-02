@@ -214,6 +214,23 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
 
   return (
     <div className="relative pb-24">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-20 mx-auto flex w-full max-w-[390px] justify-end px-4 max-[430px]:max-w-none sm:bottom-[calc((100dvh-min(844px,90dvh))/2+98px)] sm:px-[26px]">
+        <button
+          type="button"
+          onClick={() => {
+            if (topTab === '모임') {
+              setCreateOpen(true);
+            } else {
+              setEditingItem(null);
+              setSellOpen(true);
+            }
+          }}
+          aria-label={topTab === '모임' ? '모임 만들기' : '판매하기'}
+          className="pointer-events-auto flex h-[52px] w-[52px] items-center justify-center rounded-full border border-white/80 bg-white/70 text-brand shadow-fab backdrop-blur-md"
+        >
+          <Plus size={26} />
+        </button>
+      </div>
       <div className="sticky top-0 z-20 border-b border-line bg-white px-4 pb-[11px] pt-[9px]">
         <button
           type="button"
@@ -468,16 +485,6 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
             </section>
           ) : null}
 
-          {meetingTab === '홈' ? (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              aria-label="모임 만들기"
-              className="sticky bottom-4 ml-auto mr-4 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
-            >
-              <Plus size={26} />
-            </button>
-          ) : null}
         </>
       ) : (
         <>
@@ -535,19 +542,6 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
               </ul>
             ) : null}
           </section>
-          <div className="sticky bottom-4 flex justify-end pr-4 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEditingItem(null);
-                setSellOpen(true);
-              }}
-              aria-label="판매하기"
-              className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-brand text-white shadow-fab"
-            >
-              <Plus size={26} />
-            </button>
-          </div>
         </>
       )}
 

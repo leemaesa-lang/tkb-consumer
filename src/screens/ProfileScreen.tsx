@@ -41,20 +41,7 @@ export default function ProfileScreen() {
           <ChevronRight size={20} className="shrink-0 text-sub" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => setMembershipOpen(true)}
-          className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-[15px] border border-[#F8D9B8] bg-[#FFF7ED] p-[15px] text-left"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-brand">
-            <Crown size={22} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-extrabold text-ink">{membershipActive ? '정회원 멤버십 이용 중' : '정회원 멤버십 가입'}</span>
-            <span className="block truncate text-[15px] font-semibold text-sub">혜택액 1만 원 이상 쿠폰 발급 · 마감 특가 우선 알림</span>
-          </span>
-          <ChevronRight size={20} className="shrink-0 text-sub" />
-        </button>
+        <MenuRow icon={<span aria-hidden="true" />} label="정회원 멤버십 가입" onClick={() => setMembershipOpen(true)} />
       </section>
 
       <section className="bg-white">
