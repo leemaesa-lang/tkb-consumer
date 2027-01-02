@@ -925,6 +925,13 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
                 ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '내 지역')
                 : (state.region.label || '내 지역')
           }
+          defaultRegionSelection={
+            communitySelection.regionIds.length > 0 || communitySelection.wholeGu
+              ? communitySelection
+              : state.region.id
+                ? { regionIds: [state.region.id], wholeGu: false }
+                : communitySelection
+          }
           onDone={async (meeting) => {
             try {
               await communityActions.createMeeting(meeting);
@@ -1211,11 +1218,11 @@ function SellForm({
   const [submitting, setSubmitting] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
 
-  const valid = Boolean(title.trim() && (free || price.trim()));
+  const valid = Boolean(title.trim() && (free || price.trim()) && photos.length > 0);
 
   return (
     <div className="px-5 pb-6">
-      <p className="text-[15px] font-semibold text-sub">사진은 최대 5장까지 등록할 수 있습니다.</p>
+      <p className="text-[15px] font-extrabold text-ink">상품 사진 (최대 6장 · {photos.length}/6)</p>
       <input
         ref={photoInputRef}
         type="file"
@@ -1227,9 +1234,9 @@ function SellForm({
           const picked = Array.from(e.target.files ?? []);
           e.target.value = '';
           const imageFiles = picked.filter((file) => file.type.startsWith('image/'));
-          const remaining = Math.max(0, 5 - photos.length);
+          const remaining = Math.max(0, 6 - photos.length);
           if (remaining === 0) {
-            setPhotoNotice('사진은 최대 5장까지 등록할 수 있습니다.');
+            setPhotoNotice('사진은 최대 6장까지 등록할 수 있습니다.');
             return;
           }
           const accepted = imageFiles.slice(0, remaining);
@@ -1237,12 +1244,12 @@ function SellForm({
             setPhotoNotice('이미지 파일을 선택해 주세요.');
             return;
           }
-          setPhotoNotice(accepted.length < picked.length ? '사진은 최대 5장까지 등록할 수 있습니다.' : '');
-          setPhotos((prev) => [...prev, ...accepted.map((file) => URL.createObjectURL(file))].slice(0, 5));
+          setPhotoNotice(accepted.length < picked.length ? '사진은 최대 6장까지 등록할 수 있습니다.' : '');
+          setPhotos((prev) => [...prev, ...accepted.map((file) => URL.createObjectURL(file))].slice(0, 6));
         }}
       />
-      <div className="mt-3 flex gap-2">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {Array.from({ length: 6 }).map((_, i) => (
           <button
             key={i}
             type="button"
@@ -1253,7 +1260,7 @@ function SellForm({
               }
               photoInputRef.current?.click();
             }}
-            className="flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[13px] font-extrabold text-sub"
+            className="flex h-[88px] min-w-0 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[13px] font-extrabold text-sub"
             aria-label={photos[i] ? `사진 ${i + 1} 삭제` : `사진 ${i + 1} 추가`}
           >
             {photos[i] ? <img src={photos[i]} alt={`상품 사진 ${i + 1}`} className="h-full w-full rounded-2xl object-cover" /> : <Camera size={20} className="text-sub" />}
@@ -1261,7 +1268,7 @@ function SellForm({
         ))}
       </div>
       {photoNotice ? <p role="alert" className="mt-1 text-[13px] font-semibold text-red-600">{photoNotice}</p> : null}
-      <p className="mt-1 text-[13px] font-semibold text-sub">등록한 사진을 누르면 삭제돼요. 첫 사진이 대표 사진입니다.</p>
+      <p className="mt-1 text-[13px] font-semibold text-sub">판매 등록에는 사진이 1장 이상 필요합니다. 사진을 누르면 삭제되고 첫 사진이 대표 사진입니다.</p>
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -1281,6 +1288,7 @@ function SellForm({
           className="mt-2 h-12 w-full rounded-2xl border border-gray-200 px-4 text-[16px] font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         />
       ) : null}
+      <p className="mt-3 text-[15px] font-extrabold text-ink">상품 설명</p>
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
@@ -1345,18 +1353,34 @@ function MeetingForm({
   initial,
   submitLabel,
   defaultRegionLabel,
+  defaultRegionSelection,
 }: {
   onDone: (meeting: Meeting) => void | Promise<void>;
   initial?: Meeting | null;
   submitLabel: string;
   defaultRegionLabel?: string;
+  defaultRegionSelection?: RegionSelection;
 }) {
   const isEdit = Boolean(initial);
   const [step, setStep] = useState(1);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [topic, setTopic] = useState(initial?.topic ?? '운동·러닝');
   const [customTopic, setCustomTopic] = useState('');
-  const regionLabel = initial?.regionLabel ?? defaultRegionLabel ?? '내 지역';
+  const initialRegionSelection: RegionSelection = initial?.regionCodes?.length
+    ? { regionIds: initial.regionCodes, wholeGu: false }
+    : defaultRegionSelection ?? { regionIds: [], wholeGu: false };
+  const [activityRegion, setActivityRegion] = useState<RegionSelection>(initialRegionSelection);
+  const [regionPickerOpen, setRegionPickerOpen] = useState(false);
+  const regionLabel = useMemo(() => {
+    const selected = activityRegion.regionIds
+      .map((id) => REGIONS.find((region) => region.id === id))
+      .filter((region): region is (typeof REGIONS)[number] => Boolean(region));
+    if (activityRegion.wholeGu) {
+      const region = selected[0];
+      return region ? `${region.sigungu || region.sido} 전체` : defaultRegionLabel ?? '지역 선택';
+    }
+    return selected.length > 0 ? selected.map((region) => region.label).join(' · ') : defaultRegionLabel ?? '지역 선택';
+  }, [activityRegion, defaultRegionLabel]);
   const [description, setDescription] = useState(initial?.description ?? '');
   const [photos, setPhotos] = useState<string[]>([]);
   const [representativeIndex, setRepresentativeIndex] = useState(0);
@@ -1385,7 +1409,7 @@ function MeetingForm({
       title.trim().length <= 50 &&
       (topic !== '기타' || customTopic.trim().length > 0) &&
       finalTopic.trim() &&
-      regionLabel,
+      activityRegion.regionIds.length > 0,
   );
   const step2Valid = Boolean(introLength >= 10 && description.trim().length <= 200);
   const step3Valid = Boolean(unlimitedMembers || maxMembers >= 1);
@@ -1400,11 +1424,11 @@ function MeetingForm({
       title: title.trim(),
       topic: finalTopic,
       regionLabel,
-      regionCodes: initial?.regionCodes ?? [],
+      regionCodes: activityRegion.regionIds,
       memberCount: initial?.memberCount ?? 1,
       maxMembers: unlimitedMembers ? 999 : maxMembers,
       nextDate: initial?.nextDate ?? '일정 협의 중',
-      place: partnerPlace && partnerStore.trim() ? partnerStore.trim() : initial?.place ?? defaultRegionLabel ?? '내 지역',
+      place: partnerPlace && partnerStore.trim() ? partnerStore.trim() : initial?.place ?? regionLabel,
       distanceKm: initial?.distanceKm ?? 0.5,
       createdOrder: initial?.createdOrder ?? 999,
       joined: true,
@@ -1527,7 +1551,14 @@ function MeetingForm({
           />
           <p className="mt-1 text-[13px] font-semibold text-sub">이름은 2자 이상 50자까지 입력할 수 있어요. 지금 {title.trim().length}자예요.</p>
           <p className="mt-4 text-[15px] font-extrabold text-ink">활동 지역</p>
-          <p className="mt-2 text-[15px] font-semibold text-ink">{regionLabel}</p>
+          <button
+            type="button"
+            onClick={() => setRegionPickerOpen(true)}
+            className="mt-2 flex min-h-12 w-full items-center justify-between rounded-2xl border border-gray-200 px-4 text-left text-[15px] font-semibold text-ink active:bg-gray-50"
+          >
+            <span>{regionLabel}</span>
+            <ChevronDown size={18} className="shrink-0 text-sub" />
+          </button>
           <div className="h-20" />
         </>
       ) : null}
@@ -1708,6 +1739,12 @@ function MeetingForm({
         ) : null}
         {submitError ? <p role="alert" className="mt-2 text-center text-[14px] font-bold text-brand">{submitError}</p> : null}
       </div>
+      <RegionPanel
+        open={regionPickerOpen}
+        selection={activityRegion}
+        onClose={() => setRegionPickerOpen(false)}
+        onApply={setActivityRegion}
+      />
     </div>
   );
 }

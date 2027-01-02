@@ -22,6 +22,15 @@ const localRegionOptions: Region[] = ADMINISTRATIVE_DONGS
   .filter((region) => /^\d{10}$/.test(region.id))
   .map((region) => ({ ...region, level: 3 }));
 
+type BoundaryPoint = [number, number];
+type BoundaryGeometry =
+  | { type: 'Polygon'; coordinates: BoundaryPoint[][] }
+  | { type: 'MultiPolygon'; coordinates: BoundaryPoint[][][] };
+interface BoundaryFeature {
+  code: string;
+  geometry: BoundaryGeometry;
+}
+
 export default function RegionPanel({
   open,
   selection,
@@ -46,6 +55,8 @@ export default function RegionPanel({
   const [pickerOpen, setPickerOpen] = useState<'SIDO' | 'GU' | null>(null);
   const [recent, setRecent] = useState<RegionId[]>([]);
   const [limitNotice, setLimitNotice] = useState('');
+  const [mapOpen, setMapOpen] = useState(false);
+  const [boundaryFeatures, setBoundaryFeatures] = useState<BoundaryFeature[]>([]);
 
   const regionsFor = (sido: string, gu: string) => selectableRegions.filter((region) => region.sido === sido && guKey(region.sido, region.sigungu) === gu);
   const regionById = (id: RegionId) => selectableRegions.find((region) => region.id === id);
@@ -57,6 +68,7 @@ export default function RegionPanel({
     setWholeGu(selection.wholeGu);
     setQuery('');
     setPickerOpen(null);
+    setMapOpen(false);
     setSelectedSido(chosen.sido);
     setSelectedGu(guKey(chosen.sido, chosen.sigungu));
     setLimitNotice('');
@@ -70,6 +82,17 @@ export default function RegionPanel({
     [selectableRegions, selectedSido],
   );
   const dongOptions = useMemo(() => regionsFor(selectedSido, selectedGu), [selectableRegions, selectedSido, selectedGu]);
+  const boundaryBucket = dongOptions[0]?.id.slice(0, 2) ?? '';
+  useEffect(() => {
+    if (!open || !mapOpen || !/^\d{2}$/.test(boundaryBucket)) return;
+    const controller = new AbortController();
+    const regionIds = new Set(dongOptions.map((region) => region.id));
+    fetch(`/data/administrative-boundaries/2026-07-01/${boundaryBucket}.json`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() as Promise<{ features?: BoundaryFeature[] }> : null)
+      .then((data) => setBoundaryFeatures((data?.features ?? []).filter((feature) => regionIds.has(feature.code))))
+      .catch(() => { if (!controller.signal.aborted) setBoundaryFeatures([]); });
+    return () => controller.abort();
+  }, [open, mapOpen, boundaryBucket, dongOptions]);
   const results = useMemo(() => {
     const q = normalize(query);
     if (!q) return dongOptions;
@@ -201,10 +224,10 @@ export default function RegionPanel({
               {pickerOpen === 'GU' ? <div className="no-scrollbar mt-2 max-h-56 overflow-y-auto rounded-xl border border-line bg-white p-1.5" role="listbox" aria-label="시·군·구 목록">
                 {sigunguOptions.map((gu) => <button key={gu} type="button" role="option" aria-selected={selectedGu === gu} onClick={() => selectGu(gu)} className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-[14px] font-semibold text-sub hover:bg-soft"><span>{gu}</span>{selectedGu === gu ? <Check size={16} className="text-brand" /> : null}</button>)}
               </div> : null}
-              <div className="mt-3 flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-3"><Search size={18} className="shrink-0 text-sub" /><input value={query} onChange={(event) => { setQuery(event.target.value); setPickerOpen(null); }} placeholder="시·도, 시·군·구, 읍·면·동 검색" aria-label="전국 행정구역 검색" className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub" />{query ? <button type="button" onClick={() => setQuery('')} aria-label="검색어 지우기" className="flex h-8 w-8 items-center justify-center text-sub"><X size={16} /></button> : null}</div>
-              <div className="mt-4 flex items-center justify-between"><h3 className="text-[14px] font-extrabold text-ink">읍·면·동 선택</h3>{!single ? <span className="text-[12px] font-semibold text-sub">같은 구 최대 3곳</span> : null}</div>
+              <div className="mt-3 flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-3"><Search size={18} className="shrink-0 text-sub" /><input value={query} onChange={(event) => { setQuery(event.target.value); setPickerOpen(null); setMapOpen(false); }} placeholder="시·도, 시·군·구, 읍·면·동 검색" aria-label="전국 행정구역 검색" className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none placeholder:font-semibold placeholder:text-sub" />{query ? <button type="button" onClick={() => setQuery('')} aria-label="검색어 지우기" className="flex h-8 w-8 items-center justify-center text-sub"><X size={16} /></button> : null}</div>
+              <div className="mt-4 flex items-center justify-between"><h3 className="text-[14px] font-extrabold text-ink">읍·면·동 선택</h3><button type="button" onClick={() => setMapOpen((value) => !value)} className="min-h-9 rounded-lg bg-soft px-3 text-[13px] font-bold text-sub">{mapOpen ? '목록에서 선택' : '지도에서 선택'}</button></div>
               {!single && selectedGu ? <button type="button" aria-pressed={wholeGu} onClick={() => { setWholeGu((value) => !value); setDraftIds([]); setLimitNotice(''); }} className="mt-2 flex min-h-11 w-full items-center gap-2 text-left"><span className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[4px] border ${wholeGu ? 'border-brand bg-brand text-white' : 'border-[#AEB4BA] bg-white'}`}>{wholeGu ? <Check size={14} strokeWidth={3} /> : null}</span><span className="text-[14px] font-semibold text-ink">{selectedGu} 전체</span></button> : null}
-              {showResults ? <div className="mt-2 grid grid-cols-3 gap-2" aria-label="읍면동 목록">{results.map((region) => {
+              {mapOpen ? <BoundaryMap features={boundaryFeatures} regions={dongOptions} selectedIds={wholeGu ? [] : draftIds} disabled={wholeGu} onSelect={toggle} /> : showResults ? <div className="mt-2 grid grid-cols-3 gap-2" aria-label="읍면동 목록">{results.map((region) => {
                 const active = !wholeGu && draftIds.includes(region.id);
                 return <button key={region.id} type="button" disabled={wholeGu} onClick={() => query ? pickFromSearch(region.id) : toggle(region.id)} aria-label={`${region.sido} ${region.sigungu} ${region.dong}`} aria-pressed={active} className={`flex min-h-[50px] min-w-0 flex-col items-center justify-center rounded-[10px] border px-1.5 py-1.5 text-center disabled:opacity-40 ${active ? 'border-brand bg-[#FFF4ED] text-brand' : 'border-line bg-[#F7F8F9] text-ink'}`}><span className="block w-full truncate text-[13px] font-bold leading-4">{region.label}</span>{query ? <span className="block w-full truncate text-[10px] font-medium leading-3 text-sub">{region.detail}</span> : null}{active ? <span className="mt-0.5 text-[10px] font-bold leading-3">선택됨</span> : null}</button>;
               })}</div> : null}
@@ -216,6 +239,89 @@ export default function RegionPanel({
         </div>
         <footer className="shrink-0 border-t border-line bg-white px-4 pt-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}><div className="flex items-center justify-between gap-3">{summary ? <p className="min-w-0 truncate text-[13px] font-bold text-sub">{summary}</p> : <span className="min-w-0 flex-1" aria-hidden="true" />}<button type="button" onClick={apply} disabled={selectableRegions.length === 0} className="flex h-[50px] shrink-0 items-center justify-center rounded-xl bg-brand px-6 text-[16px] font-extrabold text-white active:opacity-90 disabled:opacity-50">설정 완료</button></div></footer>
       </section>
+    </div>
+  );
+}
+
+function boundaryRings(feature: BoundaryFeature): BoundaryPoint[][] {
+  return feature.geometry.type === 'Polygon' ? feature.geometry.coordinates : feature.geometry.coordinates.flat();
+}
+
+function BoundaryMap({
+  features,
+  regions,
+  selectedIds,
+  disabled,
+  onSelect,
+}: {
+  features: BoundaryFeature[];
+  regions: Region[];
+  selectedIds: RegionId[];
+  disabled: boolean;
+  onSelect: (id: RegionId) => void;
+}) {
+  const regionByCode = useMemo(() => new Map(regions.map((region) => [region.id, region])), [regions]);
+  const projection = useMemo(() => {
+    const points = features.flatMap((feature) => boundaryRings(feature).flat()).filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat));
+    if (!points.length) return null;
+    const meanLat = points.reduce((sum, [, lat]) => sum + lat, 0) / points.length;
+    const longitudeScale = Math.cos((meanLat * Math.PI) / 180);
+    const projected = points.map(([lng, lat]) => [lng * longitudeScale, lat] as const);
+    const minX = Math.min(...projected.map(([x]) => x));
+    const maxX = Math.max(...projected.map(([x]) => x));
+    const minY = Math.min(...projected.map(([, y]) => y));
+    const maxY = Math.max(...projected.map(([, y]) => y));
+    const width = Math.max(maxX - minX, 0.00001);
+    const height = Math.max(maxY - minY, 0.00001);
+    const scale = Math.min(92 / width, 92 / height);
+    const drawnWidth = width * scale;
+    const drawnHeight = height * scale;
+    return { minX, minY, scale, offsetX: (100 - drawnWidth) / 2, offsetY: (100 - drawnHeight) / 2, longitudeScale };
+  }, [features]);
+  const pathFor = (feature: BoundaryFeature) => {
+    if (!projection) return '';
+    return boundaryRings(feature).map((ring) => ring.map(([lng, lat], index) => {
+      const x = projection.offsetX + (lng * projection.longitudeScale - projection.minX) * projection.scale;
+      const y = 100 - (projection.offsetY + (lat - projection.minY) * projection.scale);
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(3)} ${y.toFixed(3)}`;
+    }).join(' ') + ' Z').join(' ');
+  };
+
+  return (
+    <div className="mt-2 overflow-hidden rounded-2xl border border-line bg-[#F7F8F9] p-2">
+      <svg viewBox="0 0 100 100" role="group" aria-label="행정동 경계 지도" className="h-[260px] w-full">
+        {projection ? features.map((feature) => {
+          const region = regionByCode.get(feature.code);
+          if (!region) return null;
+          const selected = selectedIds.includes(region.id);
+          return (
+            <path
+              key={feature.code}
+              d={pathFor(feature)}
+              fill={selected ? '#FF6F0F' : '#FFFFFF'}
+              fillOpacity={selected ? 0.72 : 0.96}
+              stroke={selected ? '#E95F00' : '#94A3B8'}
+              strokeWidth={selected ? 0.55 : 0.28}
+              vectorEffect="non-scaling-stroke"
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              aria-label={`${region.label}${selected ? ' 선택됨' : ''}`}
+              aria-pressed={selected}
+              aria-disabled={disabled}
+              onClick={() => { if (!disabled) onSelect(region.id); }}
+              onKeyDown={(event) => {
+                if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault();
+                  onSelect(region.id);
+                }
+              }}
+              className={disabled ? 'cursor-default' : 'cursor-pointer focus:outline-none'}
+            >
+              <title>{region.label}</title>
+            </path>
+          );
+        }) : null}
+      </svg>
     </div>
   );
 }
