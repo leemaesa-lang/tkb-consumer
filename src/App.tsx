@@ -20,14 +20,16 @@ import { communityActions, couponActions, noticeActions, regionActions, searchAc
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
 import { getCurrentPosition, regionAtPosition, watchVisibleCurrentPosition } from './services/location';
+import { regionCodesForSelection } from './services/coupon-region';
 import { refreshActions } from './services/actions';
 
 export default function App() {
   const state = useAppStore();
   const gpsFixSequenceRef = useRef(0);
+  const couponRegionKey = `${state.regionSelection.wholeGu ? 'whole:' : 'selected:'}${state.regionSelection.regionIds.join(',')}`;
   useEffect(() => {
-    void couponActions.loadPublicCoupons();
-  }, []);
+    void couponActions.loadPublicCoupons(regionCodesForSelection(appStore.getState().regionSelection));
+  }, [couponRegionKey]);
   const gpsPermissionErrorRef = useRef(false);
   useEffect(() => {
     const invalidatePendingFix = () => {

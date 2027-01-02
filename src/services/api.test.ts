@@ -73,6 +73,20 @@ test('공개 쿠폰 단건은 인코딩된 ID로 조회하고 없는 쿠폰은 u
   });
 });
 
+test('공개 쿠폰 목록은 선택 지역 코드만 쿼리로 보내고 지역 필터 오류를 거부한다', async () => {
+  const requests: string[] = [];
+  await withFetch((input) => {
+    requests.push(String(input));
+    return jsonResponse({ coupons: [] });
+  }, async () => {
+    await couponService.listCoupons(['1168010100', '1168010300']);
+    assert.equal(requests[0], '/api/public/coupons?region_codes=1168010100%2C1168010300');
+    await assert.rejects(couponService.listCoupons(['역삼동']), (error: unknown) =>
+      error instanceof ApiError && error.status === 400 && error.code === 'invalid_region_filter');
+    assert.equal(requests.length, 1);
+  });
+});
+
 test('공개 쿠폰 상세는 대상 행정동 코드 목록을 같은 계약으로 매핑한다', async () => {
   await withFetch(() => jsonResponse({ coupon: {
     id: 'coupon-yeoksam',
@@ -82,6 +96,20 @@ test('공개 쿠폰 상세는 대상 행정동 코드 목록을 같은 계약으
   } }), async () => {
     const coupon = await couponService.getCoupon('coupon-yeoksam');
     assert.deepEqual(coupon?.regionCodes, ['1168010100']);
+  });
+});
+
+test('공개 쿠폰 목록 요청은 호출자가 취소하면 진행 중인 네트워크 요청도 중단한다', async () => {
+  const external = new AbortController();
+  let requestSignal: AbortSignal | null = null;
+  await withFetch((_input, init) => new Promise<Response>((_resolve, reject) => {
+    requestSignal = init?.signal ?? null;
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+  }), async () => {
+    const pending = couponService.listCoupons(['1168010100'], external.signal);
+    external.abort();
+    await assert.rejects(pending, (error: unknown) => error instanceof DOMException && error.name === 'AbortError');
+    assert.equal(requestSignal?.aborted, true);
   });
 });
 

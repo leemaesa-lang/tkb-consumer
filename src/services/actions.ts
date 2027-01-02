@@ -1,6 +1,7 @@
 import { appStore } from './store';
 import { promptInstall } from './installPrompt';
 import { consumerAuth, couponService } from './api';
+import { regionCodesForSelection } from './coupon-region';
 import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
 import type { WalletHistoryKind } from './store';
 
@@ -67,16 +68,27 @@ export const noticeActions = {
   },
 };
 
+let couponListRequestSequence = 0;
+let couponListRequestController: AbortController | null = null;
+
 export const couponActions = {
-  async loadPublicCoupons(): Promise<boolean> {
+  async loadPublicCoupons(regionCodes: readonly string[] = regionCodesForSelection(appStore.getState().regionSelection)): Promise<boolean> {
+    const sequence = ++couponListRequestSequence;
+    couponListRequestController?.abort();
+    const controller = new AbortController();
+    couponListRequestController = controller;
     appStore.setCouponLoadState('loading');
     try {
-      const coupons = await couponService.listCoupons();
+      const coupons = await couponService.listCoupons(regionCodes, controller.signal);
+      if (sequence !== couponListRequestSequence) return false;
       appStore.setCoupons(coupons);
       return true;
     } catch {
+      if (sequence !== couponListRequestSequence || controller.signal.aborted) return false;
       appStore.setCouponLoadState('error', '쿠폰 정보를 불러오지 못했어요.');
       return false;
+    } finally {
+      if (couponListRequestController === controller) couponListRequestController = null;
     }
   },
   async loadPublicCouponDetail(id: string): Promise<boolean> {
