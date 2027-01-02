@@ -57,6 +57,17 @@ export interface Coupon {
   targetRegionCodes?: TkbRegion10[];
   /** Preserved legacy public-coupon region_codes; never used for canonical filtering. */
   legacyRegionCodes?: string[];
+  /** 지역 피드의 공개 region_codes 원본. 쿠폰 정본 타깃 매칭에는 사용하지 않는다. */
+  regionCodes?: string[];
+  periodStart?: string;
+  periodEnd?: string;
+  createdAt?: string;
+  goal?: number | null;
+  quantity?: number | null;
+  hourlyWage?: number | string | null;
+  alwaysHiring?: boolean;
+  mediaType?: string | null;
+  mediaUrl?: string | null;
   categoryCode?: string;
   subcategoryCode?: string;
   categoryId?: string;
@@ -104,7 +115,7 @@ export interface Experience {
   subCategory: string;
   title: string;
   benefit: string;
-  dday: number;
+  dday?: number;
   recruitCount: number;
   applicantCount: number;
   rating: number;
@@ -112,6 +123,10 @@ export interface Experience {
   thumbBg: string;
   channels: string[];
   description: string;
+  regionCodes?: string[];
+  periodStart?: string;
+  periodEnd?: string;
+  createdAt?: string;
 }
 
 export interface NoticeItem {
@@ -158,6 +173,7 @@ export type ChatReturn =
 
 export interface Meeting {
   id: string;
+  regionCodes?: string[];
   title: string;
   topic: string;
   regionLabel: string;
@@ -180,6 +196,8 @@ export interface Meeting {
 
 export interface MarketItem {
   id: string;
+  regionCodes?: string[];
+  createdAt?: string;
   photos?: string[];
   likeCount?: number;
   chatCount?: number;

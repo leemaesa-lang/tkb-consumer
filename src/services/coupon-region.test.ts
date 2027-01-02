@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Region, TkbRegion10 } from '../data/types';
-import { couponMatchesRegion, regionCodesForSelection } from './coupon-region';
+import { LEGAL_TO_ADMIN_CODES } from '../data/regionCodeCrosswalk';
+import { couponMatchesRegion, regionalFeedMatchesRegion, regionCodesForSelection } from './coupon-region';
 import { regionActions } from './actions';
 import { appStore } from './store';
 
@@ -31,6 +32,14 @@ test('provider 코드와 매핑 없는 legacy 지역 타깃 쿠폰은 선택 지
   assert.equal(couponMatchesRegion({ legacyRegionCodes: ['1168010100'] }, [canonicalA]), false);
   assert.equal(couponMatchesRegion({ legacyRegionCodes: ['1168010100'] }, []), false);
   assert.equal(couponMatchesRegion({}, [canonicalA]), true);
+});
+
+test('공개 법정동 region_codes 교차표는 지역 피드에만 적용하고 쿠폰 정본 계약은 fail-closed로 유지한다', () => {
+  const [legalCode, adminCodes] = Object.entries(LEGAL_TO_ADMIN_CODES)[0] ?? [];
+  assert.ok(legalCode && adminCodes?.length);
+  assert.equal(regionalFeedMatchesRegion([legalCode], [adminCodes[0]]), true);
+  assert.equal(regionalFeedMatchesRegion([legalCode], ['9999999999']), false);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: [legalCode] }, [adminCodes[0]]), false);
 });
 
 test('승인된 provider 매핑 API가 없으면 추정 매핑을 비우고 GPS 타깃을 fail-closed 한다', async () => {

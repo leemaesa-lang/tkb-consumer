@@ -1,4 +1,5 @@
 import type { Coupon, Region, RegionId, RegionSelection } from '../data/types';
+import { ADMINISTRATIVE_REGION_CODES, LEGAL_TO_ADMIN_CODES } from '../data/regionCodeCrosswalk';
 
 /** Expand a server-backed region selection to canonical TKB_REGION10 leaf codes. */
 export function regionCodesForSelection(
@@ -53,4 +54,20 @@ export function couponMatchesRegion(
   const selectedCodes = new Set(selectedRegionIds.filter((code) => /^[0-9]{10}$/.test(code)));
   if (selectedCodes.size === 0) return false;
   return targetRegionCodes.some((code) => selectedCodes.has(code));
+}
+
+/** 체험단·알바·모임·장터의 레거시 공개 region_codes를 공식 행정동 코드로만 정규화한다. */
+export function regionalFeedMatchesRegion(
+  regionCodes: readonly string[] | undefined,
+  selectedRegionIds: readonly RegionId[],
+): boolean {
+  if (selectedRegionIds.length === 0) return true;
+  if (!regionCodes?.length) return false;
+  const selected = new Set(selectedRegionIds.filter((code) => /^[0-9]{10}$/.test(code)));
+  if (!selected.size) return false;
+  return regionCodes.some((code) => {
+    if (!/^[0-9]{10}$/.test(code)) return false;
+    const normalized = ADMINISTRATIVE_REGION_CODES.has(code) ? [code] : LEGAL_TO_ADMIN_CODES[code] ?? [];
+    return normalized.some((canonical) => selected.has(canonical));
+  });
 }

@@ -73,6 +73,9 @@ export interface AppState {
   recentKeywords: string[];
   notices: NoticeItem[];
   coupons: Coupon[];
+  jobs: Coupon[];
+  jobLoadState: 'idle' | 'loading' | 'loaded' | 'error';
+  jobLoadError: string | null;
   wallet: WalletCoupon[];
   walletHistory: WalletHistoryItem[];
   couponLoadState: 'idle' | 'loading' | 'loaded' | 'error';
@@ -83,10 +86,16 @@ export interface AppState {
   jobAppliedIds: string[];
   cancelledJobIds: string[];
   experiences: Experience[];
+  experienceLoadState: 'idle' | 'loading' | 'loaded' | 'error';
+  experienceLoadError: string | null;
   meetings: Meeting[];
+  meetingLoadState: 'idle' | 'loading' | 'loaded' | 'error';
+  meetingLoadError: string | null;
   joinedMeetingIds: string[];
   likedMeetingIds: string[];
   marketItems: MarketItem[];
+  marketLoadState: 'idle' | 'loading' | 'loaded' | 'error';
+  marketLoadError: string | null;
   chats: ChatRoom[];
   chatMessages: ChatMessage[];
   chatReturn: ChatReturn;
@@ -136,6 +145,9 @@ export function createInitialState(): AppState {
     recentKeywords: [],
     notices: [],
     coupons: [],
+    jobs: [],
+    jobLoadState: 'idle',
+    jobLoadError: null,
     wallet: [],
     walletHistory: [],
     couponLoadState: 'idle',
@@ -146,10 +158,16 @@ export function createInitialState(): AppState {
     jobAppliedIds: [],
     cancelledJobIds: [],
     experiences: [],
+    experienceLoadState: 'idle',
+    experienceLoadError: null,
     meetings: [],
+    meetingLoadState: 'idle',
+    meetingLoadError: null,
     joinedMeetingIds: [],
     likedMeetingIds: [],
     marketItems: [],
+    marketLoadState: 'idle',
+    marketLoadError: null,
     chats: [],
     chatMessages: [],
     chatReturn: { kind: '목록' },
@@ -295,6 +313,38 @@ export class MockStore {
 
   setCoupons(coupons: Coupon[]) {
     this.setState({ coupons, couponLoadState: 'loaded', couponLoadError: null });
+  }
+
+  setJobs(jobs: Coupon[]) {
+    this.setState({ jobs, jobLoadState: 'loaded', jobLoadError: null });
+  }
+
+  setJobLoadState(jobLoadState: AppState['jobLoadState'], jobLoadError: string | null = null) {
+    this.setState({ jobLoadState, jobLoadError, ...(jobLoadState === 'loading' ? { jobs: [] } : {}) });
+  }
+
+  setExperiences(experiences: Experience[]) {
+    this.setState({ experiences, experienceLoadState: 'loaded', experienceLoadError: null });
+  }
+
+  setExperienceLoadState(experienceLoadState: AppState['experienceLoadState'], experienceLoadError: string | null = null) {
+    this.setState({ experienceLoadState, experienceLoadError, ...(experienceLoadState === 'loading' ? { experiences: [] } : {}) });
+  }
+
+  setMeetings(meetings: Meeting[]) {
+    this.setState({ meetings, meetingLoadState: 'loaded', meetingLoadError: null });
+  }
+
+  setMeetingLoadState(meetingLoadState: AppState['meetingLoadState'], meetingLoadError: string | null = null) {
+    this.setState({ meetingLoadState, meetingLoadError, ...(meetingLoadState === 'loading' ? { meetings: [] } : {}) });
+  }
+
+  setMarketItems(marketItems: MarketItem[]) {
+    this.setState({ marketItems, marketLoadState: 'loaded', marketLoadError: null });
+  }
+
+  setMarketLoadState(marketLoadState: AppState['marketLoadState'], marketLoadError: string | null = null) {
+    this.setState({ marketLoadState, marketLoadError, ...(marketLoadState === 'loading' ? { marketItems: [] } : {}) });
   }
 
   upsertCoupon(coupon: Coupon) {

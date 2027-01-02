@@ -1,6 +1,6 @@
 import { appStore } from './store';
 import { promptInstall } from './installPrompt';
-import { consumerAuth, couponService } from './api';
+import { communityService, consumerAuth, couponService, experienceService } from './api';
 import { commonContractApi } from './common-contract-api';
 import { regionCodesForSelection } from './coupon-region';
 import type { ChatReturn, Coupon, Experience, MarketItem, Meeting, MeetingEvent, Region, RegionId, RegionSelection, SortKey } from '../data/types';
@@ -225,6 +225,68 @@ export const experienceActions = {
   },
   cancel(id: string) {
     appStore.cancelExperience(id);
+  },
+};
+
+type RegionalFeed = 'experience' | 'job' | 'meeting' | 'market';
+const regionalFeedSequences: Record<RegionalFeed, number> = { experience: 0, job: 0, meeting: 0, market: 0 };
+const regionalFeedControllers: Record<RegionalFeed, AbortController | null> = { experience: null, job: null, meeting: null, market: null };
+
+async function loadRegionalFeed<T>(
+  feed: RegionalFeed,
+  load: (codes: readonly string[], signal: AbortSignal) => Promise<T[]>,
+  setLoading: () => void,
+  setSuccess: (items: T[]) => void,
+  setFailure: () => void,
+): Promise<boolean> {
+  const sequence = ++regionalFeedSequences[feed];
+  regionalFeedControllers[feed]?.abort();
+  const controller = new AbortController();
+  regionalFeedControllers[feed] = controller;
+  const state = appStore.getState();
+  const codes = regionCodesForSelection(state.regionSelection, state.regions);
+  if (state.regionSelection.regionIds.length > 0 && (state.regionCatalogState !== 'loaded' || codes.length === 0)) {
+    setSuccess([]);
+    return false;
+  }
+  setLoading();
+  try {
+    const items = await load(codes, controller.signal);
+    if (sequence !== regionalFeedSequences[feed] || controller.signal.aborted) return false;
+    setSuccess(items);
+    return true;
+  } catch {
+    if (sequence !== regionalFeedSequences[feed] || controller.signal.aborted) return false;
+    setFailure();
+    return false;
+  } finally {
+    if (regionalFeedControllers[feed] === controller) regionalFeedControllers[feed] = null;
+  }
+}
+
+export const regionalFeedActions = {
+  loadExperiences() {
+    return loadRegionalFeed('experience', (codes, signal) => experienceService.listExperiences(codes, signal),
+      () => appStore.setExperienceLoadState('loading'), appStore.setExperiences.bind(appStore),
+      () => appStore.setExperienceLoadState('error', '체험단 피드를 불러오지 못했어요.'));
+  },
+  loadJobs() {
+    return loadRegionalFeed('job', (codes, signal) => experienceService.listJobs(codes, signal),
+      () => appStore.setJobLoadState('loading'), appStore.setJobs.bind(appStore),
+      () => appStore.setJobLoadState('error', '알바 피드를 불러오지 못했어요.'));
+  },
+  loadMeetings() {
+    return loadRegionalFeed('meeting', (codes, signal) => communityService.listMeetings(codes, signal),
+      () => appStore.setMeetingLoadState('loading'), appStore.setMeetings.bind(appStore),
+      () => appStore.setMeetingLoadState('error', '모임 피드를 불러오지 못했어요.'));
+  },
+  loadMarketItems() {
+    return loadRegionalFeed('market', (codes, signal) => communityService.listMarketItems(codes, signal),
+      () => appStore.setMarketLoadState('loading'), appStore.setMarketItems.bind(appStore),
+      () => appStore.setMarketLoadState('error', '장터 피드를 불러오지 못했어요.'));
+  },
+  reload() {
+    return Promise.all([this.loadExperiences(), this.loadJobs(), this.loadMeetings(), this.loadMarketItems()]);
   },
 };
 

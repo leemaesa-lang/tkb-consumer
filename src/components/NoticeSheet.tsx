@@ -1,4 +1,3 @@
-import { Bell } from 'lucide-react';
 import type { NoticeItem } from '../data/types';
 import BottomSheet from './BottomSheet';
 
@@ -25,12 +24,7 @@ export default function NoticeSheet({ open, notices, onClose, onMarkAllRead }: P
             모두 읽음으로 표시
           </button>
         ) : null}
-        {notices.length === 0 ? (
-          <div className="flex flex-col items-center py-14 text-center">
-            <Bell size={40} className="text-sub" />
-            <p className="mt-3 text-[17px] font-extrabold text-sub">새 알림이 없습니다.</p>
-          </div>
-        ) : (
+        {notices.length > 0 ? (
           <ul className="space-y-2">
             {notices.map((notice) => (
               <li key={notice.id} className="rounded-2xl border border-line p-4">
@@ -46,7 +40,7 @@ export default function NoticeSheet({ open, notices, onClose, onMarkAllRead }: P
               </li>
             ))}
           </ul>
-        )}
+        ) : null}
       </div>
     </BottomSheet>
   );

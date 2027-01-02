@@ -173,8 +173,6 @@ export default function ProfileScreen() {
 
       <BottomSheet open={activityOpen} onClose={() => setActivityOpen(false)} title="내 활동 내역">
         <div className="px-5 pb-6">
-          <p className="text-[16px] leading-relaxed font-extrabold text-gray-800">최근 활동이 없어요.</p>
-          <p className="mt-2 text-[15px] leading-relaxed font-semibold text-sub">쿠폰 받기, 체험단 지원, 모임 참여 기록이 이곳에 표시됩니다.</p>
         </div>
       </BottomSheet>
 

@@ -82,33 +82,29 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
       </form>
 
       <div ref={scrollRef} className="smooth-scroll absolute inset-x-0 bottom-0 top-[116px] overflow-y-auto bg-white px-5 pb-6 pt-2">
-        {q ? (
+        {q && results.length > 0 ? (
           <section className="mt-4">
             <h3 className="text-[17px] font-extrabold text-ink">검색 결과</h3>
-            {results.length === 0 ? (
-              <p className="mt-3 text-[16px] font-extrabold text-sub">일치하는 쿠폰이 없어요.</p>
-            ) : (
-              <ul className="mt-2 divide-y divide-line">
-                {results.map((coupon) => (
-                  <li key={coupon.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        submit(query);
-                        onOpenCoupon?.(coupon);
-                      }}
-                      className="flex w-full items-center gap-3 py-3 text-left"
-                    >
-                      <span className="min-w-0 flex-1">
-                        {coupon.storeName ? <span className="block truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span> : null}
-                        {coupon.title || coupon.benefit ? <span className="block truncate text-[15px] font-semibold text-sub">{coupon.title || coupon.benefit}</span> : null}
-                      </span>
-                      {coupon.salePrice != null ? <span className="shrink-0 text-[16px] font-extrabold text-ink">{coupon.isJob ? '알바 모집' : formatWon(coupon.salePrice)}</span> : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className="mt-2 divide-y divide-line">
+              {results.map((coupon) => (
+                <li key={coupon.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      submit(query);
+                      onOpenCoupon?.(coupon);
+                    }}
+                    className="flex w-full items-center gap-3 py-3 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      {coupon.storeName ? <span className="block truncate text-[17px] font-extrabold text-ink">{coupon.storeName}</span> : null}
+                      {coupon.title || coupon.benefit ? <span className="block truncate text-[15px] font-semibold text-sub">{coupon.title || coupon.benefit}</span> : null}
+                    </span>
+                    {coupon.salePrice != null ? <span className="shrink-0 text-[16px] font-extrabold text-ink">{coupon.isJob ? '알바 모집' : formatWon(coupon.salePrice)}</span> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
 
@@ -130,20 +126,16 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
           </div>
         </section>
 
-        <section className="mt-7">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-ink">
-              <Clock size={17} className="text-sub" /> 최근 검색어
-            </h3>
-            {recent.length > 0 ? (
+        {recent.length > 0 ? (
+          <section className="mt-7">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-[17px] font-extrabold text-ink">
+                <Clock size={17} className="text-sub" /> 최근 검색어
+              </h3>
               <button type="button" onClick={onClearRecent} className="flex h-10 items-center gap-1 text-[15px] font-extrabold text-sub">
                 <Trash2 size={15} /> 전체 삭제
               </button>
-            ) : null}
-          </div>
-          {recent.length === 0 ? (
-            <p className="mt-3 text-[16px] font-extrabold text-sub">최근 검색어가 없습니다.</p>
-          ) : (
+            </div>
             <ul className="mt-2 divide-y divide-line">
               {recent.map((kw) => (
                 <li key={kw}>
@@ -153,8 +145,8 @@ export default function SearchOverlay({ open, query, recent, onClose, onQueryCha
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ import { useAppStore } from './hooks/useAppStore';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
-import { categoryActions, communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { categoryActions, communityActions, couponActions, noticeActions, regionActions, regionalFeedActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
 import { getCurrentPosition } from './services/location';
@@ -45,6 +45,7 @@ export default function App() {
     : `${state.regionSelection.wholeGu ? 'whole:' : 'selected:'}${state.regionSelection.regionIds.join(',')}:${state.regionCatalogState}:${state.regions.length}`;
   useEffect(() => {
     void couponActions.loadPublicCoupons();
+    void regionalFeedActions.reload();
   }, [couponRegionKey]);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);

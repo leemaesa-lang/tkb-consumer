@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError, communityService, consumerAuth, couponService, experienceService } from './api.ts';
+import { ApiError, communityService, consumerAuth, couponService } from './api.ts';
+import { regionalFeedApi } from './regional-feed-api.ts';
 
 type FetchHandler = (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>;
 
@@ -196,13 +197,7 @@ test('guest session rejects an unexpected staging store and never authenticates'
   });
 });
 
-test('experience/community services reject explicitly instead of returning mock successes', async () => {
-  await assert.rejects(experienceService.listExperiences(), (error: unknown) =>
-    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
-  await assert.rejects(communityService.listMeetings(), (error: unknown) =>
-    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
-  await assert.rejects(communityService.listMarketItems(), (error: unknown) =>
-    error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
+test('커뮤니티 채팅 API는 연결되지 않은 상태에서 모의 성공을 반환하지 않는다', async () => {
   await assert.rejects(communityService.listChats(), (error: unknown) =>
     error instanceof ApiError && error.status === 501 && error.code === 'not_implemented');
 });
@@ -330,5 +325,72 @@ test('취소 API 오류는 HTTP 상태와 서버 오류 코드를 보존하고 4
     await assert.rejects(couponService.cancelClaim('19'), (error: unknown) =>
       error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
     assert.equal(consumerAuth.isAuthenticated(), false);
+  });
+});
+
+test('체험단·알바 피드는 선택 지역 코드와 유형을 공개 캠페인 API에 전달한다', async () => {
+  const requests: string[] = [];
+  await withFetch((input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.includes('kind=EXPERIENCE')) return jsonResponse({ campaigns: [{
+      id: 'exp-1', kind: 'EXPERIENCE', store_name: '체험 매장', title: '체험 모집', status: 'published',
+      region_codes: ['1168010100'], region_labels: ['서울특별시 강남구 역삼동'], periodEnd: '2027-12-31', goal: 5, quantity: 2,
+    }] });
+    return jsonResponse({ campaigns: [{
+      id: 'job-1', kind: 'JOB', store_name: '근무 매장', title: '주말 알바', status: 'published',
+      region_codes: ['1168010100'], region_labels: ['서울특별시 강남구 역삼동'], hourlyWage: 12000,
+    }] });
+  }, async () => {
+    const experiences = await regionalFeedApi.listExperiences(['1168010100']);
+    const jobs = await regionalFeedApi.listJobs(['1168010100']);
+    assert.equal(experiences[0].title, '체험 모집');
+    assert.deepEqual(experiences[0].regionCodes, ['1168010100']);
+    assert.equal(experiences[0].recruitCount, 5);
+    assert.equal(jobs[0].isJob, true);
+    assert.equal(jobs[0].jobPay, '12000');
+    assert.deepEqual(requests, [
+      '/api/public/campaigns?kind=EXPERIENCE&region_codes=1168010100',
+      '/api/public/campaigns?kind=JOB&region_codes=1168010100',
+    ]);
+  });
+});
+
+test('모임·장터 피드는 같은 선택 지역 코드로 공개 API를 조회하고 응답을 매핑한다', async () => {
+  const requests: string[] = [];
+  await withFetch((input) => {
+    requests.push(String(input));
+    if (String(input).startsWith('/api/public/meetings')) return jsonResponse({ meetings: [{
+      id: 'meeting-1', title: '러닝 모임', topic: '운동·러닝', region_codes: ['1168010100'], region_labels: ['역삼동'],
+      memberCount: 2, maxMembers: 8, status: 'open',
+    }] });
+    return jsonResponse({ items: [{
+      id: 'market-1', title: '의자', category: '가구', price: 10000, status: 'available',
+      region_codes: ['1168010100'], region_labels: ['역삼동'], photos: [],
+    }] });
+  }, async () => {
+    const meetings = await regionalFeedApi.listMeetings(['1168010100']);
+    const items = await regionalFeedApi.listMarketItems(['1168010100']);
+    assert.equal(meetings[0].title, '러닝 모임');
+    assert.deepEqual(meetings[0].regionCodes, ['1168010100']);
+    assert.equal(items[0].title, '의자');
+    assert.equal(items[0].status, '판매중');
+    assert.deepEqual(requests, [
+      '/api/public/meetings?region_codes=1168010100',
+      '/api/public/market-items?region_codes=1168010100',
+    ]);
+  });
+});
+
+test('지역 피드는 형식이 잘못된 region_codes 입력을 네트워크 전에 거부한다', async () => {
+  let calls = 0;
+  await withFetch(() => { calls += 1; return jsonResponse({ meetings: [{
+    id: 'meeting-1', title: '모임', topic: '취미', memberCount: 1, maxMembers: 4, region_codes: ['bad-code'],
+  }] }); }, async () => {
+    assert.throws(() => regionalFeedApi.listMeetings(['역삼동']), (error: unknown) =>
+      error instanceof ApiError && error.status === 400 && error.code === 'invalid_region_filter');
+    await assert.rejects(regionalFeedApi.listMeetings(['1168010100']), (error: unknown) =>
+      error instanceof ApiError && error.status === 502 && error.code === 'invalid_region_codes');
+    assert.equal(calls, 1);
   });
 });
