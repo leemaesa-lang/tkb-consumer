@@ -41,19 +41,29 @@ export function regionCodesForSelection(
   return [...codes].sort();
 }
 
-/** Match only canonical target codes; legacy provider codes are never inferred. */
+/** Prefer canonical coupon targets; legacy public codes match only via the explicit code crosswalk. */
 export function couponMatchesRegion(
   coupon: Pick<Coupon, 'targetRegionCodes' | 'legacyRegionCodes'>,
   selectedRegionIds: readonly RegionId[],
 ): boolean {
   const targetRegionCodes = coupon.targetRegionCodes;
-  if (!targetRegionCodes || targetRegionCodes.length === 0) {
-    return !coupon.legacyRegionCodes?.length;
+  if (targetRegionCodes?.length) {
+    if (selectedRegionIds.length === 0) return false;
+    const selectedCodes = new Set(selectedRegionIds.filter((code) => /^[0-9]{10}$/.test(code)));
+    if (selectedCodes.size === 0) return false;
+    return targetRegionCodes.some((code) => selectedCodes.has(code));
   }
+
+  const legacyCodes = coupon.legacyRegionCodes;
+  if (!legacyCodes?.length) return true;
   if (selectedRegionIds.length === 0) return false;
   const selectedCodes = new Set(selectedRegionIds.filter((code) => /^[0-9]{10}$/.test(code)));
   if (selectedCodes.size === 0) return false;
-  return targetRegionCodes.some((code) => selectedCodes.has(code));
+  return legacyCodes.some((code) => {
+    if (!/^[0-9]{10}$/.test(code)) return false;
+    const normalized = ADMINISTRATIVE_REGION_CODES.has(code) ? [code] : LEGAL_TO_ADMIN_CODES[code] ?? [];
+    return normalized.some((canonical) => selectedCodes.has(canonical));
+  });
 }
 
 /** 체험단·알바·모임·장터의 레거시 공개 region_codes를 공식 행정동 코드로만 정규화한다. */

@@ -281,6 +281,14 @@ test('실제 2026-07-01 경계 파일에서 무악동과 역삼1·2동 GPS 좌�
     assert.equal(matched?.code, position.code);
     assert.equal(matched?.label, position.label);
   }
+
+  const cachedMobileFix = await matcher.findRegion({
+    lat: 37.44986,
+    lng: 126.90675856422345,
+    accuracy: 162,
+  });
+  assert.equal(cachedMobileFix?.code, '1154571000');
+  assert.equal(cachedMobileFix?.label, '시흥제5동');
 });
 
 test('경계에 가깝거나 둘 이상의 행정동 경계에 걸친 GPS 좌표는 임의로 확정하지 않는다', async () => {

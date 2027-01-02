@@ -26,7 +26,7 @@ export default function TopBar({
   onSearchClick,
   onNoticeClick,
 }: Props) {
-  const label = regionLabel ?? region.label;
+  const label = regionLabel?.trim() || region.label.trim() || '동네 선택';
   return (
     <header
       className="relative z-30 shrink-0 border-b border-line bg-white"

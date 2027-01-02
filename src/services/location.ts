@@ -318,7 +318,10 @@ export function createBoundaryMatcher(
 
         if (hits.length !== 1) return null;
         const hit = hits[0];
-        if (minBoundaryDistanceMeters(position, hit) <= position.accuracy) return null;
+        // Accuracy is an uncertainty radius, not evidence that the reported
+        // center belongs to multiple dongs. Preserve only an exact-edge guard;
+        // unique center matches should work with ordinary 100-200m mobile fixes.
+        if (minBoundaryDistanceMeters(position, hit) <= 1) return null;
         return regionsByCode.get(hit.code) ?? null;
       } catch {
         return null;

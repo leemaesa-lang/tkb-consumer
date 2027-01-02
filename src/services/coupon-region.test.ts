@@ -35,12 +35,18 @@ test('provider 코드와 매핑 없는 legacy 지역 타깃 쿠폰은 선택 지
   assert.equal(couponMatchesRegion({}, [canonicalA]), true);
 });
 
-test('공개 법정동 region_codes 교차표는 지역 피드에만 적용하고 쿠폰 정본 계약은 fail-closed로 유지한다', () => {
+test('공개 legacy 쿠폰 지역 코드는 승인된 법정동 교차표로만 canonical 선택 지역과 매칭한다', () => {
   const [legalCode, adminCodes] = Object.entries(LEGAL_TO_ADMIN_CODES)[0] ?? [];
   assert.ok(legalCode && adminCodes?.length);
   assert.equal(regionalFeedMatchesRegion([legalCode], [adminCodes[0]]), true);
   assert.equal(regionalFeedMatchesRegion([legalCode], ['9999999999']), false);
-  assert.equal(couponMatchesRegion({ legacyRegionCodes: [legalCode] }, [adminCodes[0]]), false);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: [legalCode] }, [adminCodes[0]]), true);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: [legalCode] }, ['9999999999']), false);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: ['9999999999'] }, [adminCodes[0]]), false);
+  assert.equal(couponMatchesRegion({ targetRegionCodes: [canonicalC], legacyRegionCodes: [legalCode] }, [adminCodes[0]]), false);
+  assert.deepEqual(LEGAL_TO_ADMIN_CODES['4141010100'], ['4141051000', '4141052000']);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: ['4141010100'] }, ['4141051000']), true);
+  assert.equal(couponMatchesRegion({ legacyRegionCodes: ['4141010100'] }, ['4141052000']), true);
 });
 
 test('승인된 provider 매핑 API가 없으면 추정 매핑을 비우고 GPS 타깃을 fail-closed 한다', async () => {
