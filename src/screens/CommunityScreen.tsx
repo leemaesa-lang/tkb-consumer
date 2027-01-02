@@ -940,41 +940,57 @@ export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Pr
       ) : null}
 
       {createOpen ? (
-        <div className="fixed inset-0 z-[40] flex h-[100dvh] flex-col bg-white" role="dialog" aria-modal="true" aria-label="모임 만들기">
-          <header className="flex h-[58px] shrink-0 items-center justify-between border-b border-line px-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-            <h2 className="text-[19px] font-extrabold text-ink">모임 만들기</h2>
-            <button type="button" onClick={() => setCreateOpen(false)} aria-label="모임 만들기 닫기" className="flex h-11 w-11 items-center justify-center rounded-xl text-sub active:bg-gray-100">
-              <X size={22} />
-            </button>
-          </header>
-          <MeetingForm
-          submitLabel="만들기"
-          defaultRegionLabel={
-            communitySelection.wholeGu
-              ? (state.region.label || '내 지역')
-              : communitySelection.regionIds.length > 0
-                ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '내 지역')
-                : (state.region.label || '내 지역')
-          }
-          defaultRegionSelection={
-            communitySelection.regionIds.length > 0 || communitySelection.wholeGu
-              ? communitySelection
-              : state.region.id
-                ? { regionIds: [state.region.id], wholeGu: false }
-                : communitySelection
-          }
-          onDone={async (meeting) => {
-            try {
-              await communityActions.createMeeting(meeting);
-            } catch (error) {
-              if (error instanceof ApiError && (error.status === 401 || error.status === 403)) onRequireLogin?.();
-              throw error;
-            }
-            setCreateOpen(false);
-            setMeetingTab('홈');
-            setFeedFilter('동네모임');
-          }}
-        />
+        <div className="fixed inset-0 z-[40] flex items-center justify-center">
+          <button
+            type="button"
+            aria-label="모임 만들기 창 닫기"
+            onClick={() => setCreateOpen(false)}
+            className="absolute inset-0 bg-black/45"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="모임 만들기"
+            className="relative z-10 flex h-[100dvh] w-full max-w-[390px] flex-col overflow-hidden bg-white shadow-sheet max-[430px]:max-w-none sm:h-[844px] sm:max-h-[90dvh] sm:rounded-[40px] sm:border-[10px] sm:border-[#111827]"
+          >
+            <header
+              className="flex shrink-0 items-center justify-between border-b border-line px-5"
+              style={{ height: 'calc(58px + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}
+            >
+              <h2 className="text-[19px] font-extrabold text-ink">모임 만들기</h2>
+              <button type="button" onClick={() => setCreateOpen(false)} aria-label="모임 만들기 닫기" className="flex h-11 w-11 items-center justify-center rounded-xl text-sub active:bg-gray-100">
+                <X size={22} />
+              </button>
+            </header>
+            <MeetingForm
+              submitLabel="만들기"
+              defaultRegionLabel={
+                communitySelection.wholeGu
+                  ? (state.region.label || '내 지역')
+                  : communitySelection.regionIds.length > 0
+                    ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '내 지역')
+                    : (state.region.label || '내 지역')
+              }
+              defaultRegionSelection={
+                communitySelection.regionIds.length > 0 || communitySelection.wholeGu
+                  ? communitySelection
+                  : state.region.id
+                    ? { regionIds: [state.region.id], wholeGu: false }
+                    : communitySelection
+              }
+              onDone={async (meeting) => {
+                try {
+                  await communityActions.createMeeting(meeting);
+                } catch (error) {
+                  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) onRequireLogin?.();
+                  throw error;
+                }
+                setCreateOpen(false);
+                setMeetingTab('홈');
+                setFeedFilter('동네모임');
+              }}
+            />
+          </section>
         </div>
       ) : null}
 
