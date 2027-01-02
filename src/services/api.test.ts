@@ -289,7 +289,7 @@ test('숫자 서버 청구 ID를 문자열로 정규화해 쿠폰함에 보관�
   });
 });
 
-test('숫자 청구 ID 취소는 인증 Bearer와 확정된 경로를 사용하고 소문자 cancelled를 검증한다', async () => {
+test('숫자 청구 ID 취소는 body 없이 확정된 경로를 호출하고 updated 응답을 수용한다', async () => {
   const requests: Array<{ url: string; init?: RequestInit }> = [];
   await withFetch((input, init) => {
     const url = String(input);
@@ -297,23 +297,25 @@ test('숫자 청구 ID 취소는 인증 Bearer와 확정된 경로를 사용하�
     if (url === '/api/v1/auth/login') {
       return jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 });
     }
-    return jsonResponse({ id: 19, status: 'cancelled' });
+    return jsonResponse({ updated: true });
   }, async () => {
     await consumerAuth.login('id', 'password');
-    assert.deepEqual(await couponService.cancelClaim('19'), { id: '19', status: 'cancelled' });
+    assert.deepEqual(await couponService.cancelClaim('19'), { updated: true });
     assert.equal(requests[1].url, '/api/v1/claims/19/cancel');
     assert.equal(requests[1].init?.method, 'POST');
+    assert.equal(requests[1].init?.body, undefined);
+    assert.equal(new Headers(requests[1].init?.headers).has('Content-Type'), false);
     assert.equal(new Headers(requests[1].init?.headers).get('Authorization'), 'Bearer memory-only-token');
   });
 });
 
-test('UUID 청구 ID는 숫자 전용 취소 경로에 보내지 않는다', async () => {
+test('잘못된 청구 ID는 취소 경로에 보내지 않는다', async () => {
   let calls = 0;
   await withFetch(() => {
     calls += 1;
     return jsonResponse({});
   }, async () => {
-    await assert.rejects(couponService.cancelClaim('claim-uuid'), (error: unknown) =>
+    await assert.rejects(couponService.cancelClaim('not-a-claim-id'), (error: unknown) =>
       error instanceof ApiError && error.status === 400 && error.code === 'invalid_claim_id');
     assert.equal(calls, 0);
   });
@@ -331,4 +333,71 @@ test('취소 API 오류는 HTTP 상태와 서버 오류 코드를 보존하고 4
       error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
     assert.equal(consumerAuth.isAuthenticated(), false);
   });
+});
+
+test('취소 409은 HTTP 상태와 구조화된 서버 오류 코드를 보존한다', async () => {
+  await withFetch((input) => String(input) === '/api/v1/auth/login'
+    ? jsonResponse({ access_token: 'memory-only-token', token_type: 'Bearer', expires_in: 300 })
+    : jsonResponse({ error: { code: 'claim_not_cancellable', message: 'Claim is already redeemed' } }, 409), async () => {
+    await consumerAuth.login('id', 'password');
+    await assert.rejects(couponService.cancelClaim('19'), (error: unknown) =>
+      error instanceof ApiError && error.status === 409 && error.code === 'claim_not_cancellable');
+  });
+});
+
+test('internal 모드는 로그인 없이 claim/cancel을 호출하고 실제 bearer가 없으면 Authorization을 생략한다', async () => {
+  const priorVariant = process.env.VITE_APP_VARIANT;
+  process.env.VITE_APP_VARIANT = 'internal';
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  try {
+    await withFetch((input, init) => {
+      requests.push({ url: String(input), init });
+      if (String(input).endsWith('/cancel')) return jsonResponse({ updated: true });
+      return jsonResponse({ id: 'claim-internal', coupon_id: 'coupon-internal', status: 'claimed' });
+    }, async () => {
+      consumerAuth.clear();
+      assert.equal(consumerAuth.isAuthenticated(), true);
+      await assert.rejects(consumerAuth.login('id', 'password'), (error: unknown) =>
+        error instanceof ApiError && error.code === 'login_disabled');
+      assert.deepEqual(await couponService.claimCoupon('coupon-internal'), {
+        id: 'claim-internal', coupon_id: 'coupon-internal', status: 'claimed',
+      });
+      assert.deepEqual(await couponService.cancelClaim('123e4567-e89b-12d3-a456-426614174000'), { updated: true });
+      assert.equal(requests.length, 2);
+      assert.equal(requests[0].url, '/api/v1/coupons/coupon-internal/claims');
+      const claimHeaders = new Headers(requests[0].init?.headers);
+      assert.equal(claimHeaders.has('Authorization'), false);
+      assert.ok(claimHeaders.get('Idempotency-Key'));
+      assert.equal(requests[0].init?.body, '{}');
+      assert.equal(requests[1].url, '/api/v1/claims/123e4567-e89b-12d3-a456-426614174000/cancel');
+      assert.equal(new Headers(requests[1].init?.headers).has('Authorization'), false);
+      assert.equal(requests[1].init?.body, undefined);
+    });
+  } finally {
+    consumerAuth.clear();
+    if (priorVariant === undefined) delete process.env.VITE_APP_VARIANT;
+    else process.env.VITE_APP_VARIANT = priorVariant;
+  }
+});
+
+test('internal 401 stays explicit and does not create an authentication/login requirement', async () => {
+  const priorVariant = process.env.VITE_APP_VARIANT;
+  process.env.VITE_APP_VARIANT = 'internal';
+  const requests: string[] = [];
+  try {
+    await withFetch((input) => {
+      requests.push(String(input));
+      return jsonResponse({ error: 'unauthorized' }, 401);
+    }, async () => {
+      consumerAuth.clear();
+      await assert.rejects(couponService.claimCoupon('coupon-internal'), (error: unknown) =>
+        error instanceof ApiError && error.status === 401 && error.code === 'unauthorized');
+      assert.equal(consumerAuth.isAuthenticated(), true);
+      assert.deepEqual(requests, ['/api/v1/coupons/coupon-internal/claims']);
+    });
+  } finally {
+    consumerAuth.clear();
+    if (priorVariant === undefined) delete process.env.VITE_APP_VARIANT;
+    else process.env.VITE_APP_VARIANT = priorVariant;
+  }
 });

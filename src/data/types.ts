@@ -1,7 +1,9 @@
 export type MainTab = 'home' | 'wallet' | 'experience' | 'community' | 'profile';
 export type RegionId = string;
-/** Canonical TKB region identifier; never inferred from a provider administrative code. */
-export type TkbRegion10 = string & { readonly __tkbRegion10: unique symbol };
+/** Canonical 10-digit MOIS administrative-dong code from KIKcd_H.20270101. */
+export type MoisAdminDongCode = string & { readonly __moisAdminDongCode: unique symbol };
+/** @deprecated Use MoisAdminDongCode; retained for source compatibility only. */
+export type TkbRegion10 = MoisAdminDongCode;
 export type CouponStatus = 'available' | 'owned' | 'ended' | 'unavailable';
 export type SortKey = 'distance' | 'discount' | 'popular' | 'deadline' | 'jobs';
 
@@ -9,7 +11,7 @@ export interface Region {
   id: RegionId;
   label: string;
   detail: string;
-  /** 10자리 행정구역 코드 */
+  /** MOIS 행정동 정본 10자리 코드 */
   code: string;
   /** 시·도 이름 */
   sido: string;
@@ -53,8 +55,8 @@ export interface Coupon {
   rules?: unknown;
   regionId?: RegionId;
   regionLabel?: string;
-  /** Canonical TKB_REGION10 targeting codes, distinct from legacy provider region_codes. */
-  targetRegionCodes?: TkbRegion10[];
+  /** Canonical MOIS_ADMIN_DONG targeting codes, distinct from legacy provider region_codes. */
+  targetRegionCodes?: MoisAdminDongCode[];
   /** Preserved legacy public-coupon region_codes; never used for canonical filtering. */
   legacyRegionCodes?: string[];
   categoryCode?: string;

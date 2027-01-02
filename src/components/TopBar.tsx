@@ -5,6 +5,7 @@ interface Props {
   region: Region;
   regionLabel?: string;
   staging?: boolean;
+  internalVariant?: boolean;
   hideRegion?: boolean;
   unreadCount: number;
   onRegionClick: () => void;
@@ -17,6 +18,7 @@ export default function TopBar({
   region,
   regionLabel,
   staging = false,
+  internalVariant = false,
   hideRegion = false,
   unreadCount,
   onRegionClick,
@@ -56,11 +58,11 @@ export default function TopBar({
             <button
               type="button"
               onClick={onLocationClick}
-              aria-label="현 위치"
+              aria-label={internalVariant ? 'GPS 위치 사용 불가 안내' : '현 위치'}
               className="flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-[#D1D6DB] bg-white px-2.5 text-[13px] font-semibold leading-[1.2] text-[#212529] active:bg-soft"
             >
               <MapPin size={14} className="shrink-0" />
-              현 위치
+              {internalVariant ? '위치 안내' : '현 위치'}
             </button>
           </div>
         ) : (

@@ -1,5 +1,6 @@
 import type { ChatRoom, Coupon, CouponStatus, Experience, MarketItem, Meeting } from '../data/types';
 import { parseLegacyRegionCodes, parseTargetRegionCodes, type PublicCouponDto } from './dto';
+import { isInternalVariant } from './app-variant';
 
 export const COUPON_EXPOSURE_POLICY = {
   localImmediate: false,
@@ -14,8 +15,7 @@ export interface ConsumerClaimDto {
 }
 
 export interface ConsumerCancelDto {
-  id: string;
-  status: 'cancelled';
+  updated: true;
 }
 
 export interface CouponService {
@@ -23,6 +23,10 @@ export interface CouponService {
   getCoupon(id: string): Promise<Coupon | undefined>;
   claimCoupon(id: string): Promise<ConsumerClaimDto>;
   cancelClaim(claimId: string): Promise<ConsumerCancelDto>;
+}
+
+export function supportsClaimCancellationId(claimId: string): boolean {
+  return /^(?:[1-9][0-9]*|[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$/.test(claimId);
 }
 
 export interface ExperienceService {
@@ -132,8 +136,12 @@ async function getJson(url: string, signal?: AbortSignal): Promise<{ response: R
 }
 
 function errorCode(body: unknown): string | undefined {
-  if (body && typeof body === 'object' && 'error' in body && typeof (body as { error?: unknown }).error === 'string') {
-    return (body as { error: string }).error;
+  if (body && typeof body === 'object' && 'error' in body) {
+    const error = (body as { error?: unknown }).error;
+    if (typeof error === 'string') return error;
+    if (error && typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string') {
+      return (error as { code: string }).code;
+    }
   }
   return undefined;
 }
@@ -145,11 +153,8 @@ let guestSessionRequest: Promise<void> | null = null;
 
 export const consumerAuth = {
   isAuthenticated(): boolean {
-    if (!accessToken || Date.now() >= accessTokenExpiresAt) {
-      this.clear();
-      return false;
-    }
-    return true;
+    if (accessToken && Date.now() >= accessTokenExpiresAt) this.clear();
+    return Boolean(accessToken) || isInternalVariant();
   },
   clear(): void {
     accessToken = null;
@@ -185,6 +190,7 @@ export const consumerAuth = {
     return guestSessionRequest;
   },
   async login(loginId: string, password: string): Promise<void> {
+    if (isInternalVariant()) throw new ApiError('Credential login is disabled in internal mode', 403, 'login_disabled');
     const { response, body } = await requestJson('/api/v1/auth/login', {
       method: 'POST',
       headers: {
@@ -234,7 +240,9 @@ class PublicCouponService implements CouponService {
   }
 
   async claimCoupon(id: string): Promise<ConsumerClaimDto> {
-    if (!consumerAuth.isAuthenticated() || !accessToken) throw new ApiError('Unauthorized', 401, 'unauthorized');
+    if (!isInternalVariant() && (!consumerAuth.isAuthenticated() || !accessToken)) {
+      throw new ApiError('Unauthorized', 401, 'unauthorized');
+    }
     let idempotencyKey = claimKeys.get(id);
     if (!idempotencyKey) {
       if (!globalThis.crypto?.randomUUID) throw new Error('Secure UUID generation is unavailable');
@@ -246,7 +254,7 @@ class PublicCouponService implements CouponService {
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
+        ...(accessToken && Date.now() < accessTokenExpiresAt ? { Authorization: `Bearer ${accessToken}` } : {}),
         'Idempotency-Key': idempotencyKey,
       },
       body: '{}',
@@ -265,26 +273,26 @@ class PublicCouponService implements CouponService {
   }
 
   async cancelClaim(claimId: string): Promise<ConsumerCancelDto> {
-    if (!/^[1-9][0-9]*$/.test(claimId)) {
+    if (!supportsClaimCancellationId(claimId)) {
       throw new ApiError('Unsupported claim ID', 400, 'invalid_claim_id');
     }
-    if (!consumerAuth.isAuthenticated() || !accessToken) throw new ApiError('Unauthorized', 401, 'unauthorized');
+    if (!isInternalVariant() && (!consumerAuth.isAuthenticated() || !accessToken)) {
+      throw new ApiError('Unauthorized', 401, 'unauthorized');
+    }
     const { response, body } = await requestJson(`/api/v1/claims/${claimId}/cancel`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
+        ...(accessToken && Date.now() < accessTokenExpiresAt ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: '{}',
     });
     if (response.status === 401) consumerAuth.clear();
     if (!response.ok) throw new ApiError('Coupon cancellation failed', response.status, errorCode(body));
-    const dto = body as { id?: unknown; status?: unknown } | null;
-    if (!dto || String(dto.id) !== claimId || dto.status !== 'cancelled') {
+    const dto = body as { updated?: unknown } | null;
+    if (!dto || dto.updated !== true) {
       throw new ApiError('Invalid cancellation response', response.status);
     }
-    return { id: claimId, status: 'cancelled' };
+    return { updated: true };
   }
 }
 

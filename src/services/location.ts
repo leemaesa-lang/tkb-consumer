@@ -320,6 +320,19 @@ export async function getCurrentPosition(): Promise<GpsPosition | null> {
   });
 }
 
+/** Internal builds disable GPS at the call boundary, before querying browser permission or location. */
+export async function requestCurrentPosition(
+  internalMode: boolean,
+  onInternalUnavailable?: () => void,
+  requestPosition: () => Promise<GpsPosition | null> = getCurrentPosition,
+): Promise<GpsPosition | null> {
+  if (internalMode) {
+    onInternalUnavailable?.();
+    return null;
+  }
+  return requestPosition();
+}
+
 export async function getCurrentRegion(): Promise<{ region: Region; position: GpsPosition } | null> {
   const position = await getCurrentPosition();
   if (!position) return null;

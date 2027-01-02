@@ -2,9 +2,12 @@ import {
   ContractParseError,
   parseAddressSearchResultsDto,
   parseCategoriesDto,
+  parseRegionCodeMappingsDto,
   parseRegionsDto,
   type AddressSearchResponseDto,
   type CategoryDto,
+  type RegionCodeMappingDto,
+  type RegionMappingSourceSystem,
   type RegionDto,
 } from './dto';
 
@@ -22,6 +25,7 @@ export class CommonContractApiError extends Error {
 export interface CommonContractApi {
   listRegions(): Promise<RegionDto[]>;
   listCategories(): Promise<CategoryDto[]>;
+  listRegionCodeMappings(sourceSystem: RegionMappingSourceSystem): Promise<RegionCodeMappingDto[]>;
   searchAddresses(query: AddressSearchQuery): Promise<AddressSearchResponseDto>;
 }
 
@@ -73,13 +77,20 @@ async function requestList<T>(
 }
 
 /**
- * Read-only client for confirmed same-origin consumer catalog routes.
- * Responses are parsed only from their approved named wrappers; malformed shapes fail closed.
+ * Read-only client for the confirmed same-origin consumer catalog and JUSO mapping routes.
+ * Mapping target codes are parsed as MOIS_ADMIN_DONG; responses use their named wrappers and fail closed.
  */
 export function createCommonContractApi(fetcher: typeof fetch = globalThis.fetch): CommonContractApi {
   return {
     listRegions: () => requestList('/api/v1/regions', fetcher, parseRegionsDto),
     listCategories: () => requestList('/api/v1/categories', fetcher, parseCategoriesDto),
+    listRegionCodeMappings(sourceSystem: RegionMappingSourceSystem) {
+      if (sourceSystem !== 'JUSO_ADM_CD') {
+        return Promise.reject(new CommonContractApiError('Invalid mapping source system', 400, 'invalid_query'));
+      }
+      const params = new URLSearchParams({ sourceSystem });
+      return requestList(`/api/v1/region-code-mappings?${params.toString()}`, fetcher, parseRegionCodeMappingsDto);
+    },
     searchAddresses(query: AddressSearchQuery) {
       const allowedKeys = new Set(['keyword', 'page', 'pageSize']);
       const keys = Object.keys(query);
