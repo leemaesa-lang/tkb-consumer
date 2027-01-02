@@ -8,9 +8,9 @@ interface Props {
 }
 
 const ITEMS: Array<{ id: MainTab; label: string; Icon: typeof Home }> = [
-  { id: 'home', label: '쿠폰&알바', Icon: Home },
+  { id: 'home', label: '쿠폰', Icon: Home },
   { id: 'wallet', label: '쿠폰함', Icon: Ticket },
-  { id: 'experience', label: '체험단', Icon: Gift },
+  { id: 'experience', label: '체험단&알바', Icon: Gift },
   { id: 'community', label: '커뮤니티', Icon: Users },
   { id: 'profile', label: '설정', Icon: Settings },
 ];

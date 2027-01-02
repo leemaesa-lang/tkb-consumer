@@ -1,5 +1,8 @@
 import type { ChatRoom, Coupon, CouponStatus, Experience, MarketItem, Meeting } from '../data/types';
 import { parseLegacyRegionCodes, parseTargetRegionCodes, type PublicCouponDto } from './dto';
+import { ApiError } from './api-error';
+import { regionalFeedApi } from './regional-feed-api';
+export { ApiError } from './api-error';
 import { isInternalVariant, isStagingVariant } from './app-variant';
 
 export const COUPON_EXPOSURE_POLICY = {
@@ -30,24 +33,14 @@ export function supportsClaimCancellationId(claimId: string): boolean {
 }
 
 export interface ExperienceService {
-  listExperiences(): Promise<Experience[]>;
+  listExperiences(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Experience[]>;
+  listJobs(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Coupon[]>;
 }
 
 export interface CommunityService {
-  listMeetings(): Promise<Meeting[]>;
-  listMarketItems(): Promise<MarketItem[]>;
+  listMeetings(regionCodes?: readonly string[], signal?: AbortSignal): Promise<Meeting[]>;
+  listMarketItems(regionCodes?: readonly string[], signal?: AbortSignal): Promise<MarketItem[]>;
   listChats(): Promise<ChatRoom[]>;
-}
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-    public readonly code?: string,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
 }
 
 function mapStatus(value: string): CouponStatus {
@@ -267,18 +260,25 @@ class PublicCouponService implements CouponService {
 
 const unsupportedService = (name: string): ApiError => new ApiError(`${name} API is not implemented`, 501, 'not_implemented');
 
-class UnsupportedExperienceService implements ExperienceService {
-  async listExperiences(): Promise<Experience[]> {
-    throw unsupportedService('Experience');
+class PublicExperienceService implements ExperienceService {
+  listExperiences(regionCodes: readonly string[] = [], signal?: AbortSignal): Promise<Experience[]> {
+    return regionalFeedApi.listExperiences(regionCodes, signal);
+  }
+  listJobs(regionCodes: readonly string[] = [], signal?: AbortSignal): Promise<Coupon[]> {
+    return regionalFeedApi.listJobs(regionCodes, signal);
   }
 }
 
-class UnsupportedCommunityService implements CommunityService {
-  async listMeetings(): Promise<Meeting[]> { throw unsupportedService('Community'); }
-  async listMarketItems(): Promise<MarketItem[]> { throw unsupportedService('Community'); }
-  async listChats(): Promise<ChatRoom[]> { throw unsupportedService('Community'); }
+class PublicCommunityService implements CommunityService {
+  listMeetings(regionCodes: readonly string[] = [], signal?: AbortSignal): Promise<Meeting[]> {
+    return regionalFeedApi.listMeetings(regionCodes, signal);
+  }
+  listMarketItems(regionCodes: readonly string[] = [], signal?: AbortSignal): Promise<MarketItem[]> {
+    return regionalFeedApi.listMarketItems(regionCodes, signal);
+  }
+  async listChats(): Promise<ChatRoom[]> { throw unsupportedService('Community chat'); }
 }
 
 export const couponService: CouponService = new PublicCouponService();
-export const experienceService: ExperienceService = new UnsupportedExperienceService();
-export const communityService: CommunityService = new UnsupportedCommunityService();
+export const experienceService: ExperienceService = new PublicExperienceService();
+export const communityService: CommunityService = new PublicCommunityService();

@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, MapPin, Search } from 'lucide-react';
+import { Bell, ChevronDown, Search } from 'lucide-react';
 import type { Region } from '../data/types';
 
 interface Props {
@@ -51,7 +51,6 @@ export default function TopBar({
               aria-label={`지역 선택, ${label}`}
               aria-haspopup="dialog"
             >
-              <MapPin size={15} className="shrink-0 text-brand" />
               <span className="truncate text-[14px] font-bold leading-[1.2] text-[#212529]">{label}</span>
               <ChevronDown size={14} className="shrink-0 text-sub" />
             </button>
@@ -61,8 +60,7 @@ export default function TopBar({
               aria-label={internalVariant ? 'GPS 위치 사용 불가 안내' : '현 위치'}
               className="flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-[#D1D6DB] bg-white px-2.5 text-[13px] font-semibold leading-[1.2] text-[#212529] active:bg-soft"
             >
-              <MapPin size={14} className="shrink-0" />
-              {internalVariant ? '위치 안내' : '현 위치'}
+              현 위치
             </button>
           </div>
         ) : (

@@ -11,10 +11,12 @@ import SearchOverlay from './components/SearchOverlay';
 import TopBar from './components/TopBar';
 import type { Coupon, MainTab } from './data/types';
 import { useAppStore } from './hooks/useAppStore';
+import CommunityScreen from './screens/CommunityScreen';
+import ExperienceScreen from './screens/ExperienceScreen';
 import HomeScreen from './screens/HomeScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import WalletScreen from './screens/WalletScreen';
-import { categoryActions, communityActions, couponActions, noticeActions, regionActions, searchActions } from './services/actions';
+import { categoryActions, communityActions, couponActions, noticeActions, regionActions, regionalFeedActions, searchActions } from './services/actions';
 import { ApiError, consumerAuth } from './services/api';
 import { appStore } from './services/store';
 import { requestCurrentPosition } from './services/location';
@@ -36,6 +38,7 @@ export default function App() {
     : `${state.regionSelection.wholeGu ? 'whole:' : 'selected:'}${state.regionSelection.regionIds.join(',')}:${state.regionCatalogState}:${state.regions.length}`;
   useEffect(() => {
     void couponActions.loadPublicCoupons();
+    void regionalFeedActions.reload();
   }, [couponRegionKey]);
   const [tab, setTab] = useState<MainTab>('home');
   const [regionOpen, setRegionOpen] = useState(false);
@@ -151,9 +154,6 @@ export default function App() {
     void requestCurrentPosition(false).then((position) => {
       if (position) {
         appStore.updateGpsPosition(position, null);
-        regionActions.setNotice('현재 위치는 확인했지만 검증된 지역 코드 매핑이 없어 지역 쿠폰 필터에는 적용하지 않았어요. 수동 지역 선택은 계속 사용할 수 있습니다.');
-      } else {
-        regionActions.setNotice('현재 위치를 확인할 수 없어요. 기기 위치 권한을 확인해 주세요. 수동 지역 선택은 계속 사용할 수 있습니다.');
       }
     }).finally(() => setLocating(false));
     if (tab === 'profile') setTab('home');
@@ -230,7 +230,6 @@ export default function App() {
           onNoticeClick={() => setNoticeOpen(true)}
         />
 
-
         <main
           ref={mainRef}
           className="smooth-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
@@ -264,9 +263,27 @@ export default function App() {
             />
           ) : null}
 
-          {tab === 'experience' ? <UnsupportedFeature title="체험단" /> : null}
+          {tab === 'experience' ? (
+            <ExperienceScreen
+              onOpenCoupon={(coupon) => setDetailCouponId(coupon.id)}
+              onOpenMedia={(coupon) => setMediaCouponId(coupon.id)}
+              onClaim={handleClaim}
+              onOpenChat={(roomId) => {
+                communityActions.openChat(roomId, { kind: '목록' });
+                setTab('community');
+              }}
+            />
+          ) : null}
 
-          {tab === 'community' ? <UnsupportedFeature title="커뮤니티" /> : null}
+          {tab === 'community' ? (
+            <CommunityScreen
+              onReturnToWallet={(nextWalletTab) => {
+                setWalletTab(nextWalletTab);
+                setTab('wallet');
+              }}
+              onRequireLogin={() => setLoginOpen(true)}
+            />
+          ) : null}
 
           {tab === 'profile' ? <ProfileScreen /> : null}
         </main>
@@ -304,7 +321,6 @@ export default function App() {
           catalogState={state.regionCatalogState}
           onClose={() => setRegionOpen(false)}
           onApply={regionActions.setRegionSelection}
-          onNotice={regionActions.setNotice}
         />
 
         <SearchOverlay
@@ -375,11 +391,4 @@ export default function App() {
       </div>
     </div>
   );
-}
-
-function UnsupportedFeature({ title }: { title: string }) {
-  return <section className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center" aria-label={`${title} 미구현`}>
-    <p className="text-[18px] font-extrabold text-ink">{title} 기능은 아직 연결되지 않았어요.</p>
-    <p className="mt-2 max-w-xs text-[14px] font-semibold leading-6 text-sub">확인된 서버 API가 없어 예시 목록이나 로컬 완료 상태를 표시하지 않습니다.</p>
-  </section>;
 }

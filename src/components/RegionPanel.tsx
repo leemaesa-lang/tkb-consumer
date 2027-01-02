@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { ADMINISTRATIVE_DONGS } from '../data/administrativeRegions';
 import type { Region, RegionId, RegionSelection } from '../data/types';
 
 interface Props {
@@ -10,7 +11,6 @@ interface Props {
   single?: boolean;
   onClose: () => void;
   onApply: (selection: RegionSelection) => void;
-  onNotice?: (message: string) => void;
   onPickRecent?: (regionId: RegionId) => void;
 }
 
@@ -18,20 +18,24 @@ let recentRegionsMemory: RegionId[] = [];
 const guKey = (sido: string, sigungu: string) => sigungu || (sido === '세종특별자치시' ? '세종특별자치시' : '');
 const normalize = (value: string) => value.trim().toLocaleLowerCase('ko');
 const emptyRegion: Region = { id: '', label: '', detail: '', code: '', sido: '', sigungu: '', dong: '' };
+const localRegionOptions: Region[] = ADMINISTRATIVE_DONGS
+  .filter((region) => /^\d{10}$/.test(region.id))
+  .map((region) => ({ ...region, level: 3 }));
 
 export default function RegionPanel({
   open,
   selection,
   regions = [],
-  catalogState = 'idle',
   single = false,
   onClose,
   onApply,
-  onNotice,
   onPickRecent,
 }: Props) {
   // The regionCode remains the id and coupon code. Only level-3 rows are selectable leaves.
-  const selectableRegions = useMemo(() => regions.filter((region) => region.level === 3), [regions]);
+  const selectableRegions = useMemo(() => {
+    const source = regions.length > 0 ? regions : localRegionOptions;
+    return source.filter((region) => region.level === 3);
+  }, [regions]);
   const sidoOptions = useMemo(() => [...new Set(selectableRegions.map((region) => region.sido))].sort((a, b) => a.localeCompare(b, 'ko')), [selectableRegions]);
   const initialRegion = selectableRegions.find((region) => region.id === selection.regionIds[0]) ?? selectableRegions[0] ?? emptyRegion;
   const [draftIds, setDraftIds] = useState<RegionId[]>(selection.wholeGu ? [] : selection.regionIds);
@@ -57,7 +61,7 @@ export default function RegionPanel({
     setSelectedGu(guKey(chosen.sido, chosen.sigungu));
     setLimitNotice('');
     setRecent(recentRegionsMemory.filter((id) => selectableRegions.some((region) => region.id === id)).slice(0, 6));
-  // regionById is derived from the current server catalog.
+  // regionById is derived from the current selectable catalog.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, selection.regionIds, selection.wholeGu, selectableRegions]);
 
@@ -155,9 +159,6 @@ export default function RegionPanel({
     const selected = regionsFor(selectedSido, selectedGu);
     const ids = wholeGu ? selected.map((region) => region.id) : draftIds.filter((id) => selectableRegions.some((region) => region.id === id));
     onApply({ regionIds: single ? ids.slice(0, 1) : ids, wholeGu });
-    if (single) onNotice?.(ids.length ? '체험단 타겟 지역을 적용했어요.' : '체험단 타겟 지역을 지웠어요.');
-    else if (wholeGu) onNotice?.(`${selectedGu} 전체를 탐색 지역으로 적용했어요.`);
-    else onNotice?.(ids.length ? `${ids.map((id) => regionById(id)?.label ?? id).join(' · ')} 지역을 적용했어요.` : '동네 선택 없이 둘러보기로 적용했어요.');
     onClose();
   };
 
@@ -165,7 +166,7 @@ export default function RegionPanel({
     ? `${selectedSido} ${selectedGu} 전체`
     : draftIds.length
       ? draftIds.map((id) => regionById(id)?.label ?? id).join(' · ')
-      : '동네 선택 없음';
+      : '';
   const showResults = results.length > 0;
   if (!open) return null;
 
@@ -178,13 +179,7 @@ export default function RegionPanel({
           <button type="button" onClick={onClose} aria-label="지역 선택 닫기" className="flex h-10 w-10 items-center justify-center rounded-full bg-soft text-ink active:opacity-70"><X size={20} /></button>
         </header>
         <div className="smooth-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
-          {catalogState === 'loading' || catalogState === 'idle' ? (
-            <p role="status" className="py-12 text-center text-[14px] font-semibold text-sub">공용 지역 목록을 불러오는 중이에요.</p>
-          ) : catalogState === 'error' ? (
-            <p role="alert" className="py-12 text-center text-[14px] font-bold text-sub">공용 지역 목록을 불러오지 못했어요. 정적 목록으로 대체하지 않습니다.</p>
-          ) : selectableRegions.length === 0 ? (
-            <p role="status" className="py-12 text-center text-[14px] font-semibold text-sub">선택 가능한 정본 읍·면·동 지역이 아직 없어요.</p>
-          ) : (
+          {selectableRegions.length > 0 ? (
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div className="min-w-0">
@@ -212,14 +207,14 @@ export default function RegionPanel({
               {showResults ? <div className="mt-2 grid grid-cols-3 gap-2" aria-label="읍면동 목록">{results.map((region) => {
                 const active = !wholeGu && draftIds.includes(region.id);
                 return <button key={region.id} type="button" disabled={wholeGu} onClick={() => query ? pickFromSearch(region.id) : toggle(region.id)} aria-label={`${region.sido} ${region.sigungu} ${region.dong}`} aria-pressed={active} className={`flex min-h-[50px] min-w-0 flex-col items-center justify-center rounded-[10px] border px-1.5 py-1.5 text-center disabled:opacity-40 ${active ? 'border-brand bg-[#FFF4ED] text-brand' : 'border-line bg-[#F7F8F9] text-ink'}`}><span className="block w-full truncate text-[13px] font-bold leading-4">{region.label}</span>{query ? <span className="block w-full truncate text-[10px] font-medium leading-3 text-sub">{region.detail}</span> : null}{active ? <span className="mt-0.5 text-[10px] font-bold leading-3">선택됨</span> : null}</button>;
-              })}</div> : <p className="py-7 text-center text-[14px] font-semibold text-sub">검색 결과가 없어요.</p>}
+              })}</div> : null}
               {limitNotice ? <p role="status" className="mt-2 text-[13px] font-bold text-brand">{limitNotice}</p> : null}
               {selectedRegions.length || wholeGu ? <div className="mt-4 border-t border-line pt-3"><div className="flex items-center justify-between"><h3 className="text-[14px] font-extrabold text-ink">선택한 지역</h3>{!wholeGu ? <span className="text-[12px] font-semibold text-sub">{selectedRegions.length}곳</span> : null}</div><div className="mt-2 flex flex-wrap gap-1.5">{wholeGu ? <span className="rounded-lg bg-[#FFF4ED] px-3 py-2 text-[13px] font-bold text-brand">{selectedGu} 전체</span> : selectedRegions.map((region) => <button key={region.id} type="button" onClick={() => { setDraftIds((previous) => previous.filter((id) => id !== region.id)); setLimitNotice(''); }} className="flex min-h-9 items-center gap-1 rounded-lg bg-[#FFF4ED] px-2.5 text-[13px] font-bold text-brand">{region.label}<X size={13} /></button>)}</div></div> : null}
               {recent.length ? <div className="mt-4 border-t border-line pt-3"><div className="flex items-center justify-between"><h3 className="text-[14px] font-extrabold text-ink">최근 선택</h3><button type="button" onClick={() => { setRecent([]); recentRegionsMemory = []; }} className="min-h-9 text-[13px] font-bold text-sub">전체 삭제</button></div><div className="mt-1.5 flex flex-wrap gap-1.5">{recent.map((id) => { const region = regionById(id); return region ? <button key={id} type="button" onClick={() => pickFromSearch(id)} className="min-h-9 rounded-lg bg-soft px-2.5 text-[13px] font-semibold text-sub">{region.label}</button> : null; })}</div></div> : null}
             </>
-          )}
+          ) : null}
         </div>
-        <footer className="shrink-0 border-t border-line bg-white px-4 pt-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}><div className="flex items-center justify-between gap-3"><p className="min-w-0 truncate text-[13px] font-bold text-sub">{summary}</p><button type="button" onClick={apply} disabled={catalogState !== 'loaded' || selectableRegions.length === 0} className="flex h-[50px] shrink-0 items-center justify-center rounded-xl bg-brand px-6 text-[16px] font-extrabold text-white active:opacity-90 disabled:opacity-50">설정 완료</button></div></footer>
+        <footer className="shrink-0 border-t border-line bg-white px-4 pt-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}><div className="flex items-center justify-between gap-3">{summary ? <p className="min-w-0 truncate text-[13px] font-bold text-sub">{summary}</p> : <span className="min-w-0 flex-1" aria-hidden="true" />}<button type="button" onClick={apply} disabled={selectableRegions.length === 0} className="flex h-[50px] shrink-0 items-center justify-center rounded-xl bg-brand px-6 text-[16px] font-extrabold text-white active:opacity-90 disabled:opacity-50">설정 완료</button></div></footer>
       </section>
     </div>
   );

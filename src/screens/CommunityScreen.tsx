@@ -11,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Flag,
-  MapPin,
   MessageCircle,
   MoreHorizontal,
   Plug,
@@ -30,6 +29,8 @@ import RegionPanel from '../components/RegionPanel';
 import { MARKET_CATEGORIES, MEETING_FEED_FILTERS, MEETING_TOPICS, REGIONS } from '../data/mockData';
 import { useAppStore } from '../hooks/useAppStore';
 import { communityActions, regionActions } from '../services/actions';
+import { regionalFeedMatchesRegion } from '../services/coupon-region';
+import { ApiError } from '../services/api';
 import type { MarketItem, Meeting, RegionSelection } from '../data/types';
 import { formatWon } from '../utils/format';
 
@@ -55,6 +56,7 @@ function ChatIcon({ type }: { type: string }) {
 
 interface Props {
   onReturnToWallet?: (tab: string) => void;
+  onRequireLogin?: () => void;
 }
 
 type TopTab = '모임' | '장터';
@@ -65,7 +67,7 @@ type ChatTab = '모임' | '중고거래' | '완료';
 const isRenderableImageSource = (source: string) =>
   source.startsWith('data:image/') || source.startsWith('blob:') || (source.startsWith('/') && !source.startsWith('//'));
 
-export default function CommunityScreen({ onReturnToWallet }: Props) {
+export default function CommunityScreen({ onReturnToWallet, onRequireLogin }: Props) {
   const state = useAppStore();
   const {
     meetings: MEETINGS,
@@ -101,21 +103,17 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const [dissolveOpen, setDissolveOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   const [chatPlusOpen, setChatPlusOpen] = useState(false);
-  const [chatPhotoError, setChatPhotoError] = useState('');
   const chatPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleChatPhoto = (file: File | undefined) => {
     if (!file || !activeChat) return;
     if (!file.type.startsWith('image/')) {
-      setChatPhotoError('이미지 파일을 선택해 주세요.');
       return;
     }
     const label = file.name.replace(/\.[^.]+$/, '') || '첨부 사진';
     try {
       communityActions.sendPhoto(activeChat.id, URL.createObjectURL(file), label);
-      setChatPhotoError('');
     } catch {
-      setChatPhotoError('사진을 불러오지 못했어요.');
       return;
     }
     setChatPlusOpen(false);
@@ -132,8 +130,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const activeMessages = activeChat ? chatMessages.filter((m) => m.roomId === activeChat.id) : [];
 
   const meetings = useMemo(() => {
-    let list = [...MEETINGS];
-    if (communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); list = list.filter((m) => labels.some((l) => m.regionLabel.includes(l))); }
+    let list = MEETINGS.filter((meeting) => regionalFeedMatchesRegion(meeting.regionCodes, communitySelection.regionIds));
     if (meetingTab === '홈') {
       if (feedFilter === '밥·술 번개') list = list.filter((m) => m.topic.includes('맛집'));
       else if (feedFilter === '운동·취미') list = list.filter((m) => ['운동·산책', '운동·러닝', '취미', '취미·생활', '공부', '독서·스터디'].includes(m.topic));
@@ -151,14 +148,14 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
     if (meetingTab !== '참여') return [];
     return meetingEvents
       .map((event) => ({ event, meeting: MEETINGS.find((m) => m.id === event.meetingId) ?? null }))
-      .filter((x) => x.meeting && (!communitySelection.regionIds.length || communitySelection.regionIds.some((id) => x.meeting!.regionLabel.includes(REGIONS.find((r) => r.id === id)?.label ?? id))));
+      .filter((x) => x.meeting);
   }, [meetingTab, meetingEvents, MEETINGS, communitySelection]);
 
   const chatUnreadTotal = CHATS.reduce((sum, c) => sum + (c.unread ?? 0), 0);
 
   const marketItems = useMemo(() => {
     return MARKET_ITEMS.filter((item) => {
-      if (communitySelection.regionIds.length > 0) { const labels = communitySelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id); if (!labels.some((l) => item.regionLabel.includes(l))) return false; }
+      if (!regionalFeedMatchesRegion(item.regionCodes, communitySelection.regionIds)) return false;
       if (marketCategory !== '전체' && item.category !== marketCategory) return false;
       return true;
     });
@@ -212,7 +209,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
   const photosOf = (item: MarketItem) => (item.photos ?? []).filter(isRenderableImageSource);
 
   const similarItems = selectedItem
-    ? state.marketItems.filter((m) => m.id !== selectedItemLive!.id && (!communitySelection.regionIds.length || communitySelection.regionIds.some((id) => m.regionLabel.includes(REGIONS.find((r) => r.id === id)?.label ?? id)))).slice(0, 4)
+    ? state.marketItems.filter((m) => m.id !== selectedItemLive!.id).slice(0, 4)
     : [];
 
   return (
@@ -224,7 +221,6 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           aria-label="동네 선택 변경"
           className="mb-1 flex items-center gap-1 py-1 text-left active:opacity-70"
         >
-          <MapPin size={18} className="shrink-0 fill-ink text-ink" />
           <span className="text-[16px] font-extrabold leading-[1.2] text-ink">{communityRegionLabel}</span>
           <ChevronDown size={15} className="shrink-0 text-ink" />
         </button>
@@ -325,9 +321,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   </button>
                 ))}
               </div>
-              {chats.length === 0 ? (
-                <p className="py-14 text-center text-[16px] font-extrabold text-sub">채팅이 없어요.</p>
-              ) : (
+              {chats.length > 0 ? (
                 <ul className="bg-white">
                   {chats.map((chat) => (
                     <li key={chat.id} className="flex items-center gap-1 border-b border-line last:border-0">
@@ -364,18 +358,14 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     </li>
                   ))}
                 </ul>
-              )}
+              ) : null}
             </section>
-          ) : meetings.length === 0 ? (
-            <p className="bg-white px-4 py-16 text-center text-[16px] font-extrabold text-sub">해당 모임이 없어요.</p>
-          ) : (
+          ) : meetings.length > 0 ? (
             <section className="bg-white">
               {meetingTab === '참여' ? (
                 <div className="border-b border-line bg-white px-4 py-3">
                   <h3 className="text-[17px] font-extrabold text-ink">모임 일정</h3>
-                  {participationEvents.length === 0 ? (
-                    <p className="mt-2 text-[15px] font-extrabold text-sub">예정 일정이 없어요.</p>
-                  ) : (
+                  {participationEvents.length > 0 ? (
                     <ul className="mt-2 space-y-2">
                       {participationEvents.map(({ event, meeting }) => {
                         const joined = joinedIds.includes(meeting!.id);
@@ -413,7 +403,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         );
                       })}
                     </ul>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
               <ul className="bg-white">
@@ -476,7 +466,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 })}
               </ul>
             </section>
-          )}
+          ) : null}
 
           {meetingTab === '홈' ? (
             <button
@@ -510,9 +500,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           </div>
 
           <section className="bg-white">
-            {marketItems.length === 0 ? (
-              <p className="px-4 py-14 text-center text-[16px] font-extrabold text-sub">등록된 상품이 없어요.</p>
-            ) : (
+            {marketItems.length > 0 ? (
               <ul className="bg-white">
                 {marketItems.map((item) => (
                   <li key={item.id}>
@@ -545,7 +533,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                   </li>
                 ))}
               </ul>
-            )}
+            ) : null}
           </section>
           <div className="sticky bottom-4 flex justify-end pr-4 pt-2">
             <button
@@ -606,9 +594,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     <CalendarCheck size={15} /> 일정 만들기
                   </button>
                 </div>
-                {meetingEvents.filter((e) => e.meetingId === selectedMeeting.id).length === 0 ? (
-                  <p className="mt-2 text-[14px] font-semibold text-sub">등록된 일정이 없어요.</p>
-                ) : (
+                {meetingEvents.filter((e) => e.meetingId === selectedMeeting.id).length > 0 ? (
                   <ul className="mt-2">
                     {meetingEvents
                       .filter((e) => e.meetingId === selectedMeeting.id)
@@ -639,7 +625,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                         </li>
                       ))}
                   </ul>
-                )}
+                ) : null}
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2">
@@ -910,12 +896,17 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
           key={editingItem?.id ?? 'new'}
           initial={editingItem}
           defaultRegionLabel={communityRegionLabel}
-          onDone={(item) => {
+          onDone={async (item) => {
             if (editingItem) {
               communityActions.updateMarketItem(item);
               setSelectedItem(item);
             } else {
-              communityActions.createMarketItem(item);
+              try {
+                await communityActions.createMarketItem(item);
+              } catch (error) {
+                if (error instanceof ApiError && (error.status === 401 || error.status === 403)) onRequireLogin?.();
+                throw error;
+              }
               setMarketCategory('전체');
             }
             setSellOpen(false);
@@ -925,7 +916,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       </BottomSheet>
 
       {createOpen ? (
-        <div className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-white" role="dialog" aria-modal="true" aria-label="모임 만들기">
+        <div className="fixed inset-0 z-[40] flex h-[100dvh] flex-col bg-white" role="dialog" aria-modal="true" aria-label="모임 만들기">
           <header className="flex h-[58px] shrink-0 items-center justify-between border-b border-line px-5" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <h2 className="text-[19px] font-extrabold text-ink">모임 만들기</h2>
             <button type="button" onClick={() => setCreateOpen(false)} aria-label="모임 만들기 닫기" className="flex h-11 w-11 items-center justify-center rounded-xl text-sub active:bg-gray-100">
@@ -941,8 +932,13 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 ? (REGIONS.find((r) => r.id === communitySelection.regionIds[0])?.label ?? '내 지역')
                 : (state.region.label || '내 지역')
           }
-          onDone={(meeting) => {
-            communityActions.createMeeting(meeting);
+          onDone={async (meeting) => {
+            try {
+              await communityActions.createMeeting(meeting);
+            } catch (error) {
+              if (error instanceof ApiError && (error.status === 401 || error.status === 403)) onRequireLogin?.();
+              throw error;
+            }
             setCreateOpen(false);
             setMeetingTab('홈');
             setFeedFilter('동네모임');
@@ -1032,16 +1028,8 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
               </div>
             ) : null}
 
-            {activeChat.blocked ? (
-              <p className="mt-2 rounded-xl bg-soft px-3 py-2 text-center text-[14px] font-extrabold text-sub">
-                차단한 상대입니다. 메시지를 보낼 수 없어요.
-              </p>
-            ) : null}
-
             <div className="smooth-scroll flex-1 space-y-2 overflow-y-auto py-3">
-              {activeMessages.length === 0 ? (
-                <p className="py-10 text-center text-[15px] font-extrabold text-sub">아직 주고받은 메시지가 없어요.</p>
-              ) : (
+              {activeMessages.length > 0 ? (
                 activeMessages.map((msg) => (
                   <div key={msg.id} className={`flex ${msg.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                     {msg.kind === '사진' ? (
@@ -1078,7 +1066,7 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                     )}
                   </div>
                 ))
-              )}
+              ) : null}
             </div>
 
             <input
@@ -1092,7 +1080,6 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
                 e.currentTarget.value = '';
               }}
             />
-            {chatPhotoError ? <p role="alert" className="mb-2 text-[14px] font-semibold text-red-600">{chatPhotoError}</p> : null}
             {chatPlusOpen ? (
               <div className="mb-2 grid grid-cols-2 gap-2">
                 <button
@@ -1202,9 +1189,10 @@ export default function CommunityScreen({ onReturnToWallet }: Props) {
       <RegionPanel
         open={communityRegionOpen}
         selection={communitySelection}
+        regions={state.regions}
+        catalogState={state.regionCatalogState}
         onClose={() => setCommunityRegionOpen(false)}
         onApply={regionActions.setCommunityRegionSelection}
-        onNotice={regionActions.setNotice}
       />
     </div>
   );
@@ -1215,7 +1203,7 @@ function SellForm({
   initial,
   defaultRegionLabel,
 }: {
-  onDone: (item: MarketItem) => void;
+  onDone: (item: MarketItem) => void | Promise<void>;
   initial?: MarketItem | null;
   defaultRegionLabel: string;
 }) {
@@ -1226,6 +1214,8 @@ function SellForm({
   const [description, setDescription] = useState(initial?.description ?? '');
   const [photos, setPhotos] = useState<string[]>(initial?.photos?.filter(isRenderableImageSource) ?? []);
   const [photoNotice, setPhotoNotice] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const valid = Boolean(title.trim() && (free || price.trim()));
@@ -1320,15 +1310,19 @@ function SellForm({
       </div>
       <button
         type="button"
-        disabled={!valid}
-        onClick={() =>
-          onDone({
+        onClick={async () => {
+          if (submitting) return;
+          setSubmitting(true);
+          setSubmitError('');
+          try {
+            await onDone({
             id: initial?.id ?? `mk-new-${Date.now()}`,
             title: title.trim(),
             category,
             price: free ? 0 : Number(price) || 0,
             free,
             photos,
+            regionCodes: initial?.regionCodes ?? [],
             regionLabel: initial?.regionLabel ?? defaultRegionLabel,
             timeAgo: initial?.timeAgo ?? '방금 전',
             bg: initial?.bg ?? '#FFF1E8',
@@ -1338,12 +1332,17 @@ function SellForm({
             mine: true,
             likeCount: initial?.likeCount ?? 0,
             chatCount: initial?.chatCount ?? 0,
-          })
-        }
-        className={`mt-5 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid ? 'bg-brand' : 'bg-gray-300'}`}
+            });
+          } catch {
+            setSubmitError('상품을 등록하지 못했어요. 입력 내용을 유지했으니 연결을 확인하고 다시 시도해 주세요.');
+          } finally { setSubmitting(false); }
+        }}
+        disabled={!valid || submitting}
+        className={`mt-5 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${valid && !submitting ? 'bg-brand' : 'bg-gray-300'}`}
       >
-        {initial ? '수정 완료' : '상품 올리기'}
+        {submitting ? '등록 중' : initial ? '수정 완료' : '상품 올리기'}
       </button>
+      {submitError ? <p role="alert" className="mt-2 text-center text-[14px] font-bold text-brand">{submitError}</p> : null}
     </div>
   );
 }
@@ -1354,7 +1353,7 @@ function MeetingForm({
   submitLabel,
   defaultRegionLabel,
 }: {
-  onDone: (meeting: Meeting) => void;
+  onDone: (meeting: Meeting) => void | Promise<void>;
   initial?: Meeting | null;
   submitLabel: string;
   defaultRegionLabel?: string;
@@ -1380,6 +1379,8 @@ function MeetingForm({
   const [maxMembersText, setMaxMembersText] = useState(initial ? String(initial.maxMembers) : '');
   const [partnerPlace, setPartnerPlace] = useState(Boolean(initial?.partnerPlace));
   const [partnerStore, setPartnerStore] = useState(initial?.partnerStore ?? '');
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -1399,12 +1400,17 @@ function MeetingForm({
   const step2Valid = Boolean(introLength >= 10 && description.trim().length <= 200);
   const step3Valid = Boolean(unlimitedMembers || maxMembers >= 1);
 
-  const finish = () => {
-    onDone({
+  const finish = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+    await onDone({
       id: initial?.id ?? `m-new-${Date.now()}`,
       title: title.trim(),
       topic: finalTopic,
       regionLabel,
+      regionCodes: initial?.regionCodes ?? [],
       memberCount: initial?.memberCount ?? 1,
       maxMembers: unlimitedMembers ? 999 : maxMembers,
       nextDate: initial?.nextDate ?? '일정 협의 중',
@@ -1421,16 +1427,19 @@ function MeetingForm({
       videoUrl: videoUrl || undefined,
       videoSeconds: videoUrl ? Math.round(videoSeconds) : undefined,
     });
+    } catch {
+      setSubmitError('모임을 등록하지 못했어요. 입력 내용을 유지했으니 로그인 상태와 연결을 확인하고 다시 시도해 주세요.');
+    } finally { setSubmitting(false); }
   };
 
   const navButton = (label: string, disabled: boolean, onClick: () => void) => (
     <button
       type="button"
-      disabled={disabled}
+      disabled={disabled || submitting}
       onClick={onClick}
-      className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${disabled ? 'bg-gray-300' : 'bg-brand'}`}
+      className={`mt-4 flex h-[52px] w-full items-center justify-center rounded-xl text-[17px] font-extrabold text-white ${disabled || submitting ? 'bg-gray-300' : 'bg-brand'}`}
     >
-      {label}
+      {submitting ? '등록 중' : label}
     </button>
   );
 
@@ -1763,6 +1772,7 @@ function MeetingForm({
             <div className="flex-[2]">{navButton(submitLabel, !step3Valid, finish)}</div>
           </div>
         ) : null}
+        {submitError ? <p role="alert" className="mt-2 text-center text-[14px] font-bold text-brand">{submitError}</p> : null}
       </div>
     </div>
   );

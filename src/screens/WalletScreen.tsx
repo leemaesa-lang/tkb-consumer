@@ -7,7 +7,6 @@ import {
   Phone,
   ShieldCheck,
   Star,
-  Ticket,
   Undo2,
 } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
@@ -268,18 +267,8 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim,
       </div>
 
       <section className="bg-white">
-        {tab === '체험단' ? (
-          <div role="status" className="flex flex-col items-center px-4 py-16 text-center">
-            <Ticket size={44} className="text-sub" />
-            <p className="mt-3 text-[17px] font-extrabold text-gray-700">체험단 API가 연결되지 않아 지원 내역을 표시할 수 없어요.</p>
-          </div>
-        ) : tab === '완료' ? (
-          walletHistory.length === 0 ? (
-            <div className="flex flex-col items-center px-4 py-16 text-center">
-              <Ticket size={44} className="text-sub" />
-              <p className="mt-3 text-[17px] font-extrabold text-gray-700">완료된 내역이 없어요.</p>
-            </div>
-          ) : (
+        {tab === '체험단' ? null : tab === '완료' ? (
+          walletHistory.length === 0 ? null : (
             <>
               <div className="flex items-center justify-between px-4 py-2">
                 <p className="text-[14px] font-extrabold text-sub">사용 완료와 반환·만료 이력이에요.</p>
@@ -346,33 +335,18 @@ export default function WalletScreen({ onReserve, onChat, onOpenCoupon, onClaim,
             </>
           )
         ) : tab === '지원알바' ? (
-          appliedJobs.length === 0 ? (
-            <div className="flex flex-col items-center px-4 py-16 text-center">
-              <Ticket size={44} className="text-sub" />
-              <p className="mt-3 text-[17px] font-extrabold text-gray-700">지원한 알바가 없어요.</p>
-            </div>
-          ) : (
+          appliedJobs.length === 0 ? null : (
             <ul className="bg-white">{appliedJobs.map(renderJobRow)}</ul>
           )
         ) : tab === '찜' ? (
-          likedCoupons.length === 0 && likedJobs.length === 0 && likedExperiences.length === 0 ? (
-            <div className="flex flex-col items-center px-4 py-16 text-center">
-              <Ticket size={44} className="text-sub" />
-              <p className="mt-3 text-[17px] font-extrabold text-gray-700">찜한 항목이 없어요.</p>
-            </div>
-          ) : (
+          likedCoupons.length === 0 && likedJobs.length === 0 && likedExperiences.length === 0 ? null : (
             <ul className="bg-white">
               {likedCoupons.map(renderLikedCouponRow)}
               {likedJobs.map(renderJobRow)}
               {likedExperiences.map(renderExperienceRow)}
             </ul>
           )
-        ) : usable.length === 0 ? (
-          <div className="flex flex-col items-center px-4 py-16 text-center">
-            <Ticket size={44} className="text-sub" />
-            <p className="mt-3 text-[17px] font-extrabold text-gray-700">해당 쿠폰이 없어요.</p>
-          </div>
-        ) : (
+        ) : usable.length === 0 ? null : (
           <ul className="bg-white">
             {usable.map((coupon) => (
               <li key={coupon.id} className="border-b border-line bg-white px-4 py-3">

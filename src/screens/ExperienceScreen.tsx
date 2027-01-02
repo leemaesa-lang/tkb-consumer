@@ -1,16 +1,21 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronLeft, MapPin, Users } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, Users } from 'lucide-react';
 import BottomSheet from '../components/BottomSheet';
+import CouponCard from '../components/CouponCard';
 import RegionPanel from '../components/RegionPanel';
-import { CategoryLineIcon, ThumbImage } from '../components/CategoryIcon';
+import { ThumbImage } from '../components/CategoryIcon';
 import { CATEGORIES, REGIONS } from '../data/mockData';
-import type { Experience } from '../data/types';
+import type { Coupon, Experience } from '../data/types';
 import { useAppStore } from '../hooks/useAppStore';
-import { communityActions, experienceActions, filterActions, regionActions } from '../services/actions';
+import { communityActions, couponActions, experienceActions, filterActions, regionActions } from '../services/actions';
+import { regionalFeedMatchesRegion } from '../services/coupon-region';
 import { ddayLabel } from '../utils/format';
 
 interface Props {
   onOpenChat?: (roomId: string) => void;
+  onOpenCoupon: (coupon: Coupon) => void;
+  onOpenMedia?: (coupon: Coupon) => void;
+  onClaim: (coupon: Coupon) => Promise<boolean>;
 }
 
 function nextDays(count: number) {
@@ -38,9 +43,10 @@ function timeSlots(): string[] {
   return slots;
 }
 
-export default function ExperienceScreen({ onOpenChat }: Props) {
+export default function ExperienceScreen({ onOpenChat, onOpenCoupon, onOpenMedia, onClaim }: Props) {
   const state = useAppStore();
-  const { experienceRegionId, categoryId, subCategory: sub, appliedIds, experiences: EXPERIENCES } = state;
+  const { regionSelection, region, categoryId, subCategory: sub, appliedIds, experiences: EXPERIENCES, jobs: JOBS, likedIds, wallet, jobAppliedIds, cancelledJobIds } = state;
+  const [feedTab, setFeedTab] = useState<'experience' | 'jobs'>('experience');
   const [selected, setSelected] = useState<Experience | null>(null);
   const [step, setStep] = useState(0);
   const [channel, setChannel] = useState('');
@@ -51,7 +57,11 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState(false);
   const [targetRegionOpen, setTargetRegionOpen] = useState(false);
-  const targetRegionLabel = experienceRegionId ? (REGIONS.find((r) => r.id === experienceRegionId)?.label ?? '동네 선택') : '동네 선택';
+  const targetRegionLabel = regionSelection.wholeGu
+    ? `${region.sigungu || region.sido} 전체`
+    : regionSelection.regionIds.length
+      ? regionSelection.regionIds.map((id) => REGIONS.find((r) => r.id === id)?.label ?? id).join(' · ')
+      : '동네 선택';
 
   const days = useMemo(() => nextDays(14), []);
   const times = useMemo(() => timeSlots(), []);
@@ -59,12 +69,18 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
 
   const filtered = useMemo(() => {
     return EXPERIENCES.filter((exp) => {
-      if (experienceRegionId && exp.regionId !== experienceRegionId) return false;
+      if (!regionalFeedMatchesRegion(exp.regionCodes, regionSelection.regionIds)) return false;
       if (categoryId !== 'all' && exp.categoryId !== categoryId) return false;
       if (sub && exp.subCategory !== sub) return false;
       return true;
-    }).sort((a, b) => a.dday - b.dday);
-  }, [categoryId, sub, experienceRegionId, EXPERIENCES]);
+    }).sort((a, b) => (a.dday ?? Number.POSITIVE_INFINITY) - (b.dday ?? Number.POSITIVE_INFINITY));
+  }, [categoryId, sub, EXPERIENCES, regionSelection.regionIds]);
+
+  const filteredJobs = useMemo(() => JOBS.filter((job) =>
+    job.isJob && regionalFeedMatchesRegion(job.regionCodes, regionSelection.regionIds) &&
+    (categoryId === 'all' || job.categoryId === categoryId) &&
+    (!sub || job.subCategory === sub),
+  ), [JOBS, regionSelection.regionIds, categoryId, sub]);
 
   const openDetail = (exp: Experience) => {
     setSelected(exp);
@@ -105,7 +121,6 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
           aria-label="체험단 타겟 검색 지역 선택"
           className="mb-2 flex items-center gap-1 py-1 text-left active:opacity-70"
         >
-          <MapPin size={18} className="shrink-0 fill-ink text-ink" />
           <span className="text-[16px] font-extrabold leading-[1.2] text-ink">{targetRegionLabel}</span>
           <ChevronDown size={15} className="shrink-0 text-ink" />
         </button>
@@ -120,7 +135,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                 categoryId === cat.id ? 'border-[#F97316] bg-[#FFF7ED] text-[#C2410C]' : 'border-line bg-[#F7F7F7] font-semibold text-[#4B5563]'
               }`}
             >
-              <CategoryLineIcon categoryId={cat.id} size={17} /> {cat.label}
+              {cat.label}
             </button>
           ))}
         </div>
@@ -143,10 +158,57 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
         ) : null}
       </section>
 
-      <section className="bg-white">
-        {filtered.length === 0 ? (
-          <p className="px-4 py-16 text-center text-[16px] font-extrabold text-sub">해당 조건의 체험단이 없어요.</p>
+      <div className="sticky top-0 z-20 grid grid-cols-2 border-b border-line bg-white" role="tablist" aria-label="체험단 및 알바 공고">
+        <button
+          id="experience-tab"
+          type="button"
+          role="tab"
+          aria-controls="experience-feed"
+          aria-selected={feedTab === 'experience'}
+          onClick={() => setFeedTab('experience')}
+          className={`min-h-11 border-b-2 text-[14px] ${feedTab === 'experience' ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-sub'}`}
+        >
+          체험단
+        </button>
+        <button
+          id="jobs-tab"
+          type="button"
+          role="tab"
+          aria-controls="experience-feed"
+          aria-selected={feedTab === 'jobs'}
+          onClick={() => setFeedTab('jobs')}
+          className={`min-h-11 border-b-2 text-[14px] ${feedTab === 'jobs' ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-sub'}`}
+        >
+          알바
+        </button>
+      </div>
+
+      <section className="bg-white" role="tabpanel" id="experience-feed" aria-labelledby={feedTab === 'jobs' ? 'jobs-tab' : 'experience-tab'}>
+        {feedTab === 'jobs' ? (
+          filteredJobs.length > 0 ? (
+            <ul className="bg-white">
+              {filteredJobs.map((job) => (
+                <li key={job.id}>
+                  <CouponCard
+                    coupon={job}
+                    liked={likedIds.includes(job.id)}
+                    owned={wallet.some((item) => item.id === job.id)}
+                    jobApplied={jobAppliedIds.includes(job.id)}
+                    jobCancelled={cancelledJobIds.includes(job.id)}
+                    onToggleLike={couponActions.toggleLike}
+                    onOpen={onOpenCoupon}
+                    onOpenMedia={onOpenMedia}
+                    onClaim={onClaim}
+                    onApplyJob={(item) => couponActions.applyJob(item.id)}
+                    onCancelJob={(item) => couponActions.cancelJob(item.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null
         ) : (
+          <>
+        {filtered.length > 0 ? (
           <ul className="bg-white">
             {filtered.map((exp) => {
               const applied = appliedIds.includes(exp.id);
@@ -163,7 +225,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="min-w-0 flex-1 truncate text-[17px] font-extrabold text-ink">{exp.storeName}</span>
-                        <span className="shrink-0 rounded-lg bg-soft px-1.5 py-1 text-[13px] font-extrabold leading-none text-sub">{ddayLabel(exp.dday)}</span>
+                        {exp.dday !== undefined ? <span className="shrink-0 rounded-lg bg-soft px-1.5 py-1 text-[13px] font-extrabold leading-none text-sub">{ddayLabel(exp.dday)}</span> : null}
                       </span>
                       <span className="mt-0.5 block truncate text-[16px] font-semibold text-gray-800">{exp.title}</span>
                       <span className="mt-0.5 block truncate text-[15px] font-semibold text-sub">{exp.benefit}</span>
@@ -187,6 +249,8 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
               );
             })}
           </ul>
+        ) : null}
+          </>
         )}
       </section>
 
@@ -225,7 +289,7 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
               </div>
               <h3 className="mt-4 text-[22px] font-extrabold text-ink">{selected.title}</h3>
               <p className="mt-1 text-[15px] font-semibold text-sub">
-                {selected.regionLabel} · 평점 {selected.rating.toFixed(1)} ({selected.reviewCount}) · {ddayLabel(selected.dday)}
+                {selected.regionLabel} · 평점 {selected.rating.toFixed(1)} ({selected.reviewCount}){selected.dday !== undefined ? ` · ${ddayLabel(selected.dday)}` : ''}
               </p>
               <p className="mt-3 text-[16px] leading-relaxed font-extrabold text-gray-800">{selected.description}</p>
               <div className="mt-3 flex items-center gap-2 text-[15px] font-semibold text-sub">
@@ -376,9 +440,14 @@ export default function ExperienceScreen({ onOpenChat }: Props) {
       <RegionPanel
         open={targetRegionOpen}
         single
-        selection={{ regionIds: experienceRegionId ? [experienceRegionId] : [], wholeGu: false }}
+        regions={state.regions}
+        catalogState={state.regionCatalogState}
+        selection={{ regionIds: regionSelection.regionIds.slice(0, 1), wholeGu: false }}
         onClose={() => setTargetRegionOpen(false)}
-        onApply={(sel) => regionActions.setExperienceRegion(sel.regionIds[0] ?? null)}
+        onApply={(sel) => {
+          regionActions.setExperienceRegion(sel.regionIds[0] ?? null);
+          regionActions.setRegionSelection(sel);
+        }}
       />
     </div>
   );
