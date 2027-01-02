@@ -1,6 +1,6 @@
 import type { ChatRoom, Coupon, CouponStatus, Experience, MarketItem, Meeting } from '../data/types';
 import { parseLegacyRegionCodes, parseTargetRegionCodes, type PublicCouponDto } from './dto';
-import { isInternalVariant } from './app-variant';
+import { isInternalVariant, isStagingVariant } from './app-variant';
 
 export const COUPON_EXPOSURE_POLICY = {
   localImmediate: false,
@@ -149,8 +149,6 @@ function errorCode(body: unknown): string | undefined {
 let accessToken: string | null = null;
 let accessTokenExpiresAt = 0;
 const claimKeys = new Map<string, string>();
-let guestSessionRequest: Promise<void> | null = null;
-
 export const consumerAuth = {
   isAuthenticated(): boolean {
     if (accessToken && Date.now() >= accessTokenExpiresAt) this.clear();
@@ -160,37 +158,8 @@ export const consumerAuth = {
     accessToken = null;
     accessTokenExpiresAt = 0;
   },
-  async ensureGuestSession(): Promise<void> {
-    if (this.isAuthenticated()) return;
-    if (guestSessionRequest) return guestSessionRequest;
-    guestSessionRequest = (async () => {
-      const { response, body } = await requestJson('/api/v1/staging/consumer/guest-session', {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-      });
-      const dto = body as {
-        access_token?: unknown;
-        token_type?: unknown;
-        expires_in?: unknown;
-        store_public_id?: unknown;
-      } | null;
-      if (!response.ok) throw new ApiError('Staging guest session failed', response.status, errorCode(body));
-      if (
-        !dto || typeof dto.access_token !== 'string' || !dto.access_token || dto.token_type !== 'Bearer' ||
-        typeof dto.expires_in !== 'number' || !Number.isSafeInteger(dto.expires_in) || dto.expires_in <= 0 ||
-        dto.store_public_id !== 'stg-store-0001'
-      ) {
-        throw new ApiError('Invalid staging guest session response', response.status, 'invalid_response');
-      }
-      accessToken = dto.access_token;
-      accessTokenExpiresAt = Date.now() + dto.expires_in * 1000;
-    })().finally(() => {
-      guestSessionRequest = null;
-    });
-    return guestSessionRequest;
-  },
   async login(loginId: string, password: string): Promise<void> {
-    if (isInternalVariant()) throw new ApiError('Credential login is disabled in internal mode', 403, 'login_disabled');
+    if (isInternalVariant() || isStagingVariant()) throw new ApiError('Credential login is disabled in test mode', 403, 'login_disabled');
     const { response, body } = await requestJson('/api/v1/auth/login', {
       method: 'POST',
       headers: {
@@ -240,7 +209,7 @@ class PublicCouponService implements CouponService {
   }
 
   async claimCoupon(id: string): Promise<ConsumerClaimDto> {
-    if (!isInternalVariant() && (!consumerAuth.isAuthenticated() || !accessToken)) {
+    if (!isInternalVariant() && !isStagingVariant() && (!consumerAuth.isAuthenticated() || !accessToken)) {
       throw new ApiError('Unauthorized', 401, 'unauthorized');
     }
     let idempotencyKey = claimKeys.get(id);
@@ -276,7 +245,7 @@ class PublicCouponService implements CouponService {
     if (!supportsClaimCancellationId(claimId)) {
       throw new ApiError('Unsupported claim ID', 400, 'invalid_claim_id');
     }
-    if (!isInternalVariant() && (!consumerAuth.isAuthenticated() || !accessToken)) {
+    if (!isInternalVariant() && !isStagingVariant() && (!consumerAuth.isAuthenticated() || !accessToken)) {
       throw new ApiError('Unauthorized', 401, 'unauthorized');
     }
     const { response, body } = await requestJson(`/api/v1/claims/${claimId}/cancel`, {

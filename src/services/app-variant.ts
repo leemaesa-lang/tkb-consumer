@@ -12,11 +12,15 @@ export function isInternalVariant(): boolean {
   return getAppVariant() === 'internal';
 }
 
+export function isStagingVariant(): boolean {
+  return getAppVariant() === 'staging';
+}
+
 /** Internal builds deliberately permit guest-scoped actions without a consumer token. */
 export function guestActionsAvailable(variant: AppVariant, authenticated: boolean): boolean {
-  return variant === 'internal' || authenticated;
+  return variant === 'internal' || variant === 'staging' || authenticated;
 }
 
 export function shouldPromptForLogin(variant: AppVariant, authenticated: boolean): boolean {
-  return variant !== 'internal' && !authenticated;
+  return variant !== 'internal' && variant !== 'staging' && !authenticated;
 }

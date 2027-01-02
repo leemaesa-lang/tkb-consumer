@@ -25,21 +25,10 @@ export default function App() {
   const state = useAppStore();
   const isInternal = appVariant === 'internal';
   const isStaging = appVariant === 'staging';
-  const [guestSessionState, setGuestSessionState] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
     void regionActions.loadCatalog();
     void regionActions.loadCanonicalRegionMappings();
     void categoryActions.loadCatalog();
-    if (!isStaging) {
-      setGuestSessionState('ready');
-      return;
-    }
-    void consumerAuth.ensureGuestSession()
-      .then(() => setGuestSessionState('ready'))
-      .catch(() => {
-        consumerAuth.clear();
-        setGuestSessionState('error');
-      });
   }, [isStaging]);
 
   const couponRegionKey = state.regionSelection.regionIds.length === 0
@@ -86,24 +75,18 @@ export default function App() {
 
   const handleClaim = async (coupon: Coupon): Promise<boolean> => {
     if (!guestActionsAvailable(appVariant, consumerAuth.isAuthenticated())) {
-      if (isStaging) {
-        regionActions.setNotice(guestSessionState === 'loading'
-          ? '스테이징 게스트 세션을 여는 중이에요. 잠시 후 다시 시도해 주세요.'
-          : '스테이징 게스트 세션을 열지 못해 쿠폰 받기를 사용할 수 없어요. 일반 로그인으로 우회하지 않습니다.');
-      } else {
-        setPendingClaim(coupon);
-        setLoginOpen(true);
-      }
+      setPendingClaim(coupon);
+      setLoginOpen(true);
       return false;
     }
     const ok = await couponActions.claim(coupon);
     if (ok) return true;
     if (!consumerAuth.isAuthenticated()) {
-      if (isStaging) {
-        regionActions.setNotice('스테이징 게스트 세션을 사용할 수 없어 쿠폰 받기를 완료하지 못했어요.');
-      } else {
+      if (!isStaging) {
         setPendingClaim(coupon);
         setLoginOpen(true);
+      } else {
+        regionActions.setNotice('쿠폰을 받지 못했습니다. 스테이징 API 응답을 확인해 주세요.');
       }
     }
     return false;
@@ -247,7 +230,6 @@ export default function App() {
           onNoticeClick={() => setNoticeOpen(true)}
         />
 
-        {guestSessionState === 'error' ? <div role="alert" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[13px] font-bold text-amber-900">스테이징 게스트 세션을 열지 못했습니다. 로그인으로 우회하지 않으며, 쿠폰 받기는 사용할 수 없습니다.</div> : null}
 
         <main
           ref={mainRef}

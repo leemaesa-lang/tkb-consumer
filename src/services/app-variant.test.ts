@@ -7,11 +7,14 @@ test('internal variant permits guest actions and never opens a login prompt with
   assert.equal(shouldPromptForLogin('internal', false), false);
 });
 
-test('non-internal variants retain their existing unauthenticated login gate', () => {
-  for (const variant of ['production', 'staging']) {
-    assert.equal(guestActionsAvailable(variant, false), false);
-    assert.equal(shouldPromptForLogin(variant, false), true);
-    assert.equal(guestActionsAvailable(variant, true), true);
-    assert.equal(shouldPromptForLogin(variant, true), false);
-  }
+test('staging enters directly and permits test actions without login', () => {
+  assert.equal(guestActionsAvailable('staging', false), true);
+  assert.equal(shouldPromptForLogin('staging', false), false);
+});
+
+test('production retains the unauthenticated login gate', () => {
+  assert.equal(guestActionsAvailable('production', false), false);
+  assert.equal(shouldPromptForLogin('production', false), true);
+  assert.equal(guestActionsAvailable('production', true), true);
+  assert.equal(shouldPromptForLogin('production', true), false);
 });

@@ -166,34 +166,30 @@ test('canonical coupon targeting codes must remain opaque 10-digit strings', asy
   });
 });
 
-test('staging guest session uses the exact no-body route and validates the isolated staging store response', async () => {
+test('staging claims use real API paths without a login or guest-session handshake', async () => {
+  const priorVariant = process.env.VITE_APP_VARIANT;
+  process.env.VITE_APP_VARIANT = 'staging';
   const requests: Array<{ url: string; init?: RequestInit }> = [];
   await withFetch((input, init) => {
     requests.push({ url: String(input), init });
-    return jsonResponse({ access_token: 'staging-memory-token', token_type: 'Bearer', expires_in: 300, store_public_id: 'stg-store-0001' });
+    if (String(input).endsWith('/cancel')) return jsonResponse({ updated: true });
+    return jsonResponse({ id: 'claim-staging', coupon_id: 'coupon-staging', status: 'claimed' });
   }, async () => {
-    await Promise.all([consumerAuth.ensureGuestSession(), consumerAuth.ensureGuestSession()]);
-    assert.equal(consumerAuth.isAuthenticated(), true);
-    assert.equal(requests.length, 1);
-    assert.equal(requests[0]?.url, '/api/v1/staging/consumer/guest-session');
-    assert.equal(requests[0]?.init?.method, 'POST');
-    assert.equal(requests[0]?.init?.body, undefined);
-    const headers = new Headers(requests[0]?.init?.headers);
-    assert.equal(headers.get('Accept'), 'application/json');
-    assert.equal(headers.has('Content-Type'), false);
-    assert.equal(headers.has('Authorization'), false);
-    assert.equal(headers.has('X-Forwarded-Proto'), false);
-    assert.equal(requests[0]?.init?.credentials, 'omit');
-    assert.equal(requests[0]?.init?.cache, 'no-store');
-  });
-});
-
-test('guest session rejects an unexpected staging store and never authenticates', async () => {
-  await withFetch(() => jsonResponse({ access_token: 'wrong-store-token', token_type: 'Bearer', expires_in: 300, store_public_id: 'other-store' }), async () => {
-    await assert.rejects(consumerAuth.ensureGuestSession(), (error: unknown) =>
-      error instanceof ApiError && error.code === 'invalid_response');
+    consumerAuth.clear();
     assert.equal(consumerAuth.isAuthenticated(), false);
+    await couponService.claimCoupon('coupon-staging');
+    await couponService.cancelClaim('123e4567-e89b-12d3-a456-426614174000');
+    assert.deepEqual(requests.map((r) => r.url), [
+      '/api/v1/coupons/coupon-staging/claims',
+      '/api/v1/claims/123e4567-e89b-12d3-a456-426614174000/cancel',
+    ]);
+    assert.equal(new Headers(requests[0]?.init?.headers).has('Authorization'), false);
+    assert.ok(new Headers(requests[0]?.init?.headers).get('Idempotency-Key'));
+    assert.equal(new Headers(requests[1]?.init?.headers).has('Authorization'), false);
   });
+  consumerAuth.clear();
+  if (priorVariant === undefined) delete process.env.VITE_APP_VARIANT;
+  else process.env.VITE_APP_VARIANT = priorVariant;
 });
 
 test('experience/community services reject explicitly instead of returning mock successes', async () => {
